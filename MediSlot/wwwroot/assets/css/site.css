@@ -307,3 +307,124 @@
     width: 100%;
     max-width: 440px;
 }
+
+/* --------------------------------------------------------------------------
+   Patient profile (PatientProfile artboard)
+   -------------------------------------------------------------------------- */
+.ms-profilehead {
+    background: var(--ms-surface);
+    border: 1px solid var(--ms-border);
+    border-radius: var(--ms-radius-lg);
+    padding: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: center;
+    box-shadow: var(--ms-shadow-card);
+}
+
+.ms-profilehead__main {
+    flex: 1 1 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.ms-profilehead__name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.ms-profilehead__title {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.ms-profilehead__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    font-size: 14px;
+    color: var(--ms-text-label);
+    font-variant-numeric: tabular-nums;
+}
+
+.ms-profilehead__meta > span {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.ms-profilehead__meta svg { color: var(--ms-muted); }
+
+.ms-profilehead__actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* Next-appointment card (amber = requested, blue = confirmed, violet = checked in) */
+.ms-nextappt {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border-radius: var(--ms-radius-md);
+    border: 1px solid #FDE68A;
+    background: #FFFBEB;
+    text-decoration: none;
+    color: var(--ms-text);
+}
+
+.ms-nextappt:hover { color: var(--ms-text); border-color: #FCD34D; }
+.ms-nextappt--confirmed { border-color: #BFDBFE; background: #EFF6FF; }
+.ms-nextappt--confirmed:hover { border-color: #93C5FD; }
+.ms-nextappt--checkedin,
+.ms-nextappt--inconsultation { border-color: #DDD6FE; background: #F5F3FF; }
+
+.ms-nextappt__top {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ms-nextappt__when { font-size: 15px; font-variant-numeric: tabular-nums; }
+.ms-nextappt__who { font-size: 13px; color: var(--ms-text-label); }
+.ms-nextappt__link { font-size: 12.5px; font-weight: 600; color: var(--ms-primary); }
+
+/* Visit record card */
+.ms-visit {
+    border: 1px solid var(--ms-border);
+    border-radius: var(--ms-radius-lg);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ms-visit__head {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ms-visit__title { font-size: 15px; }
+
+.ms-visit__when {
+    font-size: 13px;
+    color: var(--ms-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.ms-visit__link {
+    align-self: flex-start;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}

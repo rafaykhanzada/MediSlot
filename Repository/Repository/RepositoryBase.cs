@@ -17,6 +17,9 @@ namespace Repository.Repository
 
         public RepositoryBase(ApplicationDbContext context) { _context = context; this.dbSet = _context.Set<T>(); _connection = context.Database.GetDbConnection(); }
 
+        public IQueryable<T> Query() => _context.Set<T>().AsNoTracking();
+        public IQueryable<T> Tracked() => _context.Set<T>();
+
         // ⚠️ G6: assumes table name tbl{EntityName}
         public virtual IEnumerable<T> GetAllPaged(int limit, int offset)
         {

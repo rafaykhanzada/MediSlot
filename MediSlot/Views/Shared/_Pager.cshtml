@@ -1,0 +1,41 @@
+@model PagerVM
+@{
+    var hasPrev = Model.Page > 1;
+    var hasNext = Model.Page < Model.TotalPages;
+}
+<nav aria-label="Pagination" class="ms-pager">
+    <span class="ms-pager__size">Rows per page: <strong>@Model.PageSize</strong></span>
+    <div class="ms-pager__pages">
+        @if (hasPrev)
+        {
+            <a class="ms-pager__btn ms-pager__btn--arrow" href="@Model.Url(Model.Page - 1)" aria-label="Previous page"><ms-icon name="chevron-left" size="16" /></a>
+        }
+        else
+        {
+            <a class="ms-pager__btn ms-pager__btn--arrow" aria-disabled="true" aria-label="Previous page"><ms-icon name="chevron-left" size="16" /></a>
+        }
+        @foreach (var slot in Model.Slots())
+        {
+            if (slot is null)
+            {
+                <span class="ms-pager__gap">…</span>
+            }
+            else if (slot == Model.Page)
+            {
+                <a class="ms-pager__btn" aria-current="page" href="@Model.Url(slot.Value)">@slot</a>
+            }
+            else
+            {
+                <a class="ms-pager__btn" href="@Model.Url(slot.Value)">@slot</a>
+            }
+        }
+        @if (hasNext)
+        {
+            <a class="ms-pager__btn ms-pager__btn--arrow" href="@Model.Url(Model.Page + 1)" aria-label="Next page"><ms-icon name="chevron-right" size="16" /></a>
+        }
+        else
+        {
+            <a class="ms-pager__btn ms-pager__btn--arrow" aria-disabled="true" aria-label="Next page"><ms-icon name="chevron-right" size="16" /></a>
+        }
+    </div>
+</nav>

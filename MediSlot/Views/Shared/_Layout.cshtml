@@ -30,7 +30,7 @@
         </div>
         <div class="ms-app__body">
             <partial name="_Topbar" model="shell" />
-            <main class="ms-main" id="main">
+            <main class="ms-main @ViewData["MainClass"]" id="main">
                 @RenderBody()
             </main>
         </div>

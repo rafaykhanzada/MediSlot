@@ -57,6 +57,9 @@ SiteUrl.FilePath = app.Environment.ContentRootPath;   // SiteUrl lives in String
 using (var scope = app.Services.CreateScope())
 {
     await scope.ServiceProvider.GetRequiredService<ISeedService>().SeedAsync();
+    // Sample data for every screen — local development only.
+    if (app.Environment.IsDevelopment())
+        await scope.ServiceProvider.GetRequiredService<IDemoDataSeeder>().SeedAsync();
 }
 
 app.Run();

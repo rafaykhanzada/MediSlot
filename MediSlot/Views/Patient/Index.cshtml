@@ -1,0 +1,178 @@
+@using Core.Data.DTO
+@using Core.Utils
+@model PatientListVM
+@{
+    ViewData["Title"] = "Patients";
+    ViewData["Nav"] = "patients";
+    ViewData["MainClass"] = "ms-main--compact";
+    var f = Model.Filter;
+    var canEdit = User.IsInRole(Core.Constants.ApplicationRole.Admin) || User.IsInRole(Core.Constants.ApplicationRole.Receptionist);
+    var hasQ = !string.IsNullOrWhiteSpace(f.Q);
+    var filtered = hasQ || f.Gender is "F" or "M" || (f.Visit is not null and not "any") || f.DoctorId is not null;
+    var from = Model.Total == 0 ? 0 : (f.Page - 1) * f.PageSize + 1;
+    var to = Math.Min(f.Page * f.PageSize, Model.Total);
+    var resultLine = hasQ
+        ? $"{Fmt.Number(Model.Total)} match{(Model.Total == 1 ? "" : "es")} for “{f.Q}”"
+        : $"Showing {from}–{to} of {Fmt.Number(Model.Total)} patients";
+    var pager = new PagerVM
+    {
+        Page = f.Page, TotalPages = Model.TotalPages, PageSize = f.PageSize, Path = "/patient/index",
+        Query = new() { ["q"] = f.Q, ["gender"] = f.Gender, ["visit"] = f.Visit, ["doctorId"] = f.DoctorId?.ToString() }
+    };
+}
+
+<partial name="_Alerts" />
+
+<div class="ms-pagehead">
+    <div class="ms-pagehead__text ms-pagehead__text--tight">
+        <h1 class="ms-pagehead__title">Patients</h1>
+        <span class="ms-pagehead__sub">@Fmt.Number(Model.Registered) registered · @Fmt.Number(Model.AddedThisMonth) added this month</span>
+    </div>
+    @if (canEdit)
+    {
+        <a class="ms-btn ms-btn--primary" href="/patient/create">
+            <ms-icon name="user-plus" size="18" />
+            New patient
+        </a>
+    }
+</div>
+
+<section class="ms-card">
+    <form class="ms-filters" method="get" action="/patient/index" data-ms-live role="search">
+        <div class="ms-filters__field ms-filters__field--search">
+            <label for="pt-search" class="ms-filters__label">Search by name, CNIC or phone</label>
+            <div class="ms-searchbox">
+                <span class="ms-searchbox__icon"><ms-icon name="search" size="18" /></span>
+                <input id="pt-search" name="q" value="@f.Q" class="ms-searchbox__input" placeholder="e.g. Ahmed, 35202-1234567-1 or 0300 1234567" autocomplete="off" />
+                <a class="ms-searchbox__clear" href="/patient/index" aria-label="Clear search" data-ms-live-clear hidden="@(!hasQ)"><ms-icon name="x" size="16" /></a>
+            </div>
+        </div>
+        <div class="ms-filters__field ms-filters__field--sm">
+            <label for="pt-gender" class="ms-filters__label">Gender</label>
+            <select id="pt-gender" name="gender" class="ms-select">
+                <option value="all">All</option>
+                <option value="F" selected="@(f.Gender == "F")">Female</option>
+                <option value="M" selected="@(f.Gender == "M")">Male</option>
+            </select>
+        </div>
+        <div class="ms-filters__field">
+            <label for="pt-visit" class="ms-filters__label">Last visit</label>
+            <select id="pt-visit" name="visit" class="ms-select">
+                <option value="any">Any time</option>
+                <option value="30d" selected="@(f.Visit == "30d")">Last 30 days</option>
+                <option value="6m" selected="@(f.Visit == "6m")">Last 6 months</option>
+                <option value="never" selected="@(f.Visit == "never")">Never visited</option>
+            </select>
+        </div>
+        <div class="ms-filters__field ms-filters__field--md">
+            <label for="pt-doc" class="ms-filters__label">Doctor</label>
+            <select id="pt-doc" name="doctorId" class="ms-select">
+                <option value="">All doctors</option>
+                @foreach (var d in Model.Doctors)
+                {
+                    <option value="@d.Id" selected="@(f.DoctorId == d.Id)">@d.Label</option>
+                }
+            </select>
+        </div>
+        <noscript><button type="submit" class="ms-btn ms-btn--secondary">Apply</button></noscript>
+    </form>
+
+    <div data-ms-live-results>
+    <div class="ms-resultline">
+        <span aria-live="polite">@resultLine</span>
+        <span>Matches name, CNIC (with or without dashes) and phone (+92 or 03…)</span>
+    </div>
+
+    @if (Model.Rows.Count > 0)
+    {
+        <div class="ms-table-wrap">
+            <table class="ms-table ms-table--boxed ms-table--wide">
+                <thead>
+                    <tr>
+                        <th scope="col">Patient</th>
+                        <th scope="col">CNIC</th>
+                        <th scope="col">Phone</th>
+                        <th scope="col">Age · Sex</th>
+                        <th scope="col">Last visit</th>
+                        <th scope="col">Next appointment</th>
+                        <th scope="col" class="ms-table__right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Rows)
+                    {
+                        var age = Fmt.Age(p.DateOfBirth);
+                        <tr>
+                            <td>
+                                <div class="ms-person">
+                                    <span class="ms-avatar @Fmt.Avatar(p.Id)">@Fmt.Initials(p.FullName)</span>
+                                    <div>
+                                        <a class="ms-person__name" href="/patient/profile?id=@p.Id">@p.FullName</a>
+                                        <div class="ms-person__sub">@p.MrNumber</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="ms-table__num">@p.Cnic</td>
+                            <td class="ms-table__num">@p.Phone</td>
+                            <td class="ms-table__soft">@(age?.ToString() ?? "—") · @p.Sex</td>
+                            <td class="ms-table__soft ms-table__nowrap">@(p.LastVisit is null ? "Never" : Fmt.Date(p.LastVisit))</td>
+                            <td>
+                                @if (p.NextAppointment is not null)
+                                {
+                                    <div class="ms-table__stack">
+                                        <span class="ms-table__stack-main">@Fmt.When(p.NextAppointment.Value)</span>
+                                        <span class="ms-badge ms-badge--sm ms-badge--@p.NextStatus">@Ui.StatusLabel(p.NextStatus)</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="ms-table__none">None booked</span>
+                                }
+                            </td>
+                            <td class="ms-table__right">
+                                <span class="ms-rowactions">
+                                    @if (canEdit)
+                                    {
+                                        <a class="ms-btn ms-btn--secondary ms-btn--xs" href="/appointment/book?patientId=@p.Id"><ms-icon name="plus" size="14" stroke="2.2" />Book</a>
+                                    }
+                                    <a class="ms-btn ms-btn--ghost ms-btn--xs" href="/patient/profile?id=@p.Id">View</a>
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="ms-state ms-state--lg">
+            <span class="ms-state__icon"><ms-icon name="search" size="24" /></span>
+            @if (hasQ)
+            {
+                <strong class="ms-state__title">No patient matches “@f.Q”</strong>
+                <span class="ms-state__text">Check the CNIC digits or try the mobile number. If this is a new patient, register them now — we'll carry over what you typed.</span>
+            }
+            else if (filtered)
+            {
+                <strong class="ms-state__title">No patients match these filters</strong>
+                <span class="ms-state__text">Try a different gender, visit period or doctor.</span>
+            }
+            else
+            {
+                <strong class="ms-state__title">No patients registered yet</strong>
+                <span class="ms-state__text">Registered patients appear here. Search by name, CNIC or phone.</span>
+            }
+            @if (canEdit)
+            {
+                <a class="ms-btn ms-btn--primary ms-state__action" href="/patient/create@(hasQ ? "?q=" + Uri.EscapeDataString(f.Q!) : "")">Register new patient</a>
+            }
+        </div>
+    }
+
+    @if (Model.TotalPages > 0)
+    {
+        <partial name="_Pager" model="pager" />
+    }
+    </div>
+</section>

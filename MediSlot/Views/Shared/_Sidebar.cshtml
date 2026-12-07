@@ -2,34 +2,54 @@
 @inject IConfiguration Configuration
 @{
     // Sidebar items per role, from the design's Shell · Sidebar artboard.
-    // Controller = null → the page doesn't exist yet: shown as designed, but disabled.
-    var receptionist = new (string Key, string Label, string Icon, string? Controller)[]
+    // Href = null → the page doesn't exist yet: shown as designed, but disabled.
+    // The active item is ViewData["Nav"] (set by each view) or, failing that, the controller name.
+    (string Key, string Label, string Icon, string? Href, int Count)[] items;
+    if (Model.IsAdmin)
     {
-        ("dashboard", "Dashboard", "dashboard", "Dashboard"),
-        ("calendar", "Calendar", "calendar", null),
-        ("book", "Book appointment", "calendar-plus", null),
-        ("patients", "Patients", "patients", null),
-        ("doctors", "Doctors", "doctor", null),
-        ("billing", "Billing", "billing", null),
-        ("notifications", "Notifications", "bell", null)
-    };
-    var admin = new (string Key, string Label, string Icon, string? Controller)[]
+        items = new[]
+        {
+            ("dashboard", "Overview", "dashboard", (string?)"/dashboard/index", 0),
+            ("staff", "Staff", "shield", (string?)null, 0),
+            ("doctors", "Doctors", "doctor", (string?)null, 0),
+            ("spec", "Specializations", "spec", (string?)null, 0),
+            ("calendar", "Calendar", "calendar", (string?)null, 0),
+            ("billing", "Billing", "billing", (string?)null, 0)
+        };
+    }
+    else if (Model.IsDoctor)
     {
-        ("dashboard", "Overview", "dashboard", "Dashboard"),
-        ("staff", "Staff", "shield", null),
-        ("doctors", "Doctors", "doctor", null),
-        ("spec", "Specializations", "spec", null),
-        ("calendar", "Calendar", "calendar", null),
-        ("billing", "Billing", "billing", null)
-    };
-    var items = Model.IsAdmin ? admin : receptionist;
-    var current = ViewContext.RouteData.Values["controller"]?.ToString();
+        items = new[]
+        {
+            ("queue", "Today's queue", "queue", (string?)null, Model.QueueCount),
+            ("calendar", "My schedule", "calendar", (string?)null, 0),
+            ("patients", "Patients", "patients", (string?)"/patient/index", 0),
+            ("visits", "Visit records", "billing", (string?)null, 0),
+            ("availability", "Availability", "doctor", (string?)null, 0),
+            ("notifications", "Notifications", "bell", (string?)null, Model.Unread)
+        };
+    }
+    else
+    {
+        items = new[]
+        {
+            ("dashboard", "Dashboard", "dashboard", (string?)"/dashboard/index", 0),
+            ("calendar", "Calendar", "calendar", (string?)null, 0),
+            ("book", "Book appointment", "calendar-plus", (string?)null, 0),
+            ("patients", "Patients", "patients", (string?)"/patient/index", 0),
+            ("doctors", "Doctors", "doctor", (string?)null, 0),
+            ("billing", "Billing", "billing", (string?)null, 0),
+            ("notifications", "Notifications", "bell", (string?)null, Model.Unread)
+        };
+    }
+    var nav = (ViewData["Nav"] as string ?? ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
     var collapsed = Context.Request.Cookies["ms-sidebar"] == "collapsed";
     var clinic = Configuration["Clinic:Name"] ?? "City Care Clinic";
+    var home = Model.IsDoctor ? "/dashboard/index" : "/dashboard/index";
 }
 <nav aria-label="Main" class="ms-side@(collapsed ? " is-collapsed" : "")">
     <div class="ms-side__head">
-        <a href="~/Dashboard/Index" class="ms-side__brand">
+        <a href="@home" class="ms-side__brand">
             <span class="ms-side__logo"><ms-icon name="calendar-plus" size="20" stroke="2.2" /></span>
             <span class="ms-side__name">
                 <span class="ms-side__title">MediSlot</span>
@@ -49,7 +69,7 @@
         <div class="ms-nav">
             @foreach (var item in items)
             {
-                if (item.Controller is null)
+                if (item.Href is null)
                 {
                     <a class="ms-nav__link" aria-disabled="true" title="Not available yet">
                         <ms-icon name="@item.Icon" size="20" />
@@ -58,10 +78,14 @@
                 }
                 else
                 {
-                    var active = string.Equals(current, item.Controller, StringComparison.OrdinalIgnoreCase);
-                    <a class="ms-nav__link" href="~/@item.Controller/Index" aria-current="@(active ? "page" : "false")">
+                    var active = item.Key == nav;
+                    <a class="ms-nav__link" href="@item.Href" aria-current="@(active ? "page" : "false")">
                         <ms-icon name="@item.Icon" size="20" />
                         <span class="ms-nav__text">@item.Label</span>
+                        @if (item.Count > 0)
+                        {
+                            <span class="ms-nav__count">@item.Count</span>
+                        }
                     </a>
                 }
             }

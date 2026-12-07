@@ -1,0 +1,160 @@
+using Core.Constants;
+using Core.Data.DataContext;
+using Core.Data.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Service.IServices;
+
+namespace Service.Services
+{
+    /// <summary>
+    /// Development-only sample data so every screen has realistic content.
+    /// Each section only runs when its table is empty, so it is safe to run on every start.
+    /// Seeded accounts use the DefaultPass user-secret, like the admin account.
+    /// </summary>
+    public partial class DemoDataSeeder(ApplicationDbContext db, UserManager<User> userManager, ILogger<DemoDataSeeder> logger) : IDemoDataSeeder
+    {
+        private readonly ApplicationDbContext _db = db;
+        private readonly UserManager<User> _userManager = userManager;
+        private readonly ILogger<DemoDataSeeder> _logger = logger;
+
+        // Fixed seed so every fresh database gets the same data.
+        private readonly Random _rng = new(20261207);
+
+        public async Task SeedAsync()
+        {
+            try
+            {
+                await SeedPatientsAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Demo data seeding failed");
+            }
+        }
+
+        // ------------------------------------------------------------------ Patients
+        private static readonly (string Name, string Urdu, string Father, string Mr, string Cnic, string Phone, int Age, string Sex, string? Blood, string Area, string? Allergy, string? Condition)[] DesignPatients =
+        [
+            ("Ahmed Raza", "احمد رضا", "Ghulam Raza", "MR-2026-00412", "35202-1234567-1", "+92 300 1234567", 42, "M", "B+", "Model Town", "Penicillin", "Hypertension"),
+            ("Zainab Bibi", "زینب بی بی", "Muhammad Akram", "MR-2025-01877", "35201-7654321-2", "+92 333 7788990", 29, "F", "O+", "Johar Town", null, null),
+            ("Muhammad Asif", "محمد آصف", "Asif Iqbal", "MR-2024-00931", "35202-5566778-3", "+92 300 4433221", 7, "M", "A+", "Gulberg III", null, "Asthma"),
+            ("Hira Nawaz", "حرا نواز", "Nawaz Ahmed", "MR-2026-00208", "35401-2233445-4", "+92 302 9988776", 34, "F", "B-", "Township", null, null),
+            ("Imran Siddiqui", "عمران صدیقی", "Rafiq Siddiqui", "MR-2023-02219", "35202-8899001-5", "+92 322 1188776", 56, "M", "AB+", "DHA Phase 5", "Sulfa", "Type 2 diabetes"),
+            ("Saima Yousaf", "صائمہ یوسف", "Muhammad Yousaf", "MR-2025-00655", "35202-3344556-6", "+92 334 2211009", 31, "F", "O-", "Faisal Town", null, null),
+            ("Faisal Mehmood", "فیصل محمود", "Mehmood Akhtar", "MR-2022-01402", "35201-6677889-7", "+92 321 4455667", 47, "M", "A-", "Iqbal Town", null, "Hypertension"),
+            ("Usama Farooq", "اسامہ فاروق", "Farooq Ahmad", "MR-2026-00398", "35202-9900112-8", "+92 345 1122334", 23, "M", "B+", "Wapda Town", null, null),
+            ("Nadia Hussain", "نادیہ حسین", "Hussain Shah", "MR-2024-01120", "35202-1122334-0", "+92 300 8877665", 38, "F", "A+", "Cantt", "Aspirin", null),
+            ("Kamran Ali", "کامران علی", "Ali Raza", "MR-2021-00777", "35201-4455667-9", "+92 311 5566778", 61, "M", "O+", "Shadman", null, "Coronary artery disease")
+        ];
+
+        private static readonly string[] MaleFirst = ["Ali", "Bilal", "Hamza", "Usman", "Hassan", "Zeeshan", "Adnan", "Waqas", "Naveed", "Tariq", "Saad", "Junaid", "Shahid", "Rizwan", "Arslan"];
+        private static readonly string[] FemaleFirst = ["Ayesha", "Fatima", "Maryam", "Sana", "Rabia", "Amna", "Mehwish", "Iqra", "Sadia", "Nimra", "Kiran", "Shazia", "Bushra", "Hina", "Asma"];
+        private static readonly string[] Last = ["Khan", "Malik", "Butt", "Chaudhry", "Sheikh", "Qureshi", "Javed", "Aslam", "Bashir", "Rehman", "Anwar", "Iqbal", "Mirza", "Abbasi", "Hashmi"];
+        private static readonly string[] Areas = ["Gulberg II", "Model Town", "Johar Town", "Garden Town", "Samanabad", "Allama Iqbal Town", "Bahria Town", "Valencia", "Mughalpura", "Ichhra"];
+        private static readonly string[] Cities = ["Lahore", "Lahore", "Lahore", "Lahore", "Kasur", "Sheikhupura", "Gujranwala"];
+        private static readonly string[] Bloods = ["A+", "B+", "O+", "AB+", "A-", "B-", "O-", "AB-"];
+
+        private async Task SeedPatientsAsync()
+        {
+            if (await _db.Patient.AnyAsync()) return;
+
+            var today = DateTime.Today;
+            var list = new List<Patient>();
+            foreach (var d in DesignPatients)
+            {
+                list.Add(new Patient
+                {
+                    MrNumber = d.Mr,
+                    FullName = d.Name,
+                    UrduName = d.Urdu,
+                    FatherName = d.Father,
+                    Cnic = d.Cnic,
+                    Phone = d.Phone,
+                    DateOfBirth = today.AddYears(-d.Age).AddDays(-_rng.Next(20, 300)),
+                    Sex = d.Sex,
+                    BloodGroup = d.Blood,
+                    City = "Lahore",
+                    Address = $"House {_rng.Next(1, 200)}, Street {_rng.Next(1, 30)}, {d.Area}",
+                    EmergencyContactName = d.Sex == "M" ? $"{FemaleFirst[_rng.Next(FemaleFirst.Length)]} {d.Name.Split(' ')[^1]}" : d.Father,
+                    EmergencyContactPhone = $"+92 30{_rng.Next(0, 10)} {_rng.Next(1000000, 9999999)}",
+                    ReminderLanguage = _rng.Next(2) == 0 ? "ur" : "en",
+                    RemindBySms = true,
+                    RemindByApp = _rng.Next(3) > 0,
+                    RemindByWhatsApp = _rng.Next(3) == 0,
+                    Allergies = d.Allergy,
+                    Conditions = d.Condition,
+                    CreatedOn = new DateTime(int.Parse(d.Mr[3..7]), _rng.Next(1, 12), _rng.Next(1, 28), 10, 0, 0),
+                    IsActive = true
+                });
+            }
+
+            var seq = 500;
+            for (var i = 0; i < 38; i++)
+            {
+                var female = i % 2 == 0;
+                var first = female ? FemaleFirst[i % FemaleFirst.Length] : MaleFirst[i % MaleFirst.Length];
+                var last = Last[(i * 7) % Last.Length];
+                var year = today.Year - (i % 4);
+                var created = i < 6
+                    ? today.AddDays(-(i * 3) - 1)                       // a few this month
+                    : new DateTime(year, 1 + (i % 12), 1 + (i % 27), 11, 0, 0);
+                if (created > today) created = today.AddDays(-1);
+                list.Add(new Patient
+                {
+                    MrNumber = $"MR-{created.Year}-{seq++:00000}",
+                    FullName = $"{first} {last}",
+                    FatherName = $"{MaleFirst[(i + 3) % MaleFirst.Length]} {last}",
+                    Cnic = $"3{(i % 3) + 5}20{(i % 2) + 1}-{(4000000 + i * 104729) % 9000000 + 1000000}-{(i % 9) + 1}",
+                    Phone = $"+92 3{(i % 5) * 10 + 1:00} {(2000000 + i * 389113) % 8000000 + 1000000}",
+                    DateOfBirth = today.AddYears(-(5 + (i * 13) % 70)).AddDays(-(i * 11 % 365)),
+                    Sex = female ? "F" : "M",
+                    BloodGroup = i % 5 == 0 ? null : Bloods[i % Bloods.Length],
+                    City = Cities[i % Cities.Length],
+                    Address = $"House {10 + i}, Street {1 + i % 20}, {Areas[i % Areas.Length]}",
+                    ReminderLanguage = i % 3 == 0 ? "ur" : "en",
+                    RemindBySms = true,
+                    RemindByApp = i % 4 != 0,
+                    RemindByWhatsApp = i % 5 == 0,
+                    Allergies = i % 9 == 0 ? "Penicillin" : null,
+                    Conditions = i % 7 == 0 ? "Hypertension" : i % 11 == 0 ? "Type 2 diabetes" : null,
+                    CreatedOn = created,
+                    IsActive = true
+                });
+            }
+
+            _db.Patient.AddRange(list);
+            await _db.SaveChangesAsync();
+            _logger.LogInformation("Seeded {Count} demo patients.", list.Count);
+        }
+
+        /// <summary>Creates (or finds) a login for seeded staff / patients, using the DefaultPass secret.</summary>
+        private async Task<User?> EnsureUserAsync(string userName, string email, string name, string role)
+        {
+            var user = await _userManager.FindByNameAsync(userName);
+            if (user != null) return user;
+
+            var password = DefaultString.Password;
+            if (string.IsNullOrWhiteSpace(password)) return null;
+
+            user = new User
+            {
+                UserName = userName,
+                Email = email,
+                EmailConfirmed = true,
+                Name = name,
+                CreatedOn = DateTime.Now,
+                IsActive = true
+            };
+            var created = await _userManager.CreateAsync(user, password);
+            if (!created.Succeeded)
+            {
+                _logger.LogWarning("Could not seed user {User}: {Errors}", userName, string.Join("; ", created.Errors.Select(e => e.Description)));
+                return null;
+            }
+            await _userManager.AddToRoleAsync(user, role);
+            return user;
+        }
+    }
+}

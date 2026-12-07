@@ -1,43 +1,278 @@
 /* ==========================================================================
    MediSlot · site.js
-   Page-specific scripts.
+   Page-specific scripts. Each block runs only when its markup is present.
    ========================================================================== */
 (function () {
     'use strict';
 
-    /* ---------------- Sign in: role picker (01 · Login & role selection) ----------------
-       The cards only change the form's wording, as in the design: a user's role
-       comes from their account. Patient sign-in by one-time code isn't built yet,
-       so submitting with "Patient" selected shows a notice instead of posting. */
-    var form = document.querySelector('[data-ms-login]');
-    if (!form) { return; }
+    var MS = window.MediSlot = window.MediSlot || {};
 
-    var cards = form.querySelectorAll('[data-ms-role]');
-    var idLabel = form.querySelector('[data-ms-id-label]');
-    var idHint = form.querySelector('[data-ms-id-hint]');
-    var passwordField = form.querySelector('[data-ms-password-field]');
-    var cta = form.querySelector('[data-ms-cta]');
-    var toasts = form.querySelector('.ms-toasts');
-    var isStaff = true;
+    /* ---------------- Shared formatters (same rules as Core/Utils/Fmt.cs) ---------------- */
+    function digits(v) { return String(v || '').replace(/\D/g, ''); }
 
-    function pick(card) {
-        cards.forEach(function (c) { c.setAttribute('aria-pressed', c === card ? 'true' : 'false'); });
-        isStaff = card.getAttribute('data-staff') === 'true';
-        idLabel.textContent = card.getAttribute('data-id-label');
-        idHint.textContent = card.getAttribute('data-id-hint');
-        cta.textContent = card.getAttribute('data-cta');
-        passwordField.hidden = !isStaff;
+    function fmtCnic(v) {
+        var d = digits(v).slice(0, 13);
+        if (d.length <= 5) { return d; }
+        if (d.length <= 12) { return d.slice(0, 5) + '-' + d.slice(5); }
+        return d.slice(0, 5) + '-' + d.slice(5, 12) + '-' + d.slice(12);
     }
 
-    cards.forEach(function (card) {
-        card.addEventListener('click', function () { pick(card); });
+    function fmtPhone(v) {
+        var d = digits(v);
+        if (d.indexOf('0') === 0) { d = '92' + d.slice(1); }
+        else if (d.indexOf('3') === 0) { d = '92' + d; }
+        d = d.slice(0, 12);
+        if (d.length <= 2) { return d ? '+' + d : ''; }
+        if (d.length <= 5) { return '+' + d.slice(0, 2) + ' ' + d.slice(2); }
+        return '+' + d.slice(0, 2) + ' ' + d.slice(2, 5) + ' ' + d.slice(5);
+    }
+
+    MS.fmtCnic = fmtCnic;
+    MS.fmtPhone = fmtPhone;
+
+    function debounce(fn, ms) {
+        var t;
+        return function () {
+            var args = arguments, self = this;
+            clearTimeout(t);
+            t = setTimeout(function () { fn.apply(self, args); }, ms);
+        };
+    }
+
+    /* ---------------- Sign in: role picker (01 · Login & role selection) ---------------- */
+    (function () {
+        var form = document.querySelector('[data-ms-login]');
+        if (!form) { return; }
+
+        var cards = form.querySelectorAll('[data-ms-role]');
+        var idLabel = form.querySelector('[data-ms-id-label]');
+        var idHint = form.querySelector('[data-ms-id-hint]');
+        var passwordField = form.querySelector('[data-ms-password-field]');
+        var cta = form.querySelector('[data-ms-cta]');
+        var patientUrl = form.getAttribute('data-patient-url');
+        var isStaff = true;
+
+        function pick(card) {
+            cards.forEach(function (c) { c.setAttribute('aria-pressed', c === card ? 'true' : 'false'); });
+            isStaff = card.getAttribute('data-staff') === 'true';
+            idLabel.textContent = card.getAttribute('data-id-label');
+            idHint.textContent = card.getAttribute('data-id-hint');
+            cta.textContent = card.getAttribute('data-cta');
+            passwordField.hidden = !isStaff;
+        }
+
+        cards.forEach(function (card) {
+            card.addEventListener('click', function () { pick(card); });
+        });
+
+        // Patients sign in with a one-time code on their own page.
+        form.addEventListener('submit', function (e) {
+            if (isStaff) { return; }
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            var id = form.querySelector('[name="UserName"]').value;
+            window.location.href = patientUrl + (id ? '?id=' + encodeURIComponent(id) : '');
+        }, true);
+    })();
+
+    /* ---------------- Live filter forms: [data-ms-live] → replaces [data-ms-live-results] ---------------- */
+    document.querySelectorAll('form[data-ms-live]').forEach(function (form) {
+        var card = form.parentElement;
+        var clear = form.querySelector('[data-ms-live-clear]');
+        var search = form.querySelector('input[name="q"]');
+        var seq = 0;
+
+        function refresh() {
+            var params = new URLSearchParams(new FormData(form));
+            Array.from(params.keys()).forEach(function (k) {
+                var v = params.get(k);
+                if (!v || v === 'all' || v === 'any') { params.delete(k); }
+            });
+            var qs = params.toString();
+            var url = form.getAttribute('action') + (qs ? '?' + qs : '');
+            var mine = ++seq;
+            if (clear && search) { clear.hidden = !search.value; }
+            fetch(url, { headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' })
+                .then(function (r) { return r.text(); })
+                .then(function (html) {
+                    if (mine !== seq) { return; }
+                    var doc = new DOMParser().parseFromString(html, 'text/html');
+                    var fresh = doc.querySelector('[data-ms-live-results]');
+                    var target = card.querySelector('[data-ms-live-results]');
+                    if (fresh && target) { target.innerHTML = fresh.innerHTML; }
+                    history.replaceState(null, '', url);
+                })
+                .catch(function () { form.submit(); });
+        }
+
+        form.addEventListener('input', debounce(function (e) { if (e.target.matches('input')) { refresh(); } }, 250));
+        form.addEventListener('change', function (e) { if (e.target.matches('select')) { refresh(); } });
+        form.addEventListener('submit', function (e) { e.preventDefault(); refresh(); });
+        if (clear) {
+            clear.addEventListener('click', function (e) {
+                e.preventDefault();
+                search.value = '';
+                search.focus();
+                refresh();
+            });
+        }
     });
 
-    form.addEventListener('submit', function (e) {
-        if (isStaff) { return; }
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        toasts.innerHTML = '';
-        window.MediSlot.toast('info', 'Patient sign-in isn\u2019t available yet', 'Please contact the clinic reception to book or check an appointment.', toasts);
-    }, true);
+    /* ---------------- Tabs: [data-ms-tabs] with role=tab buttons controlling tabpanels ---------------- */
+    document.querySelectorAll('[data-ms-tabs]').forEach(function (box) {
+        var tabs = Array.from(box.querySelectorAll('[role="tab"]'));
+        function select(tab) {
+            tabs.forEach(function (t) {
+                var on = t === tab;
+                t.setAttribute('aria-selected', on ? 'true' : 'false');
+                t.tabIndex = on ? 0 : -1;
+                var panel = document.getElementById(t.getAttribute('aria-controls'));
+                if (panel) { panel.hidden = !on; }
+            });
+        }
+        tabs.forEach(function (tab, i) {
+            tab.addEventListener('click', function () { select(tab); });
+            tab.addEventListener('keydown', function (e) {
+                var n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+                if (!n) { return; }
+                var next = tabs[(i + n + tabs.length) % tabs.length];
+                select(next);
+                next.focus();
+            });
+        });
+        var wanted = location.hash && box.querySelector('[role="tab"][aria-controls="panel-' + location.hash.slice(1) + '"]');
+        if (wanted) { select(wanted); }
+    });
+
+    /* ---------------- Phone formatting on any [data-ms-format="phone"] / "cnic" ---------------- */
+    document.addEventListener('input', function (e) {
+        var kind = e.target.getAttribute && e.target.getAttribute('data-ms-format');
+        if (kind === 'phone') { e.target.value = fmtPhone(e.target.value); }
+        else if (kind === 'cnic') { e.target.value = fmtCnic(e.target.value); }
+    });
+
+    /* ---------------- Patient form (PatientForm artboard) ----------------
+       Formats CNIC and mobile as you type, validates on blur, runs the duplicate
+       check and disables both save buttons until the form is valid. */
+    (function () {
+        var form = document.querySelector('[data-ms-patient-form]');
+        if (!form) { return; }
+
+        var checkUrl = form.getAttribute('data-check-url');
+        var patientId = form.getAttribute('data-patient-id') || '0';
+        var name = form.querySelector('[data-ms-check="name"]');
+        var cnic = form.querySelector('[data-ms-check="cnic"]');
+        var phone = form.querySelector('[data-ms-check="phone"]');
+        var why = document.getElementById('pf-why');
+        var saves = form.querySelectorAll('[data-ms-save]');
+        var dup = { found: false, cnic: '' };
+        var touched = { name: !!name.value, cnic: !!cnic.value, phone: !!phone.value };
+        var dupBox = document.querySelector('[data-ms-dup]');
+
+        function rules() {
+            var n = name.value.trim();
+            var c = cnic.value;
+            var p = phone.value;
+            var cDigits = digits(c).length;
+            return {
+                name: { ok: n.length >= 3 && /^[A-Za-z .'-]+$/.test(n), err: n ? 'Use letters only, at least 3 characters' : 'Full name is required', okMsg: 'Looks good' },
+                cnic: { ok: /^\d{5}-\d{7}-\d$/.test(c), err: c ? 'Use 12345-1234567-1 (13 digits, ' + cDigits + ' entered)' : 'CNIC is required', okMsg: 'Valid CNIC format', warn: dup.found && dup.cnic === c ? 'This CNIC already belongs to a patient' : '' },
+                phone: { ok: /^\+92 3\d{2} \d{7}$/.test(p), err: p ? 'Use +92 3XX XXXXXXX (10 digits after +92)' : 'Mobile is required', okMsg: 'Valid Pakistani mobile' }
+            };
+        }
+
+        function paint(input, key, r) {
+            var msg = document.getElementById(input.getAttribute('aria-describedby'));
+            input.classList.remove('is-ok', 'is-error', 'is-warn');
+            msg.classList.remove('is-ok', 'is-error', 'is-warn');
+            if (!touched[key]) {
+                msg.textContent = msg.getAttribute('data-hint');
+                input.setAttribute('aria-invalid', 'false');
+                return;
+            }
+            if (r.warn) {
+                input.classList.add('is-warn'); msg.classList.add('is-warn');
+                msg.textContent = r.warn; input.setAttribute('aria-invalid', 'true');
+            } else if (r.ok) {
+                input.classList.add('is-ok'); msg.classList.add('is-ok');
+                msg.textContent = '✓ ' + r.okMsg; input.setAttribute('aria-invalid', 'false');
+            } else {
+                input.classList.add('is-error'); msg.classList.add('is-error');
+                msg.textContent = r.err; input.setAttribute('aria-invalid', 'true');
+            }
+        }
+
+        function showDup(state) {
+            dupBox.querySelectorAll('[data-ms-dup-state]').forEach(function (el) {
+                el.hidden = el.getAttribute('data-ms-dup-state') !== state;
+            });
+        }
+
+        function update() {
+            var r = rules();
+            paint(name, 'name', r.name);
+            paint(cnic, 'cnic', r.cnic);
+            paint(phone, 'phone', r.phone);
+            var problems = [];
+            if (!r.name.ok) { problems.push('name'); }
+            if (!r.cnic.ok) { problems.push('CNIC'); }
+            if (r.cnic.warn) { problems.push('duplicate CNIC'); }
+            if (!r.phone.ok) { problems.push('mobile'); }
+            var valid = problems.length === 0;
+            saves.forEach(function (b) { b.disabled = !valid; });
+            why.hidden = valid;
+            why.textContent = valid ? '' : 'Fix ' + problems.join(', ') + ' to save.';
+            if (!r.cnic.ok) { showDup('none'); }
+        }
+
+        var checkDup = debounce(function () {
+            var value = cnic.value;
+            if (!/^\d{5}-\d{7}-\d$/.test(value)) { return; }
+            fetch(checkUrl + '?cnic=' + encodeURIComponent(value) + '&id=' + encodeURIComponent(patientId), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (cnic.value !== value) { return; }
+                    dup = { found: !!res.found, cnic: value };
+                    if (res.found) {
+                        dupBox.querySelector('[data-ms-dup-name]').textContent = res.name;
+                        dupBox.querySelector('[data-ms-dup-mr]').textContent = res.mrNumber;
+                        dupBox.querySelector('[data-ms-dup-link]').setAttribute('href', '/patient/profile?id=' + res.id);
+                        showDup('found');
+                    } else {
+                        showDup('clear');
+                    }
+                    update();
+                })
+                .catch(function () { /* the server re-checks on save */ });
+        }, 200);
+
+        name.addEventListener('input', update);
+        cnic.addEventListener('input', function () { cnic.value = fmtCnic(cnic.value); dup.found = false; update(); checkDup(); });
+        phone.addEventListener('input', function () { phone.value = fmtPhone(phone.value); update(); });
+        [['name', name], ['cnic', cnic], ['phone', phone]].forEach(function (pair) {
+            pair[1].addEventListener('blur', function () { touched[pair[0]] = true; update(); });
+        });
+
+        // Age hint under the date of birth
+        var dob = form.querySelector('[data-ms-age]');
+        if (dob) {
+            dob.addEventListener('change', function () {
+                var msg = document.getElementById(dob.getAttribute('data-ms-age'));
+                if (!dob.value) { msg.textContent = 'Used to show the patient’s age'; return; }
+                var b = new Date(dob.value), t = new Date();
+                var age = t.getFullYear() - b.getFullYear();
+                if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) { age--; }
+                msg.textContent = age >= 0 ? 'Age ' + age : 'Date can’t be in the future';
+            });
+        }
+
+        form.addEventListener('submit', function (e) {
+            touched = { name: true, cnic: true, phone: true };
+            update();
+            if (Array.prototype.some.call(saves, function (b) { return b.disabled; })) { e.preventDefault(); }
+        });
+
+        if (cnic.value) { checkDup(); }
+        update();
+    })();
 })();

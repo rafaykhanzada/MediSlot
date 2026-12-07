@@ -1,0 +1,218 @@
+@using Core.Data.DTO
+@using Core.Utils
+@model PatientProfileVM
+@{
+    var p = Model.Patient;
+    ViewData["Title"] = p.FullName;
+    ViewData["Nav"] = "patients";
+    ViewData["MainClass"] = "ms-main--compact";
+    var canEdit = User.IsInRole(Core.Constants.ApplicationRole.Admin) || User.IsInRole(Core.Constants.ApplicationRole.Receptionist);
+    var age = Fmt.Age(p.DateOfBirth);
+    var facts = new List<string>();
+    if (age is not null) facts.Add($"{age} yrs");
+    facts.Add(Fmt.SexLabel(p.Sex));
+    if (!string.IsNullOrEmpty(p.BloodGroup)) facts.Add(p.BloodGroup);
+    var place = string.Join(", ", new[] { p.Address, p.City }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    var channels = new List<string>();
+    if (p.RemindBySms) channels.Add("SMS");
+    if (p.RemindByApp) channels.Add("app");
+    if (p.RemindByWhatsApp) channels.Add("WhatsApp");
+    var reminders = channels.Count == 0 ? "Off" : $"{string.Join(" + ", channels)} · {(p.ReminderLanguage == "ur" ? "Urdu" : "English")}";
+    var emergency = string.Join(" · ", new[] { p.EmergencyContactName, p.EmergencyContactPhone }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    var allergies = Fmt.List(p.Allergies);
+    var conditions = Fmt.List(p.Conditions);
+    var next = Model.NextAppointment;
+}
+
+<partial name="_Alerts" />
+
+<nav aria-label="Breadcrumb" class="ms-crumbs"><a href="/patient/index">Patients</a><span aria-hidden="true">/</span><span>@p.FullName</span></nav>
+
+<section class="ms-profilehead">
+    <span class="ms-avatar ms-avatar--xl @Fmt.Avatar(p.Id)">@Fmt.Initials(p.FullName)</span>
+    <div class="ms-profilehead__main">
+        <div class="ms-profilehead__name">
+            <h1 class="ms-profilehead__title">@p.FullName</h1>
+            @if (!string.IsNullOrEmpty(p.UrduName))
+            {
+                <span lang="ur" class="ms-urdu-inline">@p.UrduName</span>
+            }
+            <span class="ms-chip">@p.MrNumber</span>
+        </div>
+        <div class="ms-profilehead__meta">
+            <span><ms-icon name="idcard" size="16" /><span class="ms-sr-only">CNIC </span>@p.Cnic</span>
+            <span><ms-icon name="phone" size="16" /><span class="ms-sr-only">Mobile </span>@p.Phone</span>
+            <span>@string.Join(" · ", facts)</span>
+            @if (place.Length > 0)
+            {
+                <span>@place</span>
+            }
+        </div>
+    </div>
+    @if (canEdit)
+    {
+        <div class="ms-profilehead__actions">
+            <a class="ms-btn ms-btn--secondary" href="/patient/edit?id=@p.Id"><ms-icon name="edit" size="16" />Edit details</a>
+            <a class="ms-btn ms-btn--primary" href="/appointment/book?patientId=@p.Id"><ms-icon name="plus" size="16" stroke="2.2" />Book appointment</a>
+        </div>
+    }
+</section>
+
+<div class="ms-split">
+    <aside class="ms-split__aside">
+        <section class="ms-panel ms-panel--loose">
+            <h2 class="ms-panel__title">Next appointment</h2>
+            @if (next is not null)
+            {
+                <a class="ms-nextappt ms-nextappt--@next.Status" href="/appointment/details?id=@next.Id">
+                    <span class="ms-nextappt__top">
+                        <strong class="ms-nextappt__when">@Fmt.When(next.Start, dot: true)</strong>
+                        <span class="ms-badge ms-badge--sm ms-badge--@next.Status">@Ui.StatusLabel(next.Status)</span>
+                    </span>
+                    <span class="ms-nextappt__who">@next.DoctorName@(next.Specialization is null ? "" : " · " + next.Specialization) · @Ui.TypeLabel(next.Type)</span>
+                    <span class="ms-nextappt__link">Open appointment →</span>
+                </a>
+            }
+            else
+            {
+                <div class="ms-callout ms-callout--plain"><ms-icon name="info" size="18" />No upcoming appointment booked.</div>
+            }
+        </section>
+        <section class="ms-panel">
+            <h2 class="ms-panel__title">Details</h2>
+            <dl class="ms-dl ms-dl--loose">
+                <dt>Father</dt><dd>@(p.FatherName ?? "—")</dd>
+                <dt>Date of birth</dt><dd class="ms-dl__num">@Fmt.Date(p.DateOfBirth)</dd>
+                <dt>Registered</dt><dd class="ms-dl__num">@Fmt.Date(p.CreatedOn)</dd>
+                <dt>Emergency</dt><dd class="ms-dl__num">@(emergency.Length > 0 ? emergency : "—")</dd>
+                <dt>Reminders</dt><dd>@reminders</dd>
+            </dl>
+        </section>
+        <section class="ms-panel">
+            <h2 class="ms-panel__title">Clinical flags</h2>
+            @if (allergies.Count + conditions.Count > 0)
+            {
+                <div class="ms-flags">
+                    @foreach (var a in allergies)
+                    {
+                        <span class="ms-flag ms-flag--allergy"><ms-icon name="alert" size="13" stroke="2.4" />Allergy: @a</span>
+                    }
+                    @foreach (var c in conditions)
+                    {
+                        <span class="ms-flag">@c</span>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="ms-panel__text">No allergies or conditions recorded.</p>
+            }
+        </section>
+    </aside>
+
+    <section class="ms-card ms-split__main" data-ms-tabs>
+        <div role="tablist" aria-label="Patient records" class="ms-tabs">
+            <button type="button" role="tab" class="ms-tab" id="tab-history" aria-controls="panel-history" aria-selected="true">Appointment history @Model.History.Count</button>
+            <button type="button" role="tab" class="ms-tab" id="tab-visits" aria-controls="panel-visits" aria-selected="false" tabindex="-1">Visit records @Model.Visits.Count</button>
+            <button type="button" role="tab" class="ms-tab" id="tab-bills" aria-controls="panel-bills" aria-selected="false" tabindex="-1">Bills @Model.Bills.Count</button>
+        </div>
+
+        <div role="tabpanel" id="panel-history" aria-labelledby="tab-history">
+            @if (Model.History.Count > 0)
+            {
+                <ol class="ms-timeline">
+                    @foreach (var h in Model.History)
+                    {
+                        <li class="ms-timeline__item">
+                            <div class="ms-timeline__rail">
+                                <span class="ms-timeline__dot ms-dot--@h.Status"><ms-icon name="@Ui.StatusIcon(h.Status)" size="15" stroke="2.4" /></span>
+                                <span class="ms-timeline__line"></span>
+                            </div>
+                            <div class="ms-timeline__body">
+                                <div class="ms-timeline__head">
+                                    <strong class="ms-timeline__when"><a href="/appointment/details?id=@h.Id" class="ms-person__name">@(h.Start.Date == DateTime.Today ? "Today · " : "")@h.Start.ToString("d MMM yyyy, h:mm tt", Fmt.Culture)</a></strong>
+                                    <span class="ms-badge ms-badge--sm ms-badge--@h.Status">@Ui.StatusLabel(h.Status)</span>
+                                    <span class="ms-tag ms-tag--sm ms-tag--@h.Type">@Ui.TypeLabel(h.Type)</span>
+                                </div>
+                                <span class="ms-timeline__who">@h.DoctorName@(h.Specialization is null ? "" : " · " + h.Specialization)</span>
+                                @if (!string.IsNullOrEmpty(h.Note))
+                                {
+                                    <span class="ms-timeline__note">@h.Note</span>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ol>
+            }
+            else
+            {
+                <div class="ms-state ms-state--lg">
+                    <span class="ms-state__icon"><ms-icon name="calendar" size="24" /></span>
+                    <strong class="ms-state__title">No appointments yet</strong>
+                    <span class="ms-state__text">Appointments booked for @p.FullName appear here.</span>
+                </div>
+            }
+        </div>
+
+        <div role="tabpanel" id="panel-visits" aria-labelledby="tab-visits" hidden>
+            @if (Model.Visits.Count > 0)
+            {
+                <div class="ms-card__body--lg ms-stack">
+                    @foreach (var v in Model.Visits)
+                    {
+                        <article class="ms-visit">
+                            <div class="ms-visit__head"><strong class="ms-visit__title">@v.Title</strong><span class="ms-visit__when">@Fmt.Date(v.When)</span></div>
+                            <dl class="ms-dl ms-dl--wide">
+                                <dt>Diagnosis</dt><dd>@(v.Diagnosis ?? "—")</dd>
+                                <dt>Prescription</dt><dd>@(v.Prescription ?? "—")</dd>
+                                <dt>Follow-up</dt><dd>@(v.FollowUp ?? "—")</dd>
+                            </dl>
+                            <a class="ms-visit__link" href="/billing/visit?appointmentId=@v.AppointmentId">Open visit record &amp; bill →</a>
+                        </article>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="ms-state ms-state--lg">
+                    <span class="ms-state__icon"><ms-icon name="clipboard" size="24" /></span>
+                    <strong class="ms-state__title">No visit records yet</strong>
+                    <span class="ms-state__text">Diagnosis, prescription and follow-up notes appear here after a consultation.</span>
+                </div>
+            }
+        </div>
+
+        <div role="tabpanel" id="panel-bills" aria-labelledby="tab-bills" hidden>
+            @if (Model.Bills.Count > 0)
+            {
+                <div class="ms-table-wrap">
+                    <table class="ms-table ms-table--boxed ms-table--narrow ms-table--roomy">
+                        <thead>
+                            <tr><th scope="col">Invoice</th><th scope="col">Date</th><th scope="col">Items</th><th scope="col" class="ms-table__right">Amount</th><th scope="col">Payment</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var b in Model.Bills)
+                            {
+                                <tr>
+                                    <td class="ms-table__strong ms-table__num"><a href="/billing/invoice?id=@b.Id" class="ms-card__link">@b.Number</a></td>
+                                    <td class="ms-table__soft">@Fmt.Date(b.Date)</td>
+                                    <td class="ms-table__soft">@b.Items</td>
+                                    <td class="ms-table__right ms-table__strong ms-table__num">@Fmt.Money(b.Total)</td>
+                                    <td><span class="ms-badge ms-badge--sm ms-badge--@b.Status">@Ui.PayLabel(b.Status)@(b.Method is null || b.Status != "paid" ? "" : " · " + b.Method)</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="ms-state ms-state--lg">
+                    <span class="ms-state__icon"><ms-icon name="billing" size="24" /></span>
+                    <strong class="ms-state__title">No bills yet</strong>
+                    <span class="ms-state__text">Invoices for this patient's visits appear here.</span>
+                </div>
+            }
+        </div>
+    </section>
+</div>

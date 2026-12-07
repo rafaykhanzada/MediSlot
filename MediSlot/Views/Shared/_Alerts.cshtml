@@ -14,7 +14,7 @@
         <div class="ms-toast ms-toast--@kind" role="@(kind is "danger" or "warning" ? "alert" : "status")">
             <span class="ms-toast__icon"><ms-icon name="@icon" size="20" /></span>
             <div class="ms-toast__body">
-                <strong class="ms-toast__title">@Html.Raw(alert.Message)</strong>
+                <strong class="ms-toast__title">@alert.Message</strong>
             </div>
             @if (alert.Dismissable)
             {

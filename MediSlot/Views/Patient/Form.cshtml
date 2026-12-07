@@ -1,0 +1,202 @@
+@using Core.Data.DTO
+@using Core.Utils
+@model PatientVM
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Register new patient" : $"Edit {Model.FullName}";
+    ViewData["Nav"] = "patients";
+    ViewData["MainClass"] = "ms-main--compact";
+    var action = isNew ? "/patient/create" : $"/patient/edit?id={Model.Id}";
+    var cancel = isNew ? "/patient/index" : $"/patient/profile?id={Model.Id}";
+    string? Err(string key) => ViewData.ModelState.TryGetValue(key, out var e) && e.Errors.Count > 0 ? e.Errors[0].ErrorMessage : null;
+    string MsgClass(string key) => Err(key) is null ? "ms-field__msg" : "ms-field__msg is-error";
+    string InputClass(string key, string extra = "") => "ms-input" + (Err(key) is null ? "" : " is-error") + (extra.Length > 0 ? " " + extra : "");
+    var cities = new[] { "Lahore", "Kasur", "Sheikhupura", "Gujranwala" }.ToList();
+    if (!string.IsNullOrEmpty(Model.City) && !cities.Contains(Model.City)) cities.Add(Model.City);
+    var age = Fmt.Age(Model.DateOfBirth);
+}
+
+<partial name="_Alerts" />
+
+<nav aria-label="Breadcrumb" class="ms-crumbs">
+    <a href="/patient/index">Patients</a><span aria-hidden="true">/</span>
+    @if (isNew)
+    {
+        <span>New patient</span>
+    }
+    else
+    {
+        <a href="/patient/profile?id=@Model.Id">@Model.FullName</a><span aria-hidden="true">/</span><span>Edit</span>
+    }
+</nav>
+<div class="ms-pagehead__text ms-pagehead__text--tight">
+    <h1 class="ms-pagehead__title">@(isNew ? "Register new patient" : "Edit patient details")</h1>
+    <span class="ms-pagehead__sub">Fields marked <span class="ms-required">*</span> are required. CNIC and mobile are checked as you type.</span>
+</div>
+
+<div class="ms-split">
+    <form class="ms-split__main" method="post" action="@action" novalidate data-ms-patient-form data-check-url="/patient/checkcnic" data-patient-id="@Model.Id">
+        @Html.AntiForgeryToken()
+
+        <fieldset class="ms-fieldset">
+            <legend class="ms-fieldset__legend">Identity</legend>
+            <div class="ms-formgrid">
+                <div class="ms-field">
+                    <label for="FullName" class="ms-label">Full name <span class="ms-required">*</span></label>
+                    <input id="FullName" name="FullName" value="@Model.FullName" class="@InputClass("FullName")" aria-invalid="@(Err("FullName") is null ? "false" : "true")" aria-describedby="FullName-m" autocomplete="off" data-ms-check="name" />
+                    <span id="FullName-m" class="@MsgClass("FullName")" data-hint="As on CNIC">@(Err("FullName") ?? "As on CNIC")</span>
+                </div>
+                <div class="ms-field">
+                    <label for="FatherName" class="ms-label">Father / husband name</label>
+                    <input id="FatherName" name="FatherName" value="@Model.FatherName" class="@InputClass("FatherName")" autocomplete="off" />
+                    <span class="@MsgClass("FatherName")">@(Err("FatherName") ?? "As written on the CNIC")</span>
+                </div>
+                <div class="ms-field">
+                    <label for="Cnic" class="ms-label">CNIC <span class="ms-required">*</span></label>
+                    <input id="Cnic" name="Cnic" value="@Model.Cnic" class="@InputClass("Cnic", "ms-input--num")" inputmode="numeric" placeholder="12345-1234567-1" aria-invalid="@(Err("Cnic") is null ? "false" : "true")" aria-describedby="Cnic-m" autocomplete="off" data-ms-check="cnic" />
+                    <span id="Cnic-m" class="@MsgClass("Cnic")" data-hint="13 digits, dashes added automatically">@(Err("Cnic") ?? "13 digits, dashes added automatically")</span>
+                </div>
+                <div class="ms-field">
+                    <label for="pf-mr" class="ms-label ms-label--muted">MR number</label>
+                    <input id="pf-mr" value="@(Model.MrNumber ?? "Assigned on save")" class="ms-input" disabled />
+                    <input type="hidden" name="MrNumber" value="@Model.MrNumber" />
+                    <span class="ms-field__msg">Generated automatically</span>
+                </div>
+                <div class="ms-field">
+                    <label for="DateOfBirth" class="ms-label">Date of birth</label>
+                    <input id="DateOfBirth" name="DateOfBirth" type="date" value="@Model.DateOfBirth?.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="@InputClass("DateOfBirth", "ms-input--num")" data-ms-age="DateOfBirth-m" />
+                    <span id="DateOfBirth-m" class="@MsgClass("DateOfBirth")">@(Err("DateOfBirth") ?? (age is null ? "Used to show the patient's age" : $"Age {age}"))</span>
+                </div>
+                <fieldset class="ms-choices">
+                    <legend class="ms-choices__legend">Sex <span class="ms-required">*</span></legend>
+                    <div class="ms-choices__grid">
+                        <label class="ms-choice"><input type="radio" name="Sex" value="F" checked="@(Model.Sex == "F")" />Female</label>
+                        <label class="ms-choice"><input type="radio" name="Sex" value="M" checked="@(Model.Sex == "M")" />Male</label>
+                        <label class="ms-choice"><input type="radio" name="Sex" value="O" checked="@(Model.Sex == "O")" />Other</label>
+                    </div>
+                    @if (Err("Sex") is not null)
+                    {
+                        <span class="ms-field__msg is-error">@Err("Sex")</span>
+                    }
+                </fieldset>
+            </div>
+        </fieldset>
+
+        <fieldset class="ms-fieldset">
+            <legend class="ms-fieldset__legend">Contact &amp; reminders</legend>
+            <div class="ms-formgrid">
+                <div class="ms-field">
+                    <label for="Phone" class="ms-label">Mobile <span class="ms-required">*</span></label>
+                    <input id="Phone" name="Phone" value="@Model.Phone" class="@InputClass("Phone", "ms-input--num")" inputmode="tel" placeholder="+92 3XX XXXXXXX" aria-invalid="@(Err("Phone") is null ? "false" : "true")" aria-describedby="Phone-m" autocomplete="off" data-ms-check="phone" />
+                    <span id="Phone-m" class="@MsgClass("Phone")" data-hint="SMS reminders go to this number">@(Err("Phone") ?? "SMS reminders go to this number")</span>
+                </div>
+                <div class="ms-field">
+                    <label for="City" class="ms-label">City</label>
+                    <select id="City" name="City" class="ms-select ms-select--lg">
+                        @foreach (var c in cities)
+                        {
+                            <option value="@c" selected="@(c == Model.City)">@c</option>
+                        }
+                    </select>
+                    <span class="ms-field__msg"></span>
+                </div>
+                <div class="ms-field ms-formgrid__full">
+                    <label for="Address" class="ms-label">Address</label>
+                    <input id="Address" name="Address" value="@Model.Address" class="@InputClass("Address")" autocomplete="off" />
+                </div>
+                <fieldset class="ms-choices">
+                    <legend class="ms-choices__legend">Reminder language</legend>
+                    <div class="ms-choices__grid ms-choices__grid--2">
+                        <label class="ms-choice"><input type="radio" name="ReminderLanguage" value="en" checked="@(Model.ReminderLanguage != "ur")" />English</label>
+                        <label class="ms-choice"><input type="radio" name="ReminderLanguage" value="ur" checked="@(Model.ReminderLanguage == "ur")" /><span lang="ur" class="ms-urdu-choice">اردو</span> Urdu</label>
+                    </div>
+                </fieldset>
+                <fieldset class="ms-choices">
+                    <legend class="ms-choices__legend">Send reminders by</legend>
+                    <div class="ms-checks">
+                        <label><input type="checkbox" name="RemindBySms" value="true" checked="@Model.RemindBySms" />SMS</label>
+                        <label><input type="checkbox" name="RemindByApp" value="true" checked="@Model.RemindByApp" />Patient app</label>
+                        <label><input type="checkbox" name="RemindByWhatsApp" value="true" checked="@Model.RemindByWhatsApp" />WhatsApp</label>
+                    </div>
+                    <input type="hidden" name="RemindBySms" value="false" />
+                    <input type="hidden" name="RemindByApp" value="false" />
+                    <input type="hidden" name="RemindByWhatsApp" value="false" />
+                </fieldset>
+            </div>
+        </fieldset>
+
+        <fieldset class="ms-fieldset">
+            <legend class="ms-fieldset__legend">Medical &amp; emergency</legend>
+            <div class="ms-formgrid">
+                <div class="ms-field">
+                    <label for="UrduName" class="ms-label">Name in Urdu</label>
+                    <input id="UrduName" name="UrduName" value="@Model.UrduName" class="@InputClass("UrduName")" lang="ur" dir="rtl" autocomplete="off" />
+                    <span class="ms-field__msg">Shown on the profile and Urdu reminders</span>
+                </div>
+                <div class="ms-field">
+                    <label for="BloodGroup" class="ms-label">Blood group</label>
+                    <select id="BloodGroup" name="BloodGroup" class="ms-select ms-select--lg">
+                        <option value="">Not known</option>
+                        @foreach (var g in new[] { "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-" })
+                        {
+                            <option value="@g" selected="@(g == Model.BloodGroup)">@g</option>
+                        }
+                    </select>
+                    <span class="ms-field__msg"></span>
+                </div>
+                <div class="ms-field">
+                    <label for="EmergencyContactName" class="ms-label">Emergency contact</label>
+                    <input id="EmergencyContactName" name="EmergencyContactName" value="@Model.EmergencyContactName" class="@InputClass("EmergencyContactName")" autocomplete="off" />
+                    <span class="ms-field__msg">Name and relation, e.g. Sana Raza (wife)</span>
+                </div>
+                <div class="ms-field">
+                    <label for="EmergencyContactPhone" class="ms-label">Emergency phone</label>
+                    <input id="EmergencyContactPhone" name="EmergencyContactPhone" value="@Model.EmergencyContactPhone" class="@InputClass("EmergencyContactPhone", "ms-input--num")" inputmode="tel" placeholder="+92 3XX XXXXXXX" autocomplete="off" data-ms-format="phone" />
+                    <span class="@MsgClass("EmergencyContactPhone")">@(Err("EmergencyContactPhone") ?? "Optional")</span>
+                </div>
+                <div class="ms-field">
+                    <label for="Allergies" class="ms-label">Allergies</label>
+                    <input id="Allergies" name="Allergies" value="@Model.Allergies" class="@InputClass("Allergies")" autocomplete="off" />
+                    <span class="ms-field__msg">Separate with commas, e.g. Penicillin, Sulfa</span>
+                </div>
+                <div class="ms-field">
+                    <label for="Conditions" class="ms-label">Conditions</label>
+                    <input id="Conditions" name="Conditions" value="@Model.Conditions" class="@InputClass("Conditions")" autocomplete="off" />
+                    <span class="ms-field__msg">Separate with commas, e.g. Hypertension, Diabetes</span>
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="ms-formactions">
+            <a class="ms-btn ms-btn--plain" href="@cancel">Cancel</a>
+            <button type="submit" class="ms-btn ms-btn--secondary" data-ms-save>Save patient</button>
+            <button type="submit" name="next" value="book" class="ms-btn ms-btn--primary" data-ms-save aria-describedby="pf-why">Save &amp; book appointment<ms-icon name="arrow-right" size="16" stroke="2.2" /></button>
+        </div>
+        <p id="pf-why" class="ms-formactions__why" hidden></p>
+    </form>
+
+    <aside class="ms-split__aside">
+        <section class="ms-panel ms-panel--loose" data-ms-dup>
+            <h2 class="ms-panel__title">Duplicate check</h2>
+            <div class="ms-callout ms-callout--plain" data-ms-dup-state="none">
+                <ms-icon name="info" size="18" />Enter a complete CNIC to check for an existing record.
+            </div>
+            <div class="ms-callout ms-callout--success" role="status" data-ms-dup-state="clear" hidden>
+                <ms-icon name="circle-check" size="18" />No patient with this CNIC. Safe to register.
+            </div>
+            <div class="ms-callout ms-callout--warning ms-callout--stack" role="alert" data-ms-dup-state="found" hidden>
+                <div class="ms-callout__row"><ms-icon name="alert" size="18" /><span>Already registered as <strong data-ms-dup-name></strong> · <span data-ms-dup-mr></span></span></div>
+                <a class="ms-callout__btn" href="#" data-ms-dup-link>Open existing profile</a>
+            </div>
+        </section>
+        <section class="ms-panel">
+            <h2 class="ms-panel__title">Format guide</h2>
+            <dl class="ms-dl">
+                <dt>CNIC</dt><dd class="ms-dl__strong">12345-1234567-1</dd>
+                <dt>Mobile</dt><dd class="ms-dl__strong">+92 3XX XXXXXXX</dd>
+                <dt>Also OK</dt><dd class="ms-dl__num">0300 1234567 · 3001234567</dd>
+            </dl>
+            <p class="ms-panel__text">Dashes and the +92 prefix are added for you.</p>
+        </section>
+    </aside>
+</div>

@@ -1,6 +1,6 @@
 @model ShellUser
 @{
-    const int unread = 0; // no notifications feature yet
+    var unread = Model.Unread;
 }
 <header class="ms-topbar">
     <form role="search" class="ms-search" data-ms-search>
@@ -33,7 +33,7 @@
                 <div class="ms-menu__label">Account</div>
                 <span class="ms-menu__item" role="menuitem" aria-current="true" aria-disabled="true">
                     <ms-icon name="@Model.RoleIcon" size="18" />
-                    <span class="ms-menu__text">@Model.RoleLabel</span>
+                    <span class="ms-menu__text">@Model.RoleName</span>
                     <span class="ms-menu__note">Current</span>
                 </span>
                 <form method="post" action="~/Account/Logout">

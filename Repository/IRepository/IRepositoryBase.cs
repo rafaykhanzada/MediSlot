@@ -5,6 +5,10 @@ namespace Repository.IRepository
 {
     public interface IRepositoryBase<T> where T : class
     {
+        /// <summary>No-tracking IQueryable for projections and server-side filtering (avoids G4).</summary>
+        IQueryable<T> Query();
+        /// <summary>Tracked IQueryable for loading entities you are about to change.</summary>
+        IQueryable<T> Tracked();
         int GetCount();
         Task<int> GetCountAsync();
         Task<IEnumerable<T>> GetAllPagedAsync(int limit, int offset);

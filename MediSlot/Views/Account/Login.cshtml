@@ -41,7 +41,7 @@
     </section>
 
     <main class="ms-login__main">
-        <form method="post" asp-controller="Account" asp-action="Login" class="ms-login__panel" data-ms-login novalidate>
+        <form method="post" asp-controller="Account" asp-action="Login" class="ms-login__panel" data-ms-login data-patient-url="/portal/signin" novalidate>
             <input type="hidden" asp-for="ReturnUrl" />
 
             <div class="ms-login__intro">

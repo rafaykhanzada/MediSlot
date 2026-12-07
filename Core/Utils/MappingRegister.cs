@@ -13,6 +13,7 @@ namespace Core.Utils
             {
                 // config.CreateMap<Role, RoleVM>().ReverseMap();
                 // config.CreateMap<User, UserVM>().ReverseMap();
+                config.CreateMap<Patient, PatientVM>().ReverseMap();
                 // config.CreateMap<{Entity}, {Entity}VM>().ReverseMap();
             });
             return mappingConfig;

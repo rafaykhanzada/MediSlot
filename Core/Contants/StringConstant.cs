@@ -35,8 +35,18 @@ namespace Core.Constants
         public const string Guest = "Guest";
         public const string RegisterUser = "User";
         public const string Admin = "Admin";
+        public const string Receptionist = "Receptionist";
+        public const string Doctor = "Doctor";
+        public const string Patient = "Patient";
 
-        public static readonly string[] All = [Admin, RegisterUser, Guest];
+        public static readonly string[] All = [Admin, Receptionist, Doctor, Patient, RegisterUser, Guest];
+
+        /// <summary>Clinic staff who run the front desk (registration, booking, billing).</summary>
+        public const string FrontDesk = Admin + "," + Receptionist;
+        /// <summary>Any signed-in clinic staff member.</summary>
+        public const string Staff = Admin + "," + Receptionist + "," + Doctor;
+        /// <summary>Roles that can open clinical records (patients, appointments, visits).</summary>
+        public const string Clinical = Admin + "," + Receptionist + "," + Doctor;
     }
     public static class SiteUrl
     {
