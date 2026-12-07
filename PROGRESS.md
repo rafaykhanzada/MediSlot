@@ -4,7 +4,22 @@ _Autonomous run started 2026-12-07. See DECISIONS.md for every judgement call._
 
 ## Summary
 
-_(written at the end of the run)_
+**Built (8 modules, one local commit each, nothing pushed):** patients; doctors & specializations; admin / staff with invite links; doctor schedules and the booking wizard with a server-side clash check; appointment detail with lifecycle actions and the stale-update guard, calendar (day / week), doctor queue and a live dashboard; billing (visit record, bill, payments, printable A4 invoice, billing list); notifications (slide-over, page, unread counts, reminder worker); and the mobile patient portal (`/portal`: sign-in, home, visits & bills, alerts, booking, cancelling). 7 migrations; realistic seed data for every module.
+
+**Verified:** clean full build (0 errors; remaining warnings are in pre-existing boilerplate files plus the AutoMapper advisory). All 7 migrations applied from scratch to a separate `MediSlot_Fresh` database, which then seeded itself from empty, and no model changes are pending. On that database, 66 screen routes return 200 for admin, reception, doctor and patient. The 5 other routes redirect on purpose by role: reception can't edit doctors or specializations, a doctor's "My profile" opens their doctor page, and admin's "Visits" opens the billing list. Key flows were exercised end to end: booking clash, stale transitions, check-in → bill → notes → payment, notifications, portal invite → set password → sign-in, portal booking and cancel, and invoice ownership.
+
+**Stubbed / needs a decision** (details under "Needs review" in DECISIONS.md):
+- No email or SMS sender. Staff and portal invites are copy-paste links, reminders appear only in the app, and portal sign-in uses a password rather than a one-time code.
+- No refund records and no discount UI.
+- No per-date schedule exceptions.
+- AutoMapper 13.0.1 security advisory (pre-existing package).
+- The local dev database was seeded before a fix that makes doctor–patient pairings realistic. Reseed it if that matters.
+
+**Review first:**
+1. `AppointmentService` booking and lifecycle: clash check, transitions, role scopes including the new patient scope.
+2. `BillingService.Pay` / row-version handling.
+3. `PortalController`'s access guard and `PortalService.FindLoginAsync`, which is patient sign-in by CNIC or mobile.
+4. The "Needs review" list in DECISIONS.md.
 
 ## Checklist
 
@@ -78,6 +93,6 @@ _(written at the end of the run)_
 - [x] Build, run, commit
 
 ### Final
-- [ ] Full build, migrations from scratch on a fresh database
-- [ ] Every route returns 200 / screens clicked through
-- [ ] Summary written above
+- [x] Full build, migrations from scratch on a fresh database (`MediSlot_Fresh`; the dev `MediSlot` database was left as is)
+- [x] Every route returns 200 / screens clicked through (66 routes across four roles; 5 intentional role redirects)
+- [x] Summary written above
