@@ -3,9 +3,15 @@
 @using Microsoft.AspNetCore.Mvc.ViewFeatures
 @inject UserManager<User> UserManager
 @inject IFileVersionProvider FileVersion
+@inject Service.IServices.IAppointmentService Appointments
+@inject Service.IServices.IDoctorService Doctors
 @{
     var account = User.Identity?.IsAuthenticated == true ? await UserManager.GetUserAsync(User) : null;
     var shell = ShellUser.From(User, account);
+    if (shell.IsDoctor && account != null && await Doctors.GetByUser(account.Id) is { } ownCard)
+    {
+        shell.QueueCount = await Appointments.WaitingCount(ownCard.Id, DateTime.Now);
+    }
     var sprite = FileVersion.AddFileVersionToPath(Context.Request.PathBase, "/assets/images/icons.svg");
 }
 <!DOCTYPE html>

@@ -121,12 +121,12 @@ namespace Core.Data.Entities
         public static readonly string[] Open = [Requested, Confirmed, CheckedIn, InConsultation];
         public static readonly string[] Final = [Completed, Cancelled, NoShow];
 
-        /// <summary>Allowed transitions (Appointment artboard).</summary>
+        /// <summary>Allowed transitions (Appointment artboard; plus Checked-in → No-show for a patient who left the waiting room).</summary>
         public static readonly Dictionary<string, string[]> Allowed = new()
         {
             [Requested] = [Confirmed, Cancelled],
             [Confirmed] = [CheckedIn, Cancelled, NoShow],
-            [CheckedIn] = [InConsultation, Completed, Cancelled],
+            [CheckedIn] = [InConsultation, Completed, Cancelled, NoShow],
             [InConsultation] = [Completed],
             [Completed] = [],
             [Cancelled] = [],

@@ -10,9 +10,10 @@ namespace MediSlot.Controllers
 {
     /// <summary>Booking wizard and appointment pages.</summary>
     [Authorize(Roles = ApplicationRole.Staff)]
-    public partial class AppointmentController(IAppointmentService appointmentService) : BaseController
+    public partial class AppointmentController(IAppointmentService appointmentService, IDoctorService doctorService) : BaseController
     {
         private readonly IAppointmentService _appointmentService = appointmentService;
+        private readonly IDoctorService _doctorService = doctorService;
 
         /// <summary>Book appointment: every step is a GET with the choices so far in the query string.</summary>
         [Authorize(Roles = ApplicationRole.FrontDesk)]

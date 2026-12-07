@@ -1,0 +1,156 @@
+@using Core.Data.Entities
+@using Core.Utils
+@model Core.Data.DTO.QueueVM
+@{
+    ViewData["Title"] = Model.IsOwn ? "Today's queue" : $"Queue · {Model.DoctorName}";
+    var here = Model.IsOwn ? "/appointment/queue" : $"/appointment/queue?doctorId={Model.DoctorId}";
+    var busy = Model.Current != null;
+    string Wait(DateTime? since)
+    {
+        if (since == null) return "—";
+        var m = Math.Max(0, (int)(Model.Now - since.Value).TotalMinutes);
+        return m >= 60 ? $"{m / 60} h {m % 60} min" : $"{m} min";
+    }
+    string Who(Core.Data.DTO.QueueItemVM q) => string.Join(" · ", new[] { Fmt.Age(q.DateOfBirth, Model.Now) is int a ? $"{a} y" : null, q.Sex is "F" or "M" ? q.Sex : null }.Where(x => x != null));
+}
+
+<div class="ms-pagehead ms-pagehead--end">
+    <div class="ms-pagehead__text">
+        <span class="ms-pagehead__eyebrow ms-num">@Model.Now.ToString("dddd, d MMMM · h:mm tt", Fmt.Culture)@(string.IsNullOrEmpty(Model.Room) ? "" : " · " + Model.Room)@(Model.IsOwn ? "" : " · " + Model.DoctorName)</span>
+        <h1 class="ms-pagehead__title">Today's queue</h1>
+    </div>
+    <div class="ms-queuestats">
+        @if (Model.Doctors.Count > 0)
+        {
+            <form method="get" action="/appointment/queue" class="ms-queuepick" data-ms-autosubmit>
+                <label for="q-doc" class="ms-queuestat__label">Doctor</label>
+                <select id="q-doc" name="doctorId" class="ms-select ms-select--h40">
+                    @foreach (var d in Model.Doctors)
+                    {
+                        <option value="@d.Id" selected="@(d.Id == Model.DoctorId)">@d.Label</option>
+                    }
+                </select>
+                <noscript><button type="submit" class="ms-btn ms-btn--secondary ms-btn--h40">Show</button></noscript>
+            </form>
+        }
+        <div class="ms-queuestat"><span class="ms-queuestat__label">Waiting</span><strong class="ms-queuestat__value">@Model.Waiting.Count</strong></div>
+        <div class="ms-queuestat"><span class="ms-queuestat__label">Seen today</span><strong class="ms-queuestat__value">@Model.Seen</strong></div>
+        <div class="ms-queuestat"><span class="ms-queuestat__label">Still booked</span><strong class="ms-queuestat__value">@Model.StillBooked</strong></div>
+    </div>
+</div>
+
+@{ await Html.RenderPartialAsync("_Alerts"); }
+
+<section aria-labelledby="cur-h" class="ms-qcurrent@(busy ? " is-busy" : "")">
+    <div class="ms-qcurrent__text">
+        <h2 id="cur-h" class="ms-qcurrent__label">In consultation</h2>
+        @if (Model.Current is { } cur)
+        {
+            <span class="ms-qcurrent__name">@cur.Name</span>
+            <span class="ms-qcurrent__meta">@Ui.TypeLabel(cur.Type) · booked @Fmt.Time(cur.Start)@(cur.StartedAt is DateTime s ? " · started " + Fmt.Time(s) : "")</span>
+        }
+        else
+        {
+            <span class="ms-qcurrent__free">Room is free — start the next visit</span>
+        }
+    </div>
+    @if (Model.Current is { } c2)
+    {
+        <div class="ms-qcurrent__actions">
+            <a href="/patient/profile?id=@c2.PatientId" class="ms-btn ms-btn--secondary">History</a>
+            <a href="/appointment/details?id=@c2.Id" class="ms-btn ms-btn--primary"><ms-icon name="file-edit" size="16" />Write notes &amp; complete</a>
+        </div>
+    }
+</section>
+
+<section aria-labelledby="q-h" class="ms-card">
+    <div class="ms-card__head ms-card__head--24">
+        <h2 id="q-h" class="ms-card__title">Checked-in patients</h2>
+        <span class="ms-muted ms-small">Emergencies first, then by appointment time</span>
+    </div>
+    @if (Model.Waiting.Count == 0)
+    {
+        <div class="ms-state ms-state--roomy">
+            <span class="ms-state__icon"><ms-icon name="user-check" size="22" /></span>
+            <strong class="ms-state__title">No one is waiting</strong>
+            <span class="ms-state__text">Patients appear here the moment reception checks them in.@(Model.NextBooked is { } nb ? $" Next booked: {nb.Name} at {Fmt.Time(nb.Start)}." : "")</span>
+        </div>
+    }
+    else
+    {
+        <ol class="ms-qlist">
+            @for (var i = 0; i < Model.Waiting.Count; i++)
+            {
+                var q = Model.Waiting[i];
+                var first = i == 0;
+                var emg = q.Type == AppointmentType.Emergency;
+                var who = Who(q);
+                <li class="ms-qrow@(first && !busy ? " is-next" : "")">
+                    <span class="ms-qrow__pos@(emg ? " ms-qrow__pos--emg" : first ? " ms-qrow__pos--next" : "")" aria-label="Position @(i + 1)">@(i + 1)</span>
+                    <div class="ms-qrow__main">
+                        <div class="ms-qrow__line">
+                            <a href="/appointment/details?id=@q.Id" class="ms-qrow__name">@q.Name</a>
+                            <span class="ms-tag ms-tag--@q.Type"><ms-icon name="@Ui.TypeIcon(q.Type)" size="13" stroke="2.4" />@Ui.TypeLabel(q.Type)</span>
+                            <span class="ms-badge ms-badge--sm ms-badge--checkedin">Checked-in</span>
+                        </div>
+                        <span class="ms-qrow__detail">@(string.IsNullOrEmpty(who) ? "" : who + " · ")booked @Fmt.Time(q.Start) · checked in @(q.CheckedInAt is DateTime ci ? Fmt.Time(ci) : "—")</span>
+                        @if (!string.IsNullOrEmpty(q.Note))
+                        {
+                            <span class="ms-qrow__note">@q.Note</span>
+                        }
+                    </div>
+                    <div class="ms-qrow__wait">
+                        <span class="ms-queuestat__label">Waiting</span>
+                        <strong class="ms-qrow__waitval@(emg ? " is-urgent" : "")">@Wait(q.CheckedInAt)</strong>
+                    </div>
+                    <div class="ms-qrow__actions">
+                        <form method="post" action="/appointment/transition" class="ms-inlineform">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="Id" value="@q.Id" />
+                            <input type="hidden" name="To" value="noshow" />
+                            <input type="hidden" name="Seen" value="checkedin" />
+                            <input type="hidden" name="ReturnUrl" value="@here" />
+                            <button type="submit" class="ms-btn ms-btn--plain ms-btn--h40 ms-qrow__noshow" title="Called, but the patient had left" data-ms-submit-once>No-show</button>
+                        </form>
+                        <form method="post" action="/appointment/transition" class="ms-inlineform">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="Id" value="@q.Id" />
+                            <input type="hidden" name="To" value="inconsultation" />
+                            <input type="hidden" name="Seen" value="checkedin" />
+                            <input type="hidden" name="ReturnUrl" value="@here" />
+                            @if (busy)
+                            {
+                                <button type="button" class="ms-btn ms-btn--secondary" aria-disabled="true" title="Finish the current visit first"><ms-icon name="play" size="16" />Start visit</button>
+                            }
+                            else
+                            {
+                                <button type="submit" class="ms-btn @(first ? "ms-btn--primary" : "ms-btn--secondary")" title="Start visit" data-ms-submit-once><ms-icon name="play" size="16" />Start visit</button>
+                            }
+                        </form>
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+</section>
+
+<section class="ms-sidecard ms-sidecard--24">
+    <h2 class="ms-sidecard__title">Earlier today</h2>
+    @if (Model.Earlier.Count == 0)
+    {
+        <span class="ms-sidecard__note">Completed visits and no-shows appear here.</span>
+    }
+    else
+    {
+        <ul class="ms-earlier">
+            @foreach (var e in Model.Earlier)
+            {
+                <li class="ms-earlier__row">
+                    <span class="ms-earlier__time">@Fmt.Time(e.EndedAt ?? e.Start)</span>
+                    <a href="/appointment/details?id=@e.Id" class="ms-earlier__name">@e.Name · @Ui.TypeLabel(e.Type)</a>
+                    <span class="ms-minipill ms-badge--@e.Status">@Ui.StatusLabel(e.Status)</span>
+                </li>
+            }
+        </ul>
+    }
+</section>

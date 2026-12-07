@@ -1,0 +1,388 @@
+@using Core.Data.Entities
+@using Core.Utils
+@using Service.Services
+@model Core.Data.DTO.AppointmentDetailVM
+@{
+    ViewData["Title"] = $"{Model.Code} · {Model.PatientName}";
+    ViewData["Nav"] = "calendar";
+    var canDesk = ViewData["CanFrontDesk"] as bool? ?? false;
+    var ownDoctor = ViewData["OwnDoctorId"] as int? == Model.DoctorId;
+    var today = Model.LoadedAt.Date;
+    var dayLabel = Model.Start.Date == today ? "Today, " : Model.Start.Date == today.AddDays(1) ? "Tomorrow, " : Model.Start.Date == today.AddDays(-1) ? "Yesterday, " : "";
+    var statusLabel = AppointmentService.StatusLabel(Model.Status);
+    var here = $"/appointment/details?id={Model.Id}";
+    var endEvent = Model.IsEnded ? Model.Events.FirstOrDefault(e => e.ToStatus == Model.Status) : null;
+    var branchFrom = Model.Stepper.Count(s => s.State == "done");
+
+    // Actions in the design's order (danger first, primary last).
+    var actions = new List<(string To, string Label, string Kind, string? Modal, string? DisabledWhy)>();
+    if (canDesk)
+    {
+        switch (Model.Status)
+        {
+            case AppointmentStatus.Requested:
+                actions.Add((AppointmentStatus.Cancelled, "Cancel", "danger", "m-cancel", null));
+                actions.Add((AppointmentStatus.Confirmed, "Confirm", "primary", null, Model.End <= Model.LoadedAt ? "This appointment's time has passed" : null));
+                break;
+            case AppointmentStatus.Confirmed:
+                actions.Add((AppointmentStatus.Cancelled, "Cancel", "danger", "m-cancel", null));
+                actions.Add((AppointmentStatus.NoShow, "Mark No-show", "danger", "m-noshow", Model.GracePassed ? null : $"Available from {Fmt.Time(Model.Start.AddMinutes(15))} (15-minute grace period)"));
+                actions.Add((AppointmentStatus.CheckedIn, "Check-in", "primary", null, Model.Start.Date == today ? null : "Check-in opens on the day of the appointment"));
+                break;
+            case AppointmentStatus.CheckedIn:
+                actions.Add((AppointmentStatus.Cancelled, "Cancel", "danger", "m-cancel", null));
+                actions.Add((AppointmentStatus.Completed, "Complete", "primary", null, null));
+                break;
+            case AppointmentStatus.InConsultation:
+                actions.Add((AppointmentStatus.Completed, "Complete", "primary", null, null));
+                break;
+        }
+    }
+    else if (ownDoctor)
+    {
+        if (Model.Status == AppointmentStatus.CheckedIn) actions.Add((AppointmentStatus.InConsultation, "Start visit", "primary", null, null));
+        if (Model.Status is AppointmentStatus.CheckedIn or AppointmentStatus.InConsultation) actions.Add((AppointmentStatus.Completed, "Complete", "primary", null, null));
+    }
+
+    string LogIcon(string to) => to == "rejected" ? "alert" : Ui.StatusIcon(to);
+    string LogTime(DateTime at) => at.Date == today ? Fmt.Time(at) : at.ToString("d MMM · h:mm tt", Fmt.Culture);
+    string ReminderIcon(string state) => state switch { "sent" => "check", "waiting" => "clock", "scheduled" => "bell", _ => "x" };
+    string billNote = Model.Status switch
+    {
+        AppointmentStatus.Cancelled => Model.Events.Any(e => e.ToStatus == AppointmentStatus.CheckedIn) ? $"{Fmt.Money(Model.Fee)} collected at check-in · refund due" : "No charge · appointment cancelled",
+        AppointmentStatus.NoShow => "No charge · patient did not arrive",
+        AppointmentStatus.Completed => "Visit completed. The bill is generated from the visit record.",
+        _ => "Fee collected at check-in. Tests are added after the visit."
+    };
+}
+
+<div class="ms-detailbar">
+    <nav aria-label="Breadcrumb" class="ms-crumbs">
+        <a href="/appointment/calendar?date=@Model.Start.ToString("yyyy-MM-dd")">Appointments</a>
+        <span aria-hidden="true">/</span>
+        <span class="ms-num">@Model.Code</span>
+    </nav>
+    <div class="ms-detailbar__side">
+        <span class="ms-num" data-ms-synced="@Model.LoadedAt.ToString("yyyy-MM-ddTHH:mm:ss")" data-ms-opened="@Fmt.Time(Model.LoadedAt)">Live</span>
+        @if (Model.NextId is int next)
+        {
+            <a href="/appointment/details?id=@next" class="ms-btn ms-btn--secondary ms-btn--h36">Next patient<ms-icon name="chevron-right" size="14" stroke="2.2" /></a>
+        }
+    </div>
+</div>
+
+@{ await Html.RenderPartialAsync("_Alerts"); }
+
+<section class="ms-card ms-aphead" aria-labelledby="ap-h">
+    <div class="ms-aphead__top">
+        <div class="ms-aphead__who">
+            <span class="ms-avatar ms-avatar--teal ms-avatar--56">@Fmt.Initials(Model.PatientName)</span>
+            <div class="ms-aphead__text">
+                <div class="ms-aphead__line">
+                    <h1 id="ap-h" class="ms-aphead__name">@Model.PatientName</h1>
+                    <span class="ms-badge ms-badge--lg ms-badge--@Model.Status"><ms-icon name="@Ui.StatusIcon(Model.Status)" size="14" stroke="2.6" />@statusLabel</span>
+                    <span class="ms-tag ms-tag--lg ms-tag--@Model.Type"><ms-icon name="@Ui.TypeIcon(Model.Type)" size="13" stroke="2.4" />@Ui.TypeLabel(Model.Type)</span>
+                </div>
+                <div class="ms-aphead__meta">
+                    <span class="ms-aphead__when"><ms-icon name="calendar" size="16" />@(dayLabel)@Model.Start.ToString("ddd d MMM yyyy", Fmt.Culture) · <strong>@Fmt.Time(Model.Start)</strong></span>
+                    <span>@Model.DoctorName@(string.IsNullOrEmpty(Model.Specialization) ? "" : " · " + Model.Specialization)@(string.IsNullOrEmpty(Model.Room) ? "" : " · " + Model.Room)</span>
+                    <span>@Model.Code</span>
+                </div>
+            </div>
+        </div>
+        <div class="ms-aphead__actions">
+            @if (Model.CanReschedule && canDesk)
+            {
+                <button type="button" class="ms-btn ms-btn--secondary" data-ms-modal-open="m-resched"><ms-icon name="calendar-check" size="16" />Reschedule</button>
+            }
+            @foreach (var a in actions)
+            {
+                var cls = a.Kind == "primary" ? "ms-btn ms-btn--primary" : "ms-btn ms-btn--danger-outline";
+                var icon = Ui.StatusIcon(a.To == AppointmentStatus.InConsultation ? "inconsultation" : a.To);
+                if (a.DisabledWhy != null)
+                {
+                    <button type="button" class="@cls" aria-disabled="true" title="@a.DisabledWhy"><ms-icon name="@icon" size="16" stroke="2.2" />@a.Label</button>
+                }
+                else if (a.Modal != null)
+                {
+                    <button type="button" class="@cls" data-ms-modal-open="@a.Modal"><ms-icon name="@icon" size="16" stroke="2.2" />@a.Label</button>
+                }
+                else
+                {
+                    <form method="post" action="/appointment/transition" class="ms-inlineform">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="Id" value="@Model.Id" />
+                        <input type="hidden" name="To" value="@a.To" />
+                        <input type="hidden" name="Seen" value="@Model.Status" />
+                        <input type="hidden" name="RowVersion" value="@Model.RowVersion" />
+                        <input type="hidden" name="ReturnUrl" value="@here" />
+                        <button type="submit" class="@cls" data-ms-submit-once><ms-icon name="@icon" size="16" stroke="2.2" />@a.Label</button>
+                    </form>
+                }
+            }
+            @if (Model.IsFinal)
+            {
+                <span class="ms-finalnote"><ms-icon name="lock" size="16" />Final state · no further actions</span>
+            }
+        </div>
+    </div>
+
+    <div class="ms-aphead__body">
+        <ol aria-label="Appointment status" class="ms-apstep">
+            @foreach (var s in Model.Stepper)
+            {
+                var showCheck = s.State == "done" || (s.State == "current" && s.Key == AppointmentStatus.Completed);
+                <li class="ms-apstep__item is-@s.State" aria-current="@(s.State == "current" ? "step" : "false")">
+                    <div class="ms-apstep__track">
+                        <span class="ms-apstep__dot ms-apstep__dot--@s.Key">
+                            @if (showCheck)
+                            {
+                                <ms-icon name="check" size="15" stroke="3" />
+                            }
+                            else
+                            {
+                                @s.Number
+                            }
+                        </span>
+                        @if (!s.Last)
+                        {
+                            <span class="ms-apstep__line@(s.LineDone ? " is-done" : "")"></span>
+                        }
+                    </div>
+                    <span class="ms-apstep__label">@s.Label</span>
+                    <span class="ms-apstep__time">@s.Time</span>
+                </li>
+            }
+        </ol>
+        <div class="ms-apbranch">
+            @if (Model.IsEnded)
+            {
+                <div class="ms-apbranch__end ms-apbranch__end--from@(Math.Max(1, branchFrom))">
+                    <span aria-hidden="true" class="ms-apbranch__stem ms-apbranch__stem--@Model.Status"></span>
+                    <span class="ms-apbranch__pill ms-apbranch__pill--@Model.Status">
+                        <span class="ms-apbranch__icon"><ms-icon name="@Ui.StatusIcon(Model.Status)" size="13" stroke="3" /></span>
+                        @statusLabel@(endEvent == null ? "" : " · " + Fmt.Time(endEvent.At))
+                    </span>
+                </div>
+            }
+            else
+            {
+                <div class="ms-apbranch__note">
+                    Can branch to end states:
+                    <span class="ms-minipill ms-badge--cancelled">Cancelled</span>
+                    <span class="ms-minipill ms-badge--noshow">No-show</span>
+                </div>
+            }
+        </div>
+        <div class="ms-apallowed">
+            <ms-icon name="info" size="18" />
+            <span><strong>Allowed from @statusLabel:</strong> @(Model.IsFinal ? "none — this is a final state." : AppointmentService.AllowedText(Model.Status))</span>
+        </div>
+    </div>
+</section>
+
+@if (Model.IsEnded)
+{
+    <div role="status" class="ms-finalbanner">
+        <span>@(Model.Status == AppointmentStatus.Cancelled ? "Cancelled appointments can’t be reopened, checked in or completed." : "No-show is final. Book a new appointment if the patient returns.")</span>
+        @if (canDesk)
+        {
+            <a href="/appointment/book?patientId=@Model.PatientId" class="ms-btn ms-btn--primary ms-btn--h40">Book a new appointment</a>
+        }
+    </div>
+}
+
+<div class="ms-apcols">
+    <section aria-labelledby="log-h" class="ms-card ms-aplog">
+        <div class="ms-card__head">
+            <h2 id="log-h" class="ms-card__title ms-card__title--16">Activity log</h2>
+            <span class="ms-muted ms-small ms-num">@Model.Events.Count events</span>
+        </div>
+        <ol class="ms-aplog__list">
+            @foreach (var e in Model.Events)
+            {
+                <li class="ms-aplog__item">
+                    <span class="ms-aplog__dot ms-dot--@e.ToStatus"><ms-icon name="@LogIcon(e.ToStatus)" size="15" stroke="2.4" /></span>
+                    <div class="ms-aplog__body">
+                        <div class="ms-aplog__head">
+                            <strong>@(e.ToStatus == "rejected" ? e.Title : "Status → " + e.Title)</strong>
+                            <span class="ms-aplog__time">@LogTime(e.At)</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(e.Actor))
+                        {
+                            <span class="ms-aplog__actor">@e.Actor</span>
+                        }
+                        @if (!string.IsNullOrEmpty(e.Note))
+                        {
+                            <span class="ms-aplog__note">@e.Note</span>
+                        }
+                    </div>
+                </li>
+            }
+        </ol>
+    </section>
+
+    <aside class="ms-apside">
+        <section class="ms-sidecard">
+            <h2 class="ms-sidecard__title">Patient</h2>
+            <dl class="ms-sidecard__dl">
+                <dt>CNIC</dt><dd>@Model.Cnic</dd>
+                <dt>Mobile</dt><dd>@Model.Phone</dd>
+                <dt>MR</dt><dd>@Model.Mr</dd>
+            </dl>
+            <a href="/patient/profile?id=@Model.PatientId" class="ms-sidecard__link">View profile &amp; history →</a>
+        </section>
+        <section class="ms-sidecard">
+            <h2 class="ms-sidecard__title">Reminders</h2>
+            <ul class="ms-sidecard__list">
+                @foreach (var r in Model.Reminders)
+                {
+                    <li class="ms-remline">
+                        <span class="ms-remline__icon ms-remline__icon--@r.State"><ms-icon name="@ReminderIcon(r.State)" size="16" stroke="2.2" /></span>
+                        <span class="ms-remline__text"><span class="ms-remline__title">@r.Title</span><span class="ms-remline__meta">@r.Meta</span></span>
+                    </li>
+                }
+            </ul>
+        </section>
+        <section class="ms-sidecard">
+            <h2 class="ms-sidecard__title">Billing</h2>
+            <div class="ms-billline"><span>@Ui.TypeLabel(Model.Type) consultation</span><span class="ms-billline__amt">@Fmt.Money(Model.Fee)</span></div>
+            <span class="ms-sidecard__note">@billNote</span>
+        </section>
+    </aside>
+</div>
+
+@* ---------------- Dialogs ---------------- *@
+@if (Model.Allowed.Contains(AppointmentStatus.Cancelled) && canDesk)
+{
+    <div class="ms-modal-backdrop" id="m-cancel" hidden>
+        <form method="post" action="/appointment/transition" role="dialog" aria-modal="true" aria-labelledby="mc-h" class="ms-modal ms-modal--480" data-ms-needs-choice>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@Model.Id" />
+            <input type="hidden" name="To" value="cancelled" />
+            <input type="hidden" name="Seen" value="@Model.Status" />
+            <input type="hidden" name="RowVersion" value="@Model.RowVersion" />
+            <input type="hidden" name="ReturnUrl" value="@here" />
+            <div class="ms-modal__head">
+                <span class="ms-modal__icon"><ms-icon name="x" size="20" stroke="2.4" /></span>
+                <div class="ms-modal__text">
+                    <h2 id="mc-h" class="ms-modal__title">Cancel @(Model.PatientName)'s appointment?</h2>
+                    <p class="ms-modal__desc">The @Fmt.Time(Model.Start) slot is released and both patient and doctor are notified. Cancelled is final.</p>
+                </div>
+            </div>
+            <fieldset class="ms-reasons">
+                <legend class="ms-reasons__legend">Reason <span class="ms-required">*</span></legend>
+                @foreach (var r in AppointmentService.CancelReasons)
+                {
+                    <label class="ms-reason"><input type="radio" name="Reason" value="@r" required />@r</label>
+                }
+            </fieldset>
+            <div class="ms-field">
+                <label for="mc-note" class="ms-label">Note (optional)</label>
+                <textarea id="mc-note" name="Note" rows="2" maxlength="120" class="ms-input ms-textarea" placeholder="e.g. Patient called at 3:15 PM"></textarea>
+            </div>
+            <div class="ms-modal__actions">
+                <button type="button" class="ms-btn ms-btn--secondary" data-ms-modal-close>Keep appointment</button>
+                <button type="submit" class="ms-btn ms-btn--danger" disabled data-ms-choice-submit>Cancel appointment</button>
+            </div>
+        </form>
+    </div>
+}
+
+@if (Model.Status == AppointmentStatus.Confirmed && canDesk && Model.GracePassed)
+{
+    <div class="ms-modal-backdrop" id="m-noshow" hidden>
+        <form method="post" action="/appointment/transition" role="alertdialog" aria-modal="true" aria-labelledby="mn-h" class="ms-modal">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@Model.Id" />
+            <input type="hidden" name="To" value="noshow" />
+            <input type="hidden" name="Seen" value="@Model.Status" />
+            <input type="hidden" name="RowVersion" value="@Model.RowVersion" />
+            <input type="hidden" name="ReturnUrl" value="@here" />
+            <div class="ms-modal__head">
+                <span class="ms-modal__icon ms-modal__icon--rose"><ms-icon name="user-x" size="20" stroke="2.2" /></span>
+                <div class="ms-modal__text">
+                    <h2 id="mn-h" class="ms-modal__title">Mark @Model.PatientName as No-show?</h2>
+                    <p class="ms-modal__desc">The 15-minute grace period after @Fmt.Time(Model.Start) has passed. This is recorded on the patient's history and can't be undone.</p>
+                </div>
+            </div>
+            <div class="ms-modal__actions">
+                <button type="button" class="ms-btn ms-btn--secondary" data-ms-modal-close>Go back</button>
+                <button type="submit" class="ms-btn ms-btn--rose" data-ms-submit-once>Mark No-show</button>
+            </div>
+        </form>
+    </div>
+}
+
+@if (Model.CanReschedule && canDesk)
+{
+    <div class="ms-modal-backdrop" id="m-resched" hidden>
+        <form method="post" action="/appointment/reschedule" role="dialog" aria-modal="true" aria-labelledby="mr-h" class="ms-modal ms-modal--560" data-ms-needs-choice>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@Model.Id" />
+            <input type="hidden" name="Seen" value="@Model.Status" />
+            <input type="hidden" name="RowVersion" value="@Model.RowVersion" />
+            <div class="ms-modal__text">
+                <h2 id="mr-h" class="ms-modal__title">Reschedule appointment</h2>
+                <p class="ms-modal__desc">@Model.DoctorName · @(Model.RescheduleDate == today ? "today" : Model.RescheduleDate.ToString("dddd d MMM", Fmt.Culture)). Booked times can't be picked.</p>
+            </div>
+            @if (Model.RescheduleSlots.Count == 0)
+            {
+                <p class="ms-dashedstate">No open times left that day. Cancel and book a new appointment instead.</p>
+            }
+            else
+            {
+                <div class="ms-reslots">
+                    @foreach (var s in Model.RescheduleSlots)
+                    {
+                        if (s.State == "free")
+                        {
+                            <label class="ms-reslot"><input type="radio" name="Start" value="@s.Start.ToString("yyyy-MM-ddTHH:mm")" required data-label="@s.Time" />@s.Time</label>
+                        }
+                        else
+                        {
+                            <span class="ms-reslot ms-reslot--booked" aria-disabled="true" aria-label="@s.Time, booked">@s.Time</span>
+                        }
+                    }
+                </div>
+            }
+            <div class="ms-modal__actions">
+                <button type="button" class="ms-btn ms-btn--secondary" data-ms-modal-close>Cancel</button>
+                <button type="submit" class="ms-btn ms-btn--primary" disabled data-ms-choice-submit data-ms-choice-template="Move to {label}">Move to new time</button>
+            </div>
+        </form>
+    </div>
+}
+
+@if (Model.Blocked is { } blocked)
+{
+    <div class="ms-modal-backdrop" id="m-blocked">
+        <div role="alertdialog" aria-modal="true" aria-labelledby="mi-h" aria-describedby="mi-d" class="ms-modal ms-modal--500 ms-modal--split">
+            <div class="ms-modal__main">
+                <div class="ms-modal__head">
+                    <span class="ms-modal__icon ms-modal__icon--44"><ms-icon name="alert" size="22" stroke="2.2" /></span>
+                    <div class="ms-modal__text">
+                        <h2 id="mi-h" class="ms-modal__title">Transition blocked</h2>
+                        <p id="mi-d" class="ms-modal__lead">@blocked.Message</p>
+                    </div>
+                </div>
+                <div class="ms-blockedpath">
+                    <span class="ms-minipill ms-minipill--bordered ms-badge--@blocked.Current">@AppointmentService.StatusLabel(blocked.Current)</span>
+                    <span aria-hidden="true" class="ms-blockedpath__arrow">✕ →</span>
+                    @if (blocked.Attempted == "reschedule")
+                    {
+                        <span class="ms-minipill ms-minipill--struck ms-badge--muted">Rescheduled</span>
+                    }
+                    else
+                    {
+                        <span class="ms-minipill ms-minipill--struck ms-badge--@blocked.Attempted">@AppointmentService.StatusLabel(blocked.Attempted)</span>
+                    }
+                </div>
+                <p class="ms-modal__desc ms-modal__desc--long">@blocked.Explanation</p>
+            </div>
+            <div class="ms-modal__foot">
+                <a href="@here&amp;blocked=1" class="ms-btn ms-btn--primary" data-ms-autofocus><ms-icon name="refresh" size="16" />Reload appointment</a>
+            </div>
+        </div>
+    </div>
+}

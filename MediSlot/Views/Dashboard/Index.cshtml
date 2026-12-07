@@ -1,14 +1,24 @@
 @using System.Globalization
 @using Core.Data.Entities
+@using Core.Utils
 @using Microsoft.AspNetCore.Identity
+@model Core.Data.DTO.DashboardVM
 @inject UserManager<User> UserManager
 @{
     ViewData["Title"] = "Dashboard";
-    var now = DateTime.Now;
+    var now = Model.Now;
     var account = await UserManager.GetUserAsync(User);
     var me = ShellUser.From(User, account);
     var greeting = now.Hour < 12 ? "Good morning" : now.Hour < 17 ? "Good afternoon" : "Good evening";
     var dateLine = now.ToString("dddd, d MMMM yyyy · h:mm tt", CultureInfo.InvariantCulture);
+    var filters = new[] { ("all", "All"), ("requested", "Requested"), ("confirmed", "Confirmed"), ("checkedin", "Checked-in") };
+    var toCome = Model.Total - Model.Done;
+    string Ago(DateTime t)
+    {
+        var m = (int)(now - t).TotalMinutes;
+        return m < 60 ? $"{Math.Max(1, m)} min ago" : m < 60 * 24 ? $"{m / 60} h ago" : $"{m / 1440} d ago";
+    }
+    var here = Model.Filter == "all" ? "/dashboard/index" : $"/dashboard/index?filter={Model.Filter}";
 }
 
 <div class="ms-pagehead">
@@ -17,12 +27,12 @@
         <h1 class="ms-pagehead__title">@greeting, @me.FirstName</h1>
     </div>
     <div class="ms-pagehead__actions">
-        <a class="ms-btn ms-btn--secondary" aria-disabled="true" title="Not available yet">
+        <a href="/patient/create" class="ms-btn ms-btn--secondary" data-ms-shortcut="n">
             <ms-icon name="user-plus" size="18" />
             New patient
             <span class="ms-kbd">N</span>
         </a>
-        <a class="ms-btn ms-btn--primary" aria-disabled="true" title="Not available yet">
+        <a href="/appointment/book" class="ms-btn ms-btn--primary" data-ms-shortcut="b">
             <ms-icon name="calendar-plus" size="18" />
             Book appointment
             <span class="ms-kbd">B</span>
@@ -38,32 +48,32 @@
             <span class="ms-kpi__label">Today's appointments</span>
             <span class="ms-kpi__icon ms-kpi__icon--primary"><ms-icon name="calendar" size="16" /></span>
         </div>
-        <div class="ms-kpi__value">0</div>
-        <div class="ms-kpi__note">No appointments booked yet</div>
+        <div class="ms-kpi__value">@Model.Total</div>
+        <div class="ms-kpi__note">@(Model.Total == 0 ? "No appointments booked yet" : $"{Model.Done} done · {toCome} still to come")</div>
     </div>
     <div class="ms-kpi">
         <div class="ms-kpi__head">
             <span class="ms-kpi__label">Checked-in · waiting</span>
             <span class="ms-kpi__icon ms-kpi__icon--checkedin"><ms-icon name="checkin" size="16" /></span>
         </div>
-        <div class="ms-kpi__value">0</div>
-        <div class="ms-kpi__note">Nobody waiting</div>
+        <div class="ms-kpi__value">@Model.Waiting</div>
+        <div class="ms-kpi__note">@(Model.LongestWait ?? "Nobody waiting")</div>
     </div>
     <div class="ms-kpi">
         <div class="ms-kpi__head">
             <span class="ms-kpi__label">Pending confirmations</span>
             <span class="ms-kpi__icon ms-kpi__icon--requested"><ms-icon name="clock" size="16" /></span>
         </div>
-        <div class="ms-kpi__value">0</div>
-        <div class="ms-kpi__note">No pending requests</div>
+        <div class="ms-kpi__value">@Model.Pending</div>
+        <div class="ms-kpi__note">@(Model.OldestRequest is DateTime o ? "Oldest request " + Ago(o) : "No pending requests")</div>
     </div>
     <div class="ms-kpi">
         <div class="ms-kpi__head">
             <span class="ms-kpi__label">No-shows</span>
             <span class="ms-kpi__icon ms-kpi__icon--noshow"><ms-icon name="user-x" size="16" /></span>
         </div>
-        <div class="ms-kpi__value">0</div>
-        <div class="ms-kpi__note">None today</div>
+        <div class="ms-kpi__value">@Model.NoShows</div>
+        <div class="ms-kpi__note">@(Model.NoShows == 0 ? "None today" : string.Join(", ", Model.NoShowNames) + (Model.NoShows > Model.NoShowNames.Count ? $" +{Model.NoShows - Model.NoShowNames.Count}" : ""))</div>
     </div>
 </section>
 
@@ -74,37 +84,86 @@
                 <h2 id="queue-h" class="ms-card__title">Live appointment queue</h2>
                 <span class="ms-live">Live</span>
             </div>
-            <div role="group" aria-label="Filter by status" class="ms-pills" data-ms-pressed-group>
-                <button type="button" class="ms-pill" aria-pressed="true">All 0</button>
-                <button type="button" class="ms-pill" aria-pressed="false">Requested 0</button>
-                <button type="button" class="ms-pill" aria-pressed="false">Confirmed 0</button>
-                <button type="button" class="ms-pill" aria-pressed="false">Checked-in 0</button>
+            <nav aria-label="Filter by status" class="ms-pills">
+                @foreach (var (key, label) in filters)
+                {
+                    <a href="/dashboard/index@(key == "all" ? "" : "?filter=" + key)" class="ms-pill" aria-current="@(Model.Filter == key ? "true" : "false")">@label @Model.Counts.GetValueOrDefault(key)</a>
+                }
+            </nav>
+        </div>
+        @if (Model.Rows.Count > 0)
+        {
+            <div class="ms-table-wrap">
+                <table class="ms-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Time</th>
+                            <th scope="col">Patient</th>
+                            <th scope="col">Doctor</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="ms-table__end">Next step</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Rows)
+                        {
+                            var next = r.Status == AppointmentStatus.Requested && r.End > now ? (To: AppointmentStatus.Confirmed, Label: "Confirm")
+                                     : r.Status == AppointmentStatus.Confirmed && r.Start.Date == now.Date ? (To: AppointmentStatus.CheckedIn, Label: "Check-in")
+                                     : (To: (string?)null, Label: (string?)null);
+                            <tr>
+                                <td class="ms-table__strong ms-num ms-nowrap">@Fmt.Time(r.Start)</td>
+                                <td>
+                                    <a href="/appointment/details?id=@r.Id" class="ms-person__name">@r.PatientName</a>
+                                    <div class="ms-table__sub">@Fmt.Phone(r.PatientPhone)</div>
+                                </td>
+                                <td><div>@r.DoctorName</div><div class="ms-table__sub">@r.Specialization</div></td>
+                                <td><span class="ms-tag ms-tag--@r.Type"><ms-icon name="@Ui.TypeIcon(r.Type)" size="13" stroke="2.4" />@Ui.TypeLabel(r.Type)</span></td>
+                                <td><span class="ms-badge ms-badge--@r.Status"><ms-icon name="@Ui.StatusIcon(r.Status)" size="13" stroke="2.4" />@Ui.StatusLabel(r.Status)</span></td>
+                                <td class="ms-table__end">
+                                    @if (next.To != null && Model.CanAct)
+                                    {
+                                        <form method="post" action="/appointment/transition" class="ms-inlineform ms-inlineform--end">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="Id" value="@r.Id" />
+                                            <input type="hidden" name="To" value="@next.To" />
+                                            <input type="hidden" name="Seen" value="@r.Status" />
+                                            <input type="hidden" name="RowVersion" value="@Model.RowVersions.GetValueOrDefault(r.Id)" />
+                                            <input type="hidden" name="ReturnUrl" value="@here" />
+                                            <button type="submit" class="ms-btn ms-btn--secondary ms-btn--h36" data-ms-submit-once>@next.Label</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="ms-table__sub">@Model.EndNotes.GetValueOrDefault(r.Id)</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
             </div>
-        </div>
-        <div class="ms-table-wrap">
-            <table class="ms-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Time</th>
-                        <th scope="col">Patient</th>
-                        <th scope="col">Doctor</th>
-                        <th scope="col">Type</th>
-                        <th scope="col">Status</th>
-                        <th scope="col" class="ms-table__end">Next step</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
-        </div>
-        <div class="ms-state">
-            <span class="ms-state__icon"><ms-icon name="calendar" size="22" /></span>
-            <strong class="ms-state__title">No appointments yet today</strong>
-            <span class="ms-state__text">New bookings appear here as they come in.</span>
-            <a class="ms-btn ms-btn--primary ms-btn--sm ms-state__action" aria-disabled="true" title="Not available yet">Book appointment</a>
-        </div>
+        }
+        else
+        {
+            <div class="ms-state">
+                <span class="ms-state__icon"><ms-icon name="calendar" size="22" /></span>
+                @if (Model.Counts.GetValueOrDefault("all") > 0)
+                {
+                    <strong class="ms-state__title">Nothing in this filter</strong>
+                    <span class="ms-state__text">Appointments move here as their status changes.</span>
+                }
+                else
+                {
+                    <strong class="ms-state__title">No appointments yet today</strong>
+                    <span class="ms-state__text">New bookings appear here as they come in.</span>
+                    <a href="/appointment/book" class="ms-btn ms-btn--primary ms-btn--sm ms-state__action">Book appointment</a>
+                }
+            </div>
+        }
         <div class="ms-card__foot">
-            <span>Showing today's appointments</span>
-            <a class="ms-card__link" aria-disabled="true" title="Not available yet">Open full calendar</a>
+            <span>@Model.WindowLabel</span>
+            <a href="/appointment/calendar" class="ms-card__link">Open full calendar</a>
         </div>
     </section>
 
@@ -112,24 +171,62 @@
         <section aria-labelledby="rem-h" class="ms-card">
             <div class="ms-card__head">
                 <h2 id="rem-h" class="ms-card__title">Upcoming reminders</h2>
-                <a class="ms-card__link" aria-disabled="true" title="Not available yet">View all</a>
+                <a class="ms-card__link" aria-disabled="true" title="Available with notifications">View all</a>
             </div>
-            <div class="ms-state">
-                <span class="ms-state__icon"><ms-icon name="bell" size="22" /></span>
-                <strong class="ms-state__title">No reminders scheduled</strong>
-                <span class="ms-state__text">Reminders appear here once appointments are confirmed.</span>
-            </div>
+            @if (Model.Reminders.Count == 0)
+            {
+                <div class="ms-state">
+                    <span class="ms-state__icon"><ms-icon name="bell" size="22" /></span>
+                    <strong class="ms-state__title">No reminders scheduled</strong>
+                    <span class="ms-state__text">Reminders appear here once appointments are confirmed.</span>
+                </div>
+            }
+            else
+            {
+                <ul class="ms-list">
+                    @foreach (var m in Model.Reminders)
+                    {
+                        <li class="ms-list__item ms-list__item--top">
+                            <span class="ms-listicon ms-listicon--@m.Tone"><ms-icon name="@m.Icon" size="18" /></span>
+                            <div class="ms-list__body">
+                                <span class="ms-list__title ms-list__title--sm">@m.Title</span>
+                                <span class="ms-list__meta">@m.Meta</span>
+                            </div>
+                            <span class="ms-liststate ms-liststate--@m.Tone">@m.State</span>
+                        </li>
+                    }
+                </ul>
+            }
         </section>
 
         <section aria-labelledby="duty-h" class="ms-card">
             <div class="ms-card__head">
                 <h2 id="duty-h" class="ms-card__title">Doctors on duty</h2>
             </div>
-            <div class="ms-state">
-                <span class="ms-state__icon"><ms-icon name="doctor" size="22" /></span>
-                <strong class="ms-state__title">No doctors on duty</strong>
-                <span class="ms-state__text">Doctors appear here once their schedules are added.</span>
-            </div>
+            @if (Model.OnDuty.Count == 0)
+            {
+                <div class="ms-state">
+                    <span class="ms-state__icon"><ms-icon name="doctor" size="22" /></span>
+                    <strong class="ms-state__title">No doctors on duty</strong>
+                    <span class="ms-state__text">@(now.Hour >= 20 || now.DayOfWeek == DayOfWeek.Sunday ? "The clinic is closed right now." : "Doctors appear here during their open hours.")</span>
+                </div>
+            }
+            else
+            {
+                <ul class="ms-list">
+                    @foreach (var d in Model.OnDuty)
+                    {
+                        <li class="ms-list__item">
+                            <span class="ms-avatar ms-avatar--36 @d.Avatar">@d.Initials</span>
+                            <div class="ms-list__body">
+                                <a href="/doctor/index?id=@d.Id" class="ms-list__title ms-list__link">@d.Name</a>
+                                <span class="ms-list__meta">@d.Spec</span>
+                            </div>
+                            <span class="ms-list__meta ms-list__end">@d.Free</span>
+                        </li>
+                    }
+                </ul>
+            }
         </section>
     </aside>
 </div>

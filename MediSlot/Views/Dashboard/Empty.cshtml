@@ -1,0 +1,12 @@
+@{
+    ViewData["Title"] = "Dashboard";
+}
+@{ await Html.RenderPartialAsync("_Breadcrumb"); }
+@{ await Html.RenderPartialAsync("_Alerts"); }
+<section class="ms-card">
+    <div class="ms-state ms-state--roomy">
+        <span class="ms-state__icon"><ms-icon name="dashboard" size="22" /></span>
+        <strong class="ms-state__title">Nothing to show here</strong>
+        <span class="ms-state__text">Your account has no clinic role yet. Ask an administrator for access.</span>
+    </div>
+</section>

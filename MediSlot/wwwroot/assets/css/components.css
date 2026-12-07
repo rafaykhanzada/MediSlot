@@ -2430,3 +2430,147 @@ a.ms-slot:hover { border-color: var(--ms-primary); color: var(--ms-teal-800); }
     background: var(--ms-chrome-field);
     cursor: default;
 }
+
+/* --------------------------------------------------------------------------
+   Appointment lifecycle (detail page, queue, calendar): shared pieces
+   -------------------------------------------------------------------------- */
+.ms-num { font-variant-numeric: tabular-nums; }
+
+.ms-btn--h36 { height: 36px; padding: 0 12px; border-radius: var(--ms-radius-sm); gap: 6px; font-size: 13px; }
+
+/* White button with red text (Cancel, Mark No-show) */
+.ms-btn--danger-outline {
+    border: 1px solid var(--ms-danger-border);
+    background: var(--ms-surface);
+    color: var(--ms-danger);
+}
+.ms-btn--danger-outline:hover { background: var(--ms-danger-soft); color: var(--ms-danger-hover); }
+.ms-btn--danger-outline[aria-disabled="true"] { border-color: var(--ms-border); background: var(--ms-page); color: var(--ms-disabled-fg); }
+
+/* No-show confirm (rose) */
+.ms-btn--rose { background: #BE123C; color: #FFFFFF; }
+.ms-btn--rose:hover { background: #9F1239; color: #FFFFFF; }
+
+.ms-avatar--56 { width: 56px; height: 56px; border-radius: 28px; font-size: 19px; flex: none; }
+
+.ms-badge--lg { height: 28px; padding: 0 12px 0 8px; font-size: 13px; gap: 6px; }
+.ms-tag--lg { height: 28px; padding: 0 10px; border-radius: 8px; font-size: 13px; }
+
+/* Small status pill without icon ("Cancelled", "No-show" hints) */
+.ms-minipill {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: var(--ms-radius-pill);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.ms-minipill--bordered { height: 26px; border: 1px solid var(--ms-border); }
+.ms-minipill--struck { height: 26px; text-decoration: line-through; }
+
+.ms-dot--rejected { background: var(--ms-danger-softer); color: var(--ms-danger); }
+
+.ms-textarea { height: auto; min-height: 64px; padding: 10px 12px; resize: vertical; line-height: 1.45; }
+
+/* Modal sizes and parts used by the appointment dialogs */
+.ms-modal--480 { max-width: 480px; gap: 18px; }
+.ms-modal--500 { max-width: 500px; }
+.ms-modal--560 { max-width: 560px; gap: 18px; }
+.ms-modal--split { padding: 0; gap: 0; overflow: hidden; }
+.ms-modal__main { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.ms-modal__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 16px 24px;
+    background: var(--ms-page);
+    border-top: 1px solid var(--ms-border);
+}
+.ms-modal__icon--rose { background: #FFE4E6; color: #BE123C; }
+.ms-modal__icon--44 { width: 44px; height: 44px; border-radius: 22px; }
+.ms-modal__lead { margin: 0; font-size: 15px; font-weight: 600; color: var(--ms-text); }
+.ms-modal__desc--long { font-size: 13.5px; line-height: 1.55; }
+
+/* Cancel reasons (radio rows) */
+.ms-reasons { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ms-reasons__legend { font-size: 13px; font-weight: 600; color: var(--ms-text-label); margin-bottom: 8px; padding: 0; }
+.ms-reason {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--ms-radius-md);
+    border: 1px solid var(--ms-border);
+    background: var(--ms-surface);
+    font-size: 14px;
+    cursor: pointer;
+}
+.ms-reason input { accent-color: var(--ms-danger); margin: 0; }
+.ms-reason:has(input:checked) { border: 2px solid var(--ms-danger); background: var(--ms-danger-soft); padding: 0 11px; }
+.ms-reason:has(input:focus-visible) { outline: 2px solid var(--ms-danger-focus); outline-offset: 2px; }
+
+/* Reschedule slot picker (radio buttons drawn as slot chips) */
+.ms-reslots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ms-reslot {
+    position: relative;
+    height: 44px;
+    border-radius: var(--ms-radius-md);
+    border: 1px solid #5EEAD4;
+    background: var(--ms-surface);
+    color: #115E59;
+    font-weight: 600;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.ms-reslot input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.ms-reslot:has(input:checked) { border-color: var(--ms-primary); background: var(--ms-primary); color: var(--ms-on-primary); }
+.ms-reslot:has(input:focus-visible) { outline: 2px solid var(--ms-primary); outline-offset: 2px; }
+.ms-reslot--booked {
+    cursor: default;
+    font-weight: 400;
+    color: var(--ms-muted);
+    text-decoration: line-through;
+    border-color: var(--ms-border-strong);
+    background: repeating-linear-gradient(135deg, #E2E8F0 0 3px, #F8FAFC 3px 6px);
+}
+@media (max-width: 560px) { .ms-reslots { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.ms-iconbtn--40 { width: 40px; height: 40px; border-radius: var(--ms-radius-md); border-color: var(--ms-border-strong); color: var(--ms-text); }
+
+/* Minute offset / length classes for blocks placed inside a 96px hour row (1.6px per minute) */
+.ms-at-0 { top: 2px; }   .ms-at-5 { top: 10px; }  .ms-at-10 { top: 18px; } .ms-at-15 { top: 26px; }
+.ms-at-20 { top: 34px; } .ms-at-25 { top: 42px; } .ms-at-30 { top: 50px; } .ms-at-35 { top: 58px; }
+.ms-at-40 { top: 66px; } .ms-at-45 { top: 74px; } .ms-at-50 { top: 82px; } .ms-at-55 { top: 90px; }
+.ms-len-15 { height: 20px; } .ms-len-20 { height: 28px; } .ms-len-25 { height: 36px; } .ms-len-30 { height: 44px; }
+.ms-len-35 { height: 52px; } .ms-len-40 { height: 60px; } .ms-len-45 { height: 68px; } .ms-len-50 { height: 76px; }
+.ms-len-55 { height: 84px; } .ms-len-60 { height: 92px; }
+
+.ms-select--h40 { height: 40px; }
+.ms-card__head--24 { padding: 18px 24px; }
+.ms-state--roomy { padding: 48px 24px; }
+.ms-sidecard--24 { padding: 18px 24px; gap: 10px; }
+
+.ms-nowrap { white-space: nowrap; }
+.ms-inlineform--end { justify-content: flex-end; }
+.ms-avatar--36 { width: 36px; height: 36px; border-radius: 18px; font-size: 13px; flex: none; }
+
+/* Dashboard side lists: reminders + doctors on duty */
+.ms-list__item--top { align-items: flex-start; padding: 12px 20px; }
+.ms-list__title--sm { font-size: 13.5px; line-height: 1.35; }
+.ms-list__link { color: var(--ms-text); text-decoration: none; }
+.ms-list__link:hover { color: var(--ms-primary); text-decoration: underline; }
+.ms-list__end { text-align: right; }
+.ms-listicon { width: 36px; height: 36px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; }
+.ms-listicon--confirmed { background: var(--ms-st-confirmed-bg); color: var(--ms-st-confirmed-fg); }
+.ms-listicon--completed { background: var(--ms-st-completed-bg); color: var(--ms-st-completed-fg); }
+.ms-listicon--muted { background: #F1F5F9; color: var(--ms-muted); }
+.ms-liststate { font-size: 11.5px; font-weight: 600; white-space: nowrap; color: var(--ms-muted); }
+.ms-liststate--confirmed { color: var(--ms-st-confirmed-fg); }
+.ms-liststate--completed { color: var(--ms-st-completed-fg); }

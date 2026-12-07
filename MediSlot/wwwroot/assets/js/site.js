@@ -406,4 +406,40 @@
         form.addEventListener('reset', function () { setTimeout(function () { if (warn) { warn.hidden = true; } update(); }, 0); });
         update();
     });
+    /* ---------------- Dialog forms that need a choice (cancel reason, reschedule time) ---------------- */
+    document.querySelectorAll('form[data-ms-needs-choice]').forEach(function (form) {
+        var submit = form.querySelector('[data-ms-choice-submit]');
+        if (!submit) { return; }
+        var template = submit.getAttribute('data-ms-choice-template');
+        form.addEventListener('change', function (e) {
+            if (e.target.type !== 'radio') { return; }
+            submit.disabled = false;
+            if (template) { submit.textContent = template.replace('{label}', e.target.getAttribute('data-label') || e.target.value); }
+        });
+    });
+
+    /* ---------------- Appointment detail: "Live" → "Opened 4:55 PM · last synced 6 min ago" ---------------- */
+    document.querySelectorAll('[data-ms-synced]').forEach(function (el) {
+        var opened = new Date(el.getAttribute('data-ms-synced'));
+        if (isNaN(opened)) { return; }
+        var label = el.getAttribute('data-ms-opened');
+        function tick() {
+            var mins = Math.floor((Date.now() - opened.getTime()) / 60000);
+            el.textContent = mins < 1 ? 'Live' : 'Opened ' + label + ' · last synced ' + mins + ' min ago';
+        }
+        tick();
+        setInterval(tick, 30000);
+    });
+    /* ---------------- GET forms that apply on change (queue doctor picker) ---------------- */
+    document.querySelectorAll('form[data-ms-autosubmit]').forEach(function (form) {
+        form.addEventListener('change', function () { form.submit(); });
+    });
+    /* ---------------- Page shortcuts: [data-ms-shortcut="n"] (dashboard N / B) ---------------- */
+    document.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) { return; }
+        var t = e.target;
+        if (t.closest('input, textarea, select, [contenteditable="true"]') || document.querySelector('.ms-modal-backdrop:not([hidden])')) { return; }
+        var link = document.querySelector('[data-ms-shortcut="' + e.key.toLowerCase() + '"]');
+        if (link && link.href) { e.preventDefault(); window.location.href = link.href; }
+    });
 })();

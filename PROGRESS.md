@@ -48,11 +48,12 @@ _(written at the end of the run)_
 - [x] Build, run, commit
 
 ### 5. Appointment detail, calendar, queue
-- [ ] Appointment detail (status actions, timeline, out-of-date / stale variant)
-- [ ] Calendar (day / week by doctor)
-- [ ] Doctor queue (Waiting → In consultation → Done / No-show, visit notes)
-- [ ] Dashboard wired to live data
-- [ ] Build, run, commit
+- [x] Appointment detail: stepper, actions by role, cancel (reason) / No-show / reschedule dialogs, activity log, reminders, billing card
+- [x] Stale variant: status + row-version check, "Transition blocked" dialog (409), rejected attempt logged
+- [x] Calendar: day view by doctor (off-duty / break / leave hatching, now line), week view with load bars
+- [x] Doctor queue: in consultation, waiting (emergencies first), start visit, No-show, earlier today; sidebar waiting count
+- [x] Dashboard wired to live data (KPIs, live table with Confirm / Check-in, reminders, doctors on duty)
+- [x] Build, run, commit (no schema change; visit notes move to module 6 with the visit record)
 
 ### 6. Billing
 - [ ] Invoice + InvoiceItem models + migration (`AddBilling`)

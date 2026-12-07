@@ -1,0 +1,149 @@
+@using Core.Utils
+@model Core.Data.DTO.CalendarVM
+@{
+    ViewData["Title"] = Model.Mine ? "My schedule" : "Schedule";
+    string Url(DateTime d, string view) => $"/appointment/calendar?date={d:yyyy-MM-dd}&view={view}";
+    var legend = new[] { "requested", "confirmed", "checkedin", "completed", "cancelled", "noshow" };
+}
+
+<div class="ms-calhead">
+    <div class="ms-calhead__nav">
+        <h1 class="ms-pagehead__title">@ViewData["Title"]</h1>
+        <div class="ms-calhead__steps">
+            <a href="@Url(Model.Prev, Model.View)" class="ms-iconbtn ms-iconbtn--40" aria-label="Previous @(Model.View)"><ms-icon name="chevron-left" size="18" /></a>
+            <a href="@Url(Model.Today, Model.View)" class="ms-btn ms-btn--secondary ms-btn--h40">Today</a>
+            <a href="@Url(Model.Next, Model.View)" class="ms-iconbtn ms-iconbtn--40" aria-label="Next @(Model.View)"><ms-icon name="chevron-right" size="18" /></a>
+        </div>
+        <span class="ms-calhead__range">@Model.RangeLabel</span>
+    </div>
+    <div class="ms-calhead__tools">
+        <nav aria-label="View" class="ms-segmented ms-segmented--view">
+            <a class="ms-segmented__item" href="@Url(Model.Date, "day")" aria-current="@(Model.View == "day" ? "page" : "false")">Day</a>
+            <a class="ms-segmented__item" href="@Url(Model.Date, "week")" aria-current="@(Model.View == "week" ? "page" : "false")">Week</a>
+        </nav>
+        @if (Model.CanBook)
+        {
+            <a href="/appointment/book" class="ms-btn ms-btn--primary"><ms-icon name="calendar-plus" size="18" />Book</a>
+        }
+    </div>
+</div>
+
+@{ await Html.RenderPartialAsync("_Alerts"); }
+
+<div class="ms-callegend">
+    @foreach (var k in legend)
+    {
+        <span class="ms-badge ms-badge--@k"><ms-icon name="@Ui.StatusIcon(k)" size="13" stroke="2.4" />@Ui.StatusLabel(k)</span>
+    }
+</div>
+
+@if (Model.View == "day")
+{
+    <section aria-label="Day view" class="ms-cal">
+        @if (Model.Columns.Count == 0)
+        {
+            <div class="ms-state">
+                <span class="ms-state__icon"><ms-icon name="doctor" size="22" /></span>
+                <strong class="ms-state__title">No doctors to show</strong>
+                <span class="ms-state__text">Active doctors appear here with their appointments for the day.</span>
+            </div>
+        }
+        else
+        {
+            <div class="ms-cal__inner@(Model.Columns.Count <= 2 ? " ms-cal__inner--narrow" : "")">
+                <div class="ms-cal__head">
+                    <div class="ms-cal__corner"></div>
+                    @foreach (var c in Model.Columns)
+                    {
+                        <div class="ms-cal__doc">
+                            <span class="ms-avatar ms-avatar--sm @c.Avatar">@c.Initials</span>
+                            <div class="ms-cal__docname">
+                                <div class="ms-cal__name">@c.Name</div>
+                                <div class="ms-cal__sub">@(c.Spec ?? "Doctor") · @c.Count @(Model.Date == Model.Today ? "today" : "booked")</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+                @for (var i = 0; i < Model.Rows.Count; i++)
+                {
+                    var row = i;
+                    <div class="ms-cal__row">
+                        <div class="ms-cal__time">@Model.Rows[row]</div>
+                        @foreach (var c in Model.Columns)
+                        {
+                            var off = c.Off.FirstOrDefault(o => row >= o.Row && row < o.Row + o.Span);
+                            var isOff = off.Label != null;
+                            <div class="ms-cal__cell@(isOff ? " is-off" : "")@(isOff && row == off.Row ? " is-offstart" : "")@(isOff && row == off.Row + off.Span - 1 ? " is-offend" : "")">
+                                @if (isOff && row == off.Row)
+                                {
+                                    <span class="ms-cal__offlabel">@off.Label</span>
+                                }
+                                @foreach (var b in c.Blocks.Where(b => b.Row == row))
+                                {
+                                    <a href="/appointment/details?id=@b.Id" class="ms-cal__ev ms-cal__ev--@b.Status ms-at-@b.Minute ms-len-@b.Minutes"
+                                       aria-label="@Fmt.Time(b.Start), @b.Patient, @Ui.TypeLabel(b.Type), @Ui.StatusLabel(b.Status)">
+                                        <span class="ms-cal__evtime"><ms-icon name="@Ui.StatusIcon(b.Status)" size="12" stroke="2.6" />@Fmt.Time(b.Start)<span class="ms-cal__evst"> · @Ui.StatusLabel(b.Status)</span></span>
+                                        <span class="ms-cal__evname">@b.Patient</span>
+                                        <span class="ms-cal__evtype">@Ui.TypeLabel(b.Type)</span>
+                                    </a>
+                                }
+                            </div>
+                        }
+                        @if (Model.NowRow == row)
+                        {
+                            <div aria-hidden="true" class="ms-cal__now ms-at-@Model.NowMinute"><span class="ms-cal__nowdot"></span></div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </section>
+}
+else
+{
+    <section aria-label="Week view" class="ms-cal">
+        <div class="ms-table-wrap">
+            <table class="ms-calweek">
+                <thead>
+                    <tr>
+                        <th scope="col" class="ms-calweek__doc">Doctor</th>
+                        @foreach (var d in Model.WeekDays)
+                        {
+                            <th scope="col" class="@(d.IsToday ? "ms-calweek__today" : null)"><a href="@Url(d.Date, "day")">@d.Label</a></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Week)
+                    {
+                        <tr>
+                            <th scope="row" class="ms-calweek__doc"><div class="ms-calweek__name">@r.Name</div><div class="ms-calweek__spec">@r.Spec</div></th>
+                            @foreach (var c in r.Cells)
+                            {
+                                <td>
+                                    @if (c.OffLabel != null)
+                                    {
+                                        <span class="ms-calweek__off">@c.OffLabel</span>
+                                    }
+                                    else
+                                    {
+                                        <a class="ms-calweek__cell" href="@Url(c.Date, "day")">
+                                            <span class="ms-calweek__nums"><strong>@c.Total</strong><span>@c.Free free</span></span>
+                                            <span class="ms-calweek__bar" role="img" aria-label="@c.Total appointments, @c.Free free slots">
+                                                @foreach (var s in c.Segments)
+                                                {
+                                                    <span class="ms-calweek__seg ms-calweek__seg--@s"></span>
+                                                }
+                                            </span>
+                                        </a>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="ms-calweek__foot">Bar = share of appointments by status. Past days show final states; upcoming days show requested vs confirmed.</div>
+    </section>
+}
