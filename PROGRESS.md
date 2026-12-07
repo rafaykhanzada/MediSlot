@@ -56,11 +56,12 @@ _(written at the end of the run)_
 - [x] Build, run, commit (no schema change; visit notes move to module 6 with the visit record)
 
 ### 6. Billing
-- [ ] Invoice + InvoiceItem models + migration (`AddBilling`)
-- [ ] Visit bill (line items, discount, payment)
-- [ ] Printable invoice
-- [ ] Billing list + payment status
-- [ ] Build, run, commit
+- [x] VisitRecord / VisitMedicine / ServiceItem / Invoice / InvoiceItem / Payment models + migration (`AddBilling`)
+- [x] Visit record & bill: doctor's notes (vitals, complaint, diagnosis, prescription with Urdu, follow-up, tests ordered), save & complete; bill opened at check-in, extras, collect payment, void on cancel after check-in, row-version guard
+- [x] Printable A4 invoice (print / save as PDF, amount in words)
+- [x] Billing list with KPIs + payment status pills; doctor's visit records; bill on the appointment detail and patient profile
+- [x] Seed data (service catalogue, visit records and bills for completed visits)
+- [x] Build, run, commit
 
 ### 7. Notifications
 - [ ] Notification model + migration (`AddNotifications`)

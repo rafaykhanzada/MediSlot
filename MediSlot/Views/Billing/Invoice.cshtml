@@ -1,0 +1,143 @@
+@using Core.Data.Entities
+@using Core.Utils
+@inject IConfiguration Configuration
+@model Core.Data.DTO.InvoiceVM
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = $"Invoice {Model.Number}";
+    var clinic = Configuration["Clinic:Name"] ?? "City Care Clinic";
+    var city = Configuration["Clinic:City"] ?? "Lahore";
+    var address = Configuration["Clinic:Address"];
+    var phone = Configuration["Clinic:Phone"];
+    var clinicLine = string.Join(" · ", new[] { string.IsNullOrWhiteSpace(address) ? city : $"{address}, {city}", phone }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    var autoPrint = Context.Request.Query["print"] == "1";
+    var isVoid = Model.Status == InvoiceStatus.Void;
+    var receiver = Model.Payments.LastOrDefault(p => !string.IsNullOrEmpty(p.ReceivedBy))?.ReceivedBy;
+    var followUrdu = Model.FollowUpDays switch
+    {
+        7 => "ایک ہفتے بعد دوبارہ تشریف لائیں",
+        14 => "دو ہفتے بعد دوبارہ تشریف لائیں",
+        30 => "ایک مہینے بعد دوبارہ تشریف لائیں",
+        90 => "تین مہینے بعد دوبارہ تشریف لائیں",
+        _ => null
+    };
+    string Num(decimal n) => n.ToString("#,0", Fmt.Culture);
+    var back = User.IsInRole(Core.Constants.ApplicationRole.Patient) ? "/" : $"/billing/visit?appointmentId={Model.AppointmentId}";
+}
+
+<div class="ms-printbar" data-ms-autoprint="@(autoPrint ? "true" : null)">
+    <a href="@back" class="ms-btn ms-btn--secondary ms-btn--h36"><ms-icon name="chevron-left" size="16" stroke="2.2" />Back</a>
+    <span class="ms-printbar__hint">To download, choose “Save as PDF” in the print dialog.</span>
+    <button type="button" class="ms-btn ms-btn--primary ms-btn--h36" data-ms-print><ms-icon name="printer" size="16" />Print</button>
+</div>
+
+<article class="ms-invoice" aria-label="Invoice @Model.Number">
+    <header class="ms-invoice__head">
+        <div class="ms-invoice__clinic">
+            <span class="ms-invoice__logo"><ms-icon name="calendar-plus" size="26" stroke="2.2" /></span>
+            <div class="ms-invoice__clinictext">
+                <div class="ms-invoice__clinicname">@clinic</div>
+                <div class="ms-invoice__muted">@clinicLine</div>
+                <div lang="ur" class="ms-invoice__urdu">سٹی کیئر کلینک</div>
+            </div>
+        </div>
+        <div class="ms-invoice__id">
+            <h1 class="ms-invoice__title">@(isVoid ? "INVOICE · VOID" : "INVOICE")</h1>
+            <div class="ms-num"><strong>@Model.Number</strong></div>
+            <div class="ms-invoice__muted ms-num">@Model.IssuedAt.ToString("d MMM yyyy", Fmt.Culture) · @Fmt.Time(Model.IssuedAt)</div>
+        </div>
+    </header>
+
+    <section class="ms-invoice__parties">
+        <div class="ms-invoice__party">
+            <div class="ms-invoice__cap">Billed to</div>
+            <div class="ms-invoice__who">@Model.PatientName</div>
+            @if (!string.IsNullOrEmpty(Model.Cnic))
+            {
+                <div class="ms-num">CNIC @Model.Cnic</div>
+            }
+            <div class="ms-num">@Model.Phone · @Model.Mr</div>
+            @if (!string.IsNullOrWhiteSpace(Model.Address))
+            {
+                <div>@Model.Address</div>
+            }
+        </div>
+        <div class="ms-invoice__party">
+            <div class="ms-invoice__cap">Visit</div>
+            <div class="ms-invoice__who">@Model.DoctorName</div>
+            <div>@string.Join(" · ", new[] { Model.Specialization, Model.Room }.Where(s => !string.IsNullOrWhiteSpace(s)))</div>
+            <div class="ms-num">@Model.AppointmentCode · @Ui.TypeLabel(Model.AppointmentType) · @Model.AppointmentStart.ToString("ddd d MMM yyyy", Fmt.Culture), @Fmt.Time(Model.AppointmentStart)</div>
+        </div>
+    </section>
+
+    <table class="ms-invoice__table">
+        <thead>
+            <tr>
+                <th scope="col" class="ms-invoice__no">#</th>
+                <th scope="col">Description</th>
+                <th scope="col" class="ms-invoice__qty">Qty</th>
+                <th scope="col" class="ms-invoice__amt">Amount (PKR)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (var i = 0; i < Model.Items.Count; i++)
+            {
+                var it = Model.Items[i];
+                <tr>
+                    <td>@(i + 1)</td>
+                    <td><strong>@it.Description</strong>@if (!string.IsNullOrEmpty(it.Detail)) {<div class="ms-invoice__muted">@it.Detail</div>}</td>
+                    <td class="ms-invoice__qty">@it.Qty</td>
+                    <td class="ms-invoice__amt">@Num(it.Amount)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <section class="ms-invoice__sumwrap">
+        <dl class="ms-invoice__sum">
+            <div><dt>Subtotal</dt><dd>@Num(Model.Subtotal)</dd></div>
+            <div><dt>Discount</dt><dd>@Num(Model.Discount)</dd></div>
+            @foreach (var p in Model.Payments)
+            {
+                <div><dt>Paid at @(p.Stage == "check-in" ? "check-in" : "checkout") (@PaymentMethod.Label(p.Method).ToLowerInvariant())</dt><dd>− @Num(p.Amount)</dd></div>
+            }
+            <div class="ms-invoice__total"><dt>Total</dt><dd>PKR @Num(Model.Total)</dd></div>
+            @if (isVoid)
+            {
+                <div class="ms-invoice__due ms-invoice__due--void"><dt>Void</dt><dd>@Model.VoidReason</dd></div>
+            }
+            else if (Model.Balance == 0)
+            {
+                <div class="ms-invoice__due ms-invoice__due--paid"><dt>Balance due</dt><dd>PKR 0 · PAID</dd></div>
+            }
+            else
+            {
+                <div class="ms-invoice__due"><dt>Balance due</dt><dd>PKR @Num(Model.Balance)</dd></div>
+            }
+        </dl>
+    </section>
+    <p class="ms-invoice__words">Amount in words: @Fmt.RupeesInWords(Model.Total)</p>
+
+    <section class="ms-invoice__foot">
+        <div class="ms-invoice__follow">
+            @if (!string.IsNullOrWhiteSpace(Model.FollowUp))
+            {
+                <strong>Follow-up</strong>
+                <span>@Model.FollowUp.TrimEnd('.'). Bring this invoice and your prescription.</span>
+                @if (followUrdu != null)
+                {
+                    <span lang="ur" dir="rtl" class="ms-invoice__urdu ms-invoice__urdu--note">@followUrdu</span>
+                }
+            }
+        </div>
+        <div class="ms-invoice__sign">
+            <div class="ms-invoice__line"></div>
+            @if (receiver != null)
+            {
+                <span>Received by @receiver</span>
+            }
+            <span class="ms-num">Printed @DateTime.Now.ToString("d MMM yyyy", Fmt.Culture), @Fmt.Time(DateTime.Now)</span>
+        </div>
+    </section>
+    <footer class="ms-invoice__footer">Computer-generated invoice · MediSlot · Fees are non-refundable after consultation</footer>
+</article>

@@ -23,6 +23,12 @@ namespace Core.Data.DataContext
         public DbSet<DoctorSchedule> DoctorSchedule { get; set; }
         public DbSet<Appointment> Appointment { get; set; }
         public DbSet<AppointmentEvent> AppointmentEvent { get; set; }
+        public DbSet<VisitRecord> VisitRecord { get; set; }
+        public DbSet<VisitMedicine> VisitMedicine { get; set; }
+        public DbSet<ServiceItem> ServiceItem { get; set; }
+        public DbSet<Invoice> Invoice { get; set; }
+        public DbSet<InvoiceItem> InvoiceItem { get; set; }
+        public DbSet<Payment> Payment { get; set; }
         // public DbSet<{Entity}> {Entity} { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -85,6 +91,38 @@ namespace Core.Data.DataContext
             {
                 e.ToTable($"tbl{nameof(AppointmentEvent)}");
                 e.HasOne(x => x.Appointment).WithMany(a => a.Events).HasForeignKey(x => x.AppointmentId).OnDelete(DeleteBehavior.Cascade);
+            });
+            builder.Entity<VisitRecord>(e =>
+            {
+                e.ToTable($"tbl{nameof(VisitRecord)}");
+                e.HasIndex(x => x.AppointmentId).IsUnique();
+                e.HasOne(x => x.Appointment).WithOne().HasForeignKey<VisitRecord>(x => x.AppointmentId).OnDelete(DeleteBehavior.Cascade);
+            });
+            builder.Entity<VisitMedicine>(e =>
+            {
+                e.ToTable($"tbl{nameof(VisitMedicine)}");
+                e.HasOne(x => x.VisitRecord).WithMany(v => v.Medicines).HasForeignKey(x => x.VisitRecordId).OnDelete(DeleteBehavior.Cascade);
+            });
+            builder.Entity<ServiceItem>().ToTable($"tbl{nameof(ServiceItem)}");
+            builder.Entity<Invoice>(e =>
+            {
+                e.ToTable($"tbl{nameof(Invoice)}");
+                e.HasIndex(x => x.Number).IsUnique();
+                e.HasIndex(x => x.AppointmentId).IsUnique();
+                e.HasIndex(x => new { x.Status, x.IssuedAt });
+                e.HasOne(x => x.Appointment).WithOne().HasForeignKey<Invoice>(x => x.AppointmentId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+            });
+            builder.Entity<InvoiceItem>(e =>
+            {
+                e.ToTable($"tbl{nameof(InvoiceItem)}");
+                e.HasOne(x => x.Invoice).WithMany(i => i.Items).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.ServiceItem).WithMany().HasForeignKey(x => x.ServiceItemId).OnDelete(DeleteBehavior.Restrict);
+            });
+            builder.Entity<Payment>(e =>
+            {
+                e.ToTable($"tbl{nameof(Payment)}");
+                e.HasOne(x => x.Invoice).WithMany(i => i.Payments).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Cascade);
             });
             // builder.Entity<{Entity}>().ToTable($"tbl{nameof({Entity})}");
         }

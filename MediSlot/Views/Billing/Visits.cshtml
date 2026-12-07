@@ -1,0 +1,140 @@
+@using Core.Data.DTO
+@using Core.Utils
+@model VisitListVM
+@{
+    ViewData["Title"] = "Visit records";
+    ViewData["MainClass"] = "ms-main--compact";
+    var hasQ = !string.IsNullOrWhiteSpace(Model.Q);
+    var doctorId = ViewData["DoctorId"] as int?;
+    var from = Model.Total == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
+    var to = Math.Min(Model.Page * Model.PageSize, Model.Total);
+    var pager = new PagerVM
+    {
+        Page = Model.Page, TotalPages = Model.TotalPages, PageSize = Model.PageSize, Path = "/billing/visits",
+        Query = new() { ["q"] = Model.Q, ["doctorId"] = doctorId?.ToString() }
+    };
+}
+
+<partial name="_Alerts" />
+
+<div class="ms-pagehead">
+    <div class="ms-pagehead__text ms-pagehead__text--tight">
+        <h1 class="ms-pagehead__title">Visit records</h1>
+        <span class="ms-pagehead__sub">@Model.DoctorName · @Fmt.Number(Model.Total) completed visit@(Model.Total == 1 ? "" : "s")</span>
+    </div>
+    <a class="ms-btn ms-btn--secondary" href="/appointment/queue@(doctorId is int d ? "?doctorId=" + d : "")"><ms-icon name="queue" size="18" />Today's queue</a>
+</div>
+
+<section class="ms-card">
+    <form class="ms-filters" method="get" action="/billing/visits" role="search">
+        @if (doctorId is int di)
+        {
+            <input type="hidden" name="doctorId" value="@di" />
+        }
+        <div class="ms-filters__field ms-filters__field--search">
+            <label for="vr-search" class="ms-filters__label">Search by patient, MR number or diagnosis</label>
+            <div class="ms-searchbox">
+                <span class="ms-searchbox__icon"><ms-icon name="search" size="18" /></span>
+                <input id="vr-search" name="q" value="@Model.Q" class="ms-searchbox__input" placeholder="e.g. Ahmed, MR-2026-00412 or hypertension" autocomplete="off" />
+                @if (hasQ)
+                {
+                    <a class="ms-searchbox__clear" href="/billing/visits@(doctorId is int dc ? "?doctorId=" + dc : "")" aria-label="Clear search"><ms-icon name="x" size="16" /></a>
+                }
+            </div>
+        </div>
+        <button type="submit" class="ms-btn ms-btn--secondary">Search</button>
+    </form>
+
+    <div class="ms-resultline">
+        <span aria-live="polite">@(hasQ ? $"{Fmt.Number(Model.Total)} match{(Model.Total == 1 ? "" : "es")} for “{Model.Q}”" : $"Showing {from}–{to} of {Fmt.Number(Model.Total)} visits")</span>
+        <span>Newest first</span>
+    </div>
+
+    @if (Model.Rows.Count > 0)
+    {
+        <div class="ms-table-wrap">
+            <table class="ms-table ms-table--boxed ms-table--wide">
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Patient</th>
+                        <th scope="col">Diagnosis</th>
+                        <th scope="col">Follow-up</th>
+                        <th scope="col">Bill</th>
+                        <th scope="col" class="ms-table__right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        var dx = (r.Diagnosis ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                        <tr>
+                            <td>
+                                <div class="ms-table__stack">
+                                    <span class="ms-table__stack-main ms-num">@Fmt.When(r.When)</span>
+                                    <span class="ms-tag ms-tag--@r.Type">@Ui.TypeLabel(r.Type)</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="ms-person">
+                                    <span class="ms-avatar @Fmt.Avatar(r.PatientId)">@Fmt.Initials(r.PatientName)</span>
+                                    <a class="ms-person__name" href="/patient/profile?id=@r.PatientId">@r.PatientName</a>
+                                </div>
+                            </td>
+                            <td>
+                                @if (dx.Length > 0)
+                                {
+                                    <div class="ms-visitdx">
+                                        @foreach (var x in dx)
+                                        {
+                                            <span class="ms-dxchip">@x</span>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="ms-table__none">No notes</span>
+                                }
+                            </td>
+                            <td class="ms-table__soft">@(r.FollowUp ?? "—")</td>
+                            <td>
+                                @if (r.InvoiceStatus != null)
+                                {
+                                    <span class="ms-pay ms-pay--@r.InvoiceStatus">@Ui.PayLabel(r.InvoiceStatus)</span>
+                                }
+                                else
+                                {
+                                    <span class="ms-table__none">—</span>
+                                }
+                            </td>
+                            <td class="ms-table__right">
+                                <a class="ms-btn ms-btn--ghost ms-btn--xs" href="/billing/visit?appointmentId=@r.AppointmentId">Open</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="ms-state ms-state--lg">
+            <span class="ms-state__icon"><ms-icon name="clipboard" size="24" /></span>
+            @if (hasQ)
+            {
+                <strong class="ms-state__title">No visit matches “@Model.Q”</strong>
+                <span class="ms-state__text">Try the patient's name, MR number or part of a diagnosis.</span>
+            }
+            else
+            {
+                <strong class="ms-state__title">No completed visits yet</strong>
+                <span class="ms-state__text">Visits appear here once you complete them from your queue.</span>
+            }
+        </div>
+    }
+
+    @if (Model.TotalPages > 0)
+    {
+        <partial name="_Pager" model="pager" />
+    }
+</section>

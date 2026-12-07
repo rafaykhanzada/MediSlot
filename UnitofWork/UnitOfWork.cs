@@ -12,6 +12,12 @@ namespace UnitofWork
         private IDoctorRepository? _doctorRepository;
         private IAppointmentRepository? _appointmentRepository;
         private IAppointmentEventRepository? _appointmentEventRepository;
+        private IVisitRecordRepository? _visitRecordRepository;
+        private IVisitMedicineRepository? _visitMedicineRepository;
+        private IServiceItemRepository? _serviceItemRepository;
+        private IInvoiceRepository? _invoiceRepository;
+        private IInvoiceItemRepository? _invoiceItemRepository;
+        private IPaymentRepository? _paymentRepository;
         private IDoctorScheduleRepository? _doctorScheduleRepository;
         private ISpecializationRepository? _specializationRepository;
         // private I{Entity}Repository _{entity}Repository;
@@ -21,6 +27,12 @@ namespace UnitofWork
         public IDoctorRepository DoctorRepository => _doctorRepository ??= new DoctorRepository(_db);
         public IAppointmentRepository AppointmentRepository => _appointmentRepository ??= new AppointmentRepository(_db);
         public IAppointmentEventRepository AppointmentEventRepository => _appointmentEventRepository ??= new AppointmentEventRepository(_db);
+        public IVisitRecordRepository VisitRecordRepository => _visitRecordRepository ??= new VisitRecordRepository(_db);
+        public IVisitMedicineRepository VisitMedicineRepository => _visitMedicineRepository ??= new VisitMedicineRepository(_db);
+        public IServiceItemRepository ServiceItemRepository => _serviceItemRepository ??= new ServiceItemRepository(_db);
+        public IInvoiceRepository InvoiceRepository => _invoiceRepository ??= new InvoiceRepository(_db);
+        public IInvoiceItemRepository InvoiceItemRepository => _invoiceItemRepository ??= new InvoiceItemRepository(_db);
+        public IPaymentRepository PaymentRepository => _paymentRepository ??= new PaymentRepository(_db);
         public IDoctorScheduleRepository DoctorScheduleRepository => _doctorScheduleRepository ??= new DoctorScheduleRepository(_db);
         public ISpecializationRepository SpecializationRepository => _specializationRepository ??= new SpecializationRepository(_db);
         // public I{Entity}Repository {Entity}Repository => _{entity}Repository ??= new {Entity}Repository(_db);

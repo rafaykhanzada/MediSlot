@@ -14,7 +14,7 @@
             ("doctors", "Doctors", "doctor", (string?)"/doctor/index", 0),
             ("spec", "Specializations", "spec", (string?)"/specialization/index", 0),
             ("calendar", "Calendar", "calendar", (string?)"/appointment/calendar", 0),
-            ("billing", "Billing", "billing", (string?)null, 0)
+            ("billing", "Billing", "billing", (string?)"/billing/index", 0)
         };
     }
     else if (Model.IsDoctor)
@@ -24,7 +24,7 @@
             ("queue", "Today's queue", "queue", (string?)"/appointment/queue", Model.QueueCount),
             ("calendar", "My schedule", "calendar", (string?)"/appointment/calendar", 0),
             ("patients", "Patients", "patients", (string?)"/patient/index", 0),
-            ("visits", "Visit records", "billing", (string?)null, 0),
+            ("visits", "Visit records", "billing", (string?)"/billing/visits", 0),
             ("availability", "Availability", "doctor", (string?)"/doctor/mine", 0),
             ("notifications", "Notifications", "bell", (string?)null, Model.Unread)
         };
@@ -38,7 +38,7 @@
             ("book", "Book appointment", "calendar-plus", (string?)"/appointment/book", 0),
             ("patients", "Patients", "patients", (string?)"/patient/index", 0),
             ("doctors", "Doctors", "doctor", (string?)"/doctor/index", 0),
-            ("billing", "Billing", "billing", (string?)null, 0),
+            ("billing", "Billing", "billing", (string?)"/billing/index", 0),
             ("notifications", "Notifications", "bell", (string?)null, Model.Unread)
         };
     }

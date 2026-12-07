@@ -33,6 +33,7 @@ namespace MediSlot.Controllers
                 this.Danger($"Showing the latest status: {AppointmentService.StatusLabel(vm.Status)}. Allowed transitions: {AppointmentService.AllowedText(vm.Status)}.");
             ViewData["CanFrontDesk"] = IsFrontDesk;
             ViewData["OwnDoctorId"] = await OwnDoctorIdAsync();
+            ViewData["Invoice"] = await _billingService.ForAppointment(id);
             return View(vm);
         }
 
@@ -81,6 +82,7 @@ namespace MediSlot.Controllers
             vm.Blocked = blocked;
             ViewData["CanFrontDesk"] = IsFrontDesk;
             ViewData["OwnDoctorId"] = await OwnDoctorIdAsync();
+            ViewData["Invoice"] = await _billingService.ForAppointment(id);
             Response.StatusCode = StatusCodes.Status409Conflict;
             return View("Details", vm);
         }

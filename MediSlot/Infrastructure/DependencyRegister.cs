@@ -73,6 +73,7 @@ namespace MediSlot.Infrastructure
             services.AddScoped<IStaffService, StaffService>();
             services.AddScoped<IScheduleService, ScheduleService>();
             services.AddScoped<IAppointmentService, AppointmentService>();
+            services.AddScoped<IBillingService, BillingService>();
             // services.AddScoped<I{Feature}Service, {Feature}Service>();
             #endregion
         }

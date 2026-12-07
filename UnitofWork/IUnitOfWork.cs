@@ -20,6 +20,12 @@ namespace UnitofWork
         IDoctorRepository DoctorRepository { get; }
         IAppointmentRepository AppointmentRepository { get; }
         IAppointmentEventRepository AppointmentEventRepository { get; }
+        IVisitRecordRepository VisitRecordRepository { get; }
+        IVisitMedicineRepository VisitMedicineRepository { get; }
+        IServiceItemRepository ServiceItemRepository { get; }
+        IInvoiceRepository InvoiceRepository { get; }
+        IInvoiceItemRepository InvoiceItemRepository { get; }
+        IPaymentRepository PaymentRepository { get; }
         IDoctorScheduleRepository DoctorScheduleRepository { get; }
         ISpecializationRepository SpecializationRepository { get; }
         // I{Entity}Repository {Entity}Repository { get; }

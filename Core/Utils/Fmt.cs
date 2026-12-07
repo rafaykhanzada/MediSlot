@@ -114,6 +114,49 @@ namespace Core.Utils
             return value.ToString("d MMM", Culture);
         }
 
+        private static readonly string[] Ones =
+        [
+            "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+            "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"
+        ];
+        private static readonly string[] Tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+
+        private static string Below1000(long n)
+        {
+            var parts = new List<string>();
+            if (n >= 100) { parts.Add(Ones[n / 100] + " hundred"); n %= 100; }
+            if (n >= 20) { parts.Add(n % 10 == 0 ? Tens[n / 10] : $"{Tens[n / 10]}-{Ones[n % 10]}"); }
+            else if (n > 0) parts.Add(Ones[n]);
+            return string.Join(" ", parts);
+        }
+
+        /// <summary>
+        /// Invoice amount in words, South Asian grouping (thousand, lakh, crore):
+        /// 4500 → "Four thousand five hundred rupees only."
+        /// </summary>
+        public static string RupeesInWords(decimal amount)
+        {
+            var n = (long)Math.Round(Math.Abs(amount), MidpointRounding.AwayFromZero);
+            string words;
+            if (n == 0) words = "zero";
+            else
+            {
+                var parts = new List<string>();
+                foreach (var (size, name) in new[] { (10_000_000L, "crore"), (100_000L, "lakh"), (1_000L, "thousand") })
+                {
+                    if (n >= size)
+                    {
+                        var count = n / size;
+                        parts.Add((count >= 1000 ? RupeesInWords(count).Replace(" rupees only.", "", StringComparison.Ordinal).ToLowerInvariant() : Below1000(count)) + " " + name);
+                        n %= size;
+                    }
+                }
+                if (n > 0) parts.Add(Below1000(n));
+                words = string.Join(" ", parts);
+            }
+            return char.ToUpperInvariant(words[0]) + words[1..] + " rupees only.";
+        }
+
         /// <summary>Splits a comma-separated list ("Penicillin, Sulfa") into trimmed items.</summary>
         public static IReadOnlyList<string> List(string? csv) =>
             (csv ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

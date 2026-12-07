@@ -10,13 +10,14 @@ using UnitofWork;
 
 namespace Service.Services
 {
-    public class PatientService(IMapper mapper, IUnitOfWork unitOfWork, ILogger<PatientService> logger) : IPatientService
+    public class PatientService(IMapper mapper, IUnitOfWork unitOfWork, IBillingService billingService, ILogger<PatientService> logger) : IPatientService
     {
         public string UserId { get; set; } = string.Empty;
         private readonly ResultModel _resultModel = new();
         private readonly IMapper _mapper = mapper;
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly ILogger<PatientService> _logger = logger;
+        private readonly IBillingService _billingService = billingService;
 
         private IQueryable<Patient> Active => _unitOfWork.PatientRepository.Query().Where(p => p.DeletedOn == null);
 
@@ -156,7 +157,8 @@ namespace Service.Services
                     History = history,
                     NextAppointment = history.Where(a => a.Start >= now.AddMinutes(-30) && AppointmentStatus.Open.Contains(a.Status))
                                              .OrderBy(a => a.Start).FirstOrDefault(),
-                    Visits = await VisitsAsync(mine)
+                    Visits = await VisitsAsync(mine),
+                    Bills = await _billingService.ForPatient(id)
                 };
                 _resultModel.Success = true;
             }
@@ -168,15 +170,34 @@ namespace Service.Services
             return _resultModel;
         }
 
-        /// <summary>Completed consultations, newest first (visit fields are filled in by the doctor's queue).</summary>
-        protected virtual async Task<List<VisitRecordVM>> VisitsAsync(IQueryable<Appointment> mine) =>
-            await mine.Where(a => a.Status == AppointmentStatus.Completed).OrderByDescending(a => a.Start)
-                .Select(a => new VisitRecordVM
+        /// <summary>Completed consultations, newest first, with the doctor's diagnosis, prescription and follow-up.</summary>
+        protected virtual async Task<List<VisitRecordVM>> VisitsAsync(IQueryable<Appointment> mine)
+        {
+            var records = _unitOfWork.VisitRecordRepository.Query();
+            var invoices = _unitOfWork.InvoiceRepository.Query();
+            var rows = await mine.Where(a => a.Status == AppointmentStatus.Completed).OrderByDescending(a => a.Start)
+                .Select(a => new
                 {
-                    AppointmentId = a.Id,
-                    Title = (a.Type == AppointmentType.Emergency ? "Emergency" : a.Type == AppointmentType.FollowUp ? "Follow-up" : "OPD consultation") + " · " + a.Doctor!.FullName,
-                    When = a.Start
+                    a.Id, a.Type, a.Start,
+                    Doctor = a.Doctor!.FullName,
+                    Record = records.Where(r => r.AppointmentId == a.Id).Select(r => new
+                    {
+                        r.Diagnosis, r.FollowUp,
+                        Medicines = r.Medicines.OrderBy(m => m.Sort).Select(m => m.Name).ToList()
+                    }).FirstOrDefault(),
+                    InvoiceId = invoices.Where(i => i.AppointmentId == a.Id).Select(i => (int?)i.Id).FirstOrDefault()
                 }).ToListAsync();
+            return rows.Select(r => new VisitRecordVM
+            {
+                AppointmentId = r.Id,
+                Title = (r.Type == AppointmentType.Emergency ? "Emergency" : r.Type == AppointmentType.FollowUp ? "Follow-up" : "OPD consultation") + " · " + r.Doctor,
+                When = r.Start,
+                Diagnosis = string.IsNullOrEmpty(r.Record?.Diagnosis) ? null : r.Record.Diagnosis.Replace(";", ","),
+                Prescription = r.Record == null || r.Record.Medicines.Count == 0 ? null : string.Join(", ", r.Record.Medicines),
+                FollowUp = r.Record?.FollowUp,
+                InvoiceId = r.InvoiceId
+            }).ToList();
+        }
 
         public async Task<ResultModel> CreateOrUpdate(PatientVM model)
         {

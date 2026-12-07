@@ -15,6 +15,7 @@ namespace Service.Services
         IUnitOfWork unitOfWork,
         IScheduleService scheduleService,
         IDoctorService doctorService,
+        IBillingService billingService,
         UserManager<User> userManager,
         ILogger<AppointmentService> logger) : IAppointmentService
     {
@@ -23,6 +24,7 @@ namespace Service.Services
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IScheduleService _scheduleService = scheduleService;
         private readonly IDoctorService _doctorService = doctorService;
+        private readonly IBillingService _billingService = billingService;
         private readonly UserManager<User> _userManager = userManager;
         private readonly ILogger<AppointmentService> _logger = logger;
 

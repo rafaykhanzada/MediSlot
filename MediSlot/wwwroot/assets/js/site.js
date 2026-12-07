@@ -442,4 +442,26 @@
         var link = document.querySelector('[data-ms-shortcut="' + e.key.toLowerCase() + '"]');
         if (link && link.href) { e.preventDefault(); window.location.href = link.href; }
     });
+
+    /* ---------------- Visit record: "Add medicine" clones <template id="ms-rx-row">, [#] → next index ---------------- */
+    document.querySelectorAll('[data-ms-rx-add]').forEach(function (btn) {
+        var tpl = document.getElementById('ms-rx-row');
+        var rows = document.querySelector('[data-ms-rx-rows]');
+        if (!tpl || !rows) { btn.hidden = true; return; }
+        btn.addEventListener('click', function () {
+            var index = rows.children.length;
+            var html = tpl.innerHTML.replace(/\[#\]/g, '[' + index + ']');
+            rows.insertAdjacentHTML('beforeend', html);
+            var first = rows.lastElementChild && rows.lastElementChild.querySelector('input');
+            if (first) { first.focus(); }
+        });
+    });
+
+    /* ---------------- Printable invoice: [data-ms-print] button, [data-ms-autoprint] opens the dialog ---------------- */
+    document.querySelectorAll('[data-ms-print]').forEach(function (btn) {
+        btn.addEventListener('click', function () { window.print(); });
+    });
+    if (document.querySelector('[data-ms-autoprint="true"]')) {
+        window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
+    }
 })();

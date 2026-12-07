@@ -1354,6 +1354,7 @@ a.ms-doccard:hover { border-color: var(--ms-border-hover); color: var(--ms-muted
 .ms-remline__meta { color: var(--ms-muted); font-variant-numeric: tabular-nums; }
 .ms-billline { display: flex; justify-content: space-between; font-size: 14px; color: var(--ms-muted); }
 .ms-billline__amt { font-weight: 600; color: var(--ms-text); font-variant-numeric: tabular-nums; }
+.ms-billline--total { border-top: 1px solid var(--ms-border); padding-top: 10px; align-items: center; color: var(--ms-text); font-weight: 600; }
 
 /* Transition blocked dialog */
 .ms-blockedpath {
@@ -1570,3 +1571,197 @@ a.ms-doccard:hover { border-color: var(--ms-border-hover); color: var(--ms-muted
 .ms-earlier__name { flex: 1; color: var(--ms-text); text-decoration: none; }
 .ms-earlier__name:hover { text-decoration: underline; }
 .ms-earlier .ms-minipill { height: 22px; padding: 0 8px; font-size: 12px; }
+
+/* ==========================================================================
+   Visit record & bill (VisitBill artboard)
+   ========================================================================== */
+.ms-donebanner { display: flex; gap: 12px; align-items: center; padding: 14px 18px; border-radius: var(--ms-radius-lg); background: #F0FDF4; border: 1px solid var(--ms-success-border); }
+.ms-donebanner__icon { width: 36px; height: 36px; border-radius: 18px; background: var(--ms-success); color: #FFFFFF; display: flex; align-items: center; justify-content: center; flex: none; }
+.ms-donebanner__text { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ms-success-text); }
+.ms-donebanner__text strong { font-size: 15px; color: #14532D; }
+
+.ms-visitcard { flex: 999 1 600px; min-width: 0; padding: 0; }
+.ms-visitcard__head { padding: 20px 24px; border-bottom: 1px solid var(--ms-border); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ms-visitcard__title { display: flex; flex-direction: column; gap: 2px; }
+.ms-visitcard__h { margin: 0; font-size: 22px; font-weight: 700; }
+
+.ms-visitbody,
+.ms-visitform { padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+.ms-visitsec { margin: 0; padding: 0; font-size: 13px; font-weight: 700; color: var(--ms-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.ms-visitsec--indigo { color: #3730A3; }
+.ms-visitblock { display: flex; flex-direction: column; gap: 8px; }
+.ms-visitblock__text { margin: 0; font-size: 15px; line-height: 1.6; white-space: pre-line; }
+
+.ms-vitalgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.ms-vital { padding: 12px 14px; border-radius: var(--ms-radius-md); background: var(--ms-page); }
+.ms-vital__label { font-size: 12px; color: var(--ms-muted); }
+.ms-vital__value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.ms-vitals { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.ms-vitals legend { margin-bottom: 10px; }
+
+.ms-dxchips { display: flex; gap: 8px; flex-wrap: wrap; }
+.ms-dxchip { height: 30px; padding: 0 12px; border-radius: var(--ms-radius-sm); background: #EEF2FF; color: #3730A3; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; }
+
+.ms-rxwrap { overflow-x: auto; border: 1px solid var(--ms-border); border-radius: var(--ms-radius-md); }
+.ms-rx { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
+.ms-rx thead tr { background: var(--ms-page); text-align: left; font-size: 12px; color: var(--ms-muted); }
+.ms-rx th { padding: 10px; font-weight: 600; }
+.ms-rx th:first-child { padding-left: 14px; }
+.ms-rx tbody tr { border-top: 1px solid var(--ms-disabled-soft); }
+.ms-rx td { padding: 12px 10px; vertical-align: middle; }
+.ms-rx td:first-child { padding-left: 14px; }
+.ms-rx__name { font-weight: 600; }
+.ms-rx__change { font-size: 12px; color: #92400E; font-weight: 600; }
+.ms-rx__dose { color: var(--ms-text-label); }
+.ms-rx__urdu { font-family: var(--ms-font-urdu); font-size: 15px; line-height: 1.9; text-align: left; }
+.ms-rx .ms-rx__days { padding-right: 14px; text-align: right; }
+.ms-rx--edit { min-width: 640px; }
+.ms-rx--edit td { padding: 8px 6px; }
+.ms-rx--edit td:first-child { padding-left: 10px; }
+.ms-rx--edit .ms-rx__days { width: 96px; padding-right: 10px; }
+.ms-rx--edit .ms-rx__days .ms-input { text-align: right; }
+.ms-urdu-input { font-family: var(--ms-font-urdu); font-size: 15px; }
+
+.ms-followform { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; padding: 16px; border-radius: var(--ms-radius-lg); border: 1px solid #C7D2FE; background: #EEF2FF; }
+
+.ms-orders { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.ms-orders legend { margin-bottom: 10px; }
+.ms-orders__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.ms-order { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 1px solid var(--ms-border); border-radius: var(--ms-radius-sm); font-size: 14px; cursor: pointer; }
+.ms-order:has(input:checked) { border-color: var(--ms-primary); background: var(--ms-primary-soft); }
+.ms-order input { width: 18px; height: 18px; accent-color: var(--ms-primary); flex: none; }
+.ms-order__name { flex: 1; min-width: 0; }
+.ms-order__amt { font-size: 13px; color: var(--ms-muted); font-variant-numeric: tabular-nums; }
+.ms-formactions--end { justify-content: flex-end; }
+
+.ms-followbox { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; border-radius: var(--ms-radius-lg); border: 1px solid #C7D2FE; background: #EEF2FF; }
+.ms-followbox__text { display: flex; flex-direction: column; gap: 4px; }
+.ms-followbox__what { font-size: 15px; font-weight: 600; }
+.ms-followbox__meta { font-size: 13px; color: #3730A3; font-variant-numeric: tabular-nums; }
+
+.ms-billcard { flex: 1 1 360px; min-width: 0; padding: 0; display: flex; flex-direction: column; }
+.ms-billcard__head { padding: 20px 24px; border-bottom: 1px solid var(--ms-border); display: flex; flex-direction: column; gap: 4px; }
+.ms-billcard__row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ms-billcard__h { margin: 0; font-size: 20px; font-weight: 700; }
+.ms-billcard__no { font-size: 13px; font-weight: 600; color: var(--ms-muted); }
+.ms-billcard__body { padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+.ms-billcard__cap { font-size: 12px; font-weight: 700; color: var(--ms-muted); text-transform: uppercase; letter-spacing: 0.05em; padding-top: 4px; }
+.ms-billcard__actions { margin-top: auto; padding: 16px 24px 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ms-billcard__actions > .ms-btn { height: 44px; border-radius: var(--ms-radius-md); justify-content: center; }
+
+.ms-billitem { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.ms-billitem__text { display: flex; flex-direction: column; gap: 2px; }
+.ms-billitem__name { font-weight: 600; }
+.ms-billitem__sub { font-size: 12.5px; color: var(--ms-muted); }
+.ms-billitem__amt { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.ms-billextras { display: flex; flex-direction: column; gap: 0; }
+.ms-billextra { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; font-size: 14px; }
+label.ms-billextra { cursor: pointer; }
+.ms-billextra__name { display: flex; align-items: center; gap: 10px; }
+.ms-billextra__name input { width: 18px; height: 18px; accent-color: var(--ms-primary); flex: none; }
+.ms-billextra__amt { font-variant-numeric: tabular-nums; color: var(--ms-disabled-fg); }
+.ms-billextra.is-on .ms-billextra__amt { color: var(--ms-text); }
+
+.ms-billsum { border-top: 1px solid var(--ms-border); padding-top: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ms-billsum__row { display: flex; justify-content: space-between; gap: 12px; }
+.ms-billsum__row > span:first-child { color: var(--ms-muted); }
+.ms-billsum__paid { color: var(--ms-success-text); }
+
+.ms-billdue { border-top: 2px solid var(--ms-text); padding-top: 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.ms-billdue__label { font-size: 15px; font-weight: 700; }
+.ms-billdue__amt { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.ms-billdue--void .ms-billdue__amt { color: var(--ms-muted); text-decoration: line-through; }
+
+.ms-paidstate { grid-column: 1 / -1; height: 48px; border-radius: var(--ms-radius-md); background: #DCFCE7; color: var(--ms-success-text); font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+.ms-payform { grid-column: 1 / -1; display: flex; gap: 10px; }
+.ms-payform .ms-select { flex: 0 0 140px; height: 48px; }
+.ms-payform__btn { flex: 1; justify-content: center; border-radius: var(--ms-radius-md); }
+
+@media (max-width: 640px) {
+    .ms-vitalgrid, .ms-vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ms-payform { flex-direction: column; }
+    .ms-payform .ms-select { flex: none; }
+}
+
+/* ==========================================================================
+   Printable invoice (Invoice artboard, A4)
+   ========================================================================== */
+.ms-printbar { max-width: 794px; margin: 24px auto 0; padding: 0 4px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ms-printbar__hint { font-size: 13px; color: var(--ms-muted); }
+.ms-invoice {
+    width: 794px;
+    max-width: 100%;
+    min-height: 1123px;
+    margin: 16px auto 32px;
+    background: #FFFFFF;
+    padding: 64px 64px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    color: var(--ms-text);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+.ms-invoice__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 24px; border-bottom: 2px solid var(--ms-primary); }
+.ms-invoice__clinic { display: flex; gap: 14px; align-items: center; }
+.ms-invoice__logo { width: 48px; height: 48px; border-radius: 12px; background: var(--ms-primary); color: #FFFFFF; display: flex; align-items: center; justify-content: center; flex: none; }
+.ms-invoice__clinictext { display: flex; flex-direction: column; gap: 2px; }
+.ms-invoice__clinicname { font-size: 20px; font-weight: 700; }
+.ms-invoice__muted { font-size: 12px; color: var(--ms-muted); }
+.ms-invoice__urdu { font-family: var(--ms-font-urdu); font-size: 14px; color: var(--ms-muted); line-height: 1.8; }
+.ms-invoice__urdu--note { font-size: 13px; line-height: 1.9; text-align: left; color: inherit; }
+.ms-invoice__id { text-align: right; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.ms-invoice__title { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.04em; color: var(--ms-primary); }
+.ms-invoice__parties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; font-size: 13px; }
+.ms-invoice__party { display: flex; flex-direction: column; gap: 6px; }
+.ms-invoice__cap { font-size: 12px; font-weight: 700; color: var(--ms-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.ms-invoice__who { font-size: 16px; font-weight: 700; }
+.ms-invoice__table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ms-invoice__table thead tr { background: var(--ms-primary-soft); text-align: left; }
+.ms-invoice__table th { padding: 10px 12px; border-top: 1px solid var(--ms-primary); border-bottom: 1px solid var(--ms-primary); font-weight: 700; }
+.ms-invoice__table tbody { font-variant-numeric: tabular-nums; }
+.ms-invoice__table td { padding: 12px; border-bottom: 1px solid var(--ms-border-strong); vertical-align: top; }
+.ms-invoice__no { width: 40px; }
+.ms-invoice__table .ms-invoice__qty { width: 60px; text-align: right; }
+.ms-invoice__table .ms-invoice__amt { width: 140px; text-align: right; }
+.ms-invoice__sumwrap { display: flex; justify-content: flex-end; }
+.ms-invoice__sum { margin: 0; width: 320px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ms-invoice__sum > div { display: flex; justify-content: space-between; gap: 12px; }
+.ms-invoice__sum dt { color: var(--ms-muted); }
+.ms-invoice__sum dd { margin: 0; text-align: right; }
+.ms-invoice__sum .ms-invoice__total { border-top: 2px solid var(--ms-text); padding-top: 10px; margin-top: 4px; font-size: 16px; }
+.ms-invoice__total dt, .ms-invoice__total dd { color: var(--ms-text); font-weight: 700; }
+.ms-invoice__due dt { font-weight: 600; color: #9F1239; }
+.ms-invoice__due dd { font-weight: 700; color: #9F1239; }
+.ms-invoice__due--paid dt, .ms-invoice__due--paid dd { color: var(--ms-success-text); }
+.ms-invoice__due--void dt, .ms-invoice__due--void dd { color: var(--ms-muted); }
+.ms-invoice__words { margin: 0; font-size: 12px; color: var(--ms-muted); }
+.ms-invoice__foot { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; font-size: 12px; color: var(--ms-text-label); padding-top: 24px; border-top: 1px solid var(--ms-border-strong); }
+.ms-invoice__follow { display: flex; flex-direction: column; gap: 6px; }
+.ms-invoice__follow strong { color: var(--ms-text); }
+.ms-invoice__sign { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; text-align: right; }
+.ms-invoice__line { width: 180px; border-bottom: 1px solid var(--ms-text); height: 40px; }
+.ms-invoice__footer { font-size: 12px; color: var(--ms-muted); text-align: center; }
+
+@media print {
+    @page { size: A4; margin: 0; }
+    body { background: #FFFFFF; }
+    .ms-printbar { display: none; }
+    .ms-invoice { margin: 0; box-shadow: none; width: 210mm; min-height: 297mm; }
+}
+@media screen {
+    body:has(.ms-invoice) { background: var(--ms-page); }
+}
+
+/* ==========================================================================
+   Billing list + doctor's visit records
+   ========================================================================== */
+.ms-billpills { padding: 16px 20px 0; }
+.ms-billtotal { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ms-billtotal__due { display: block; font-size: 12.5px; color: #9F1239; }
+.ms-visitdx { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-visitdx .ms-dxchip { height: 24px; padding: 0 8px; font-size: 12.5px; border-radius: var(--ms-radius-xs); }
+.ms-billmore { display: flex; flex-direction: column; }
+.ms-billmore__toggle { min-height: 40px; display: flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--ms-link); cursor: pointer; }
+.ms-billmore__toggle:hover { color: var(--ms-link-hover); }

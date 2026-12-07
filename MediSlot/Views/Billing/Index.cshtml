@@ -1,0 +1,177 @@
+@using Core.Data.DTO
+@using Core.Utils
+@model BillingListVM
+@{
+    ViewData["Title"] = "Billing";
+    ViewData["MainClass"] = "ms-main--compact";
+    var f = Model.Filter;
+    var hasQ = !string.IsNullOrWhiteSpace(f.Q);
+    var from = Model.Total == 0 ? 0 : (f.Page - 1) * f.PageSize + 1;
+    var to = Math.Min(f.Page * f.PageSize, Model.Total);
+    var pills = new[] { ("all", "All"), ("unpaid", "Unpaid"), ("partial", "Partly paid"), ("paid", "Paid"), ("void", "Void") };
+    string Link(string? status, bool keepQ = true)
+    {
+        var q = new Dictionary<string, string?>();
+        if (status is not null and not "all") q["status"] = status;
+        if (keepQ && hasQ) q["q"] = f.Q;
+        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString("/billing/index", q);
+    }
+    var pager = new PagerVM
+    {
+        Page = f.Page, TotalPages = Model.TotalPages, PageSize = f.PageSize, Path = "/billing/index",
+        Query = new() { ["q"] = f.Q, ["status"] = f.Status == "all" ? null : f.Status }
+    };
+    string Num(decimal n) => n.ToString("#,0", Fmt.Culture);
+}
+
+<partial name="_Alerts" />
+
+<div class="ms-pagehead">
+    <div class="ms-pagehead__text ms-pagehead__text--tight">
+        <h1 class="ms-pagehead__title">Billing</h1>
+        <span class="ms-pagehead__sub">Bills open at check-in and close when the visit is paid in full</span>
+    </div>
+</div>
+
+<section aria-label="Billing at a glance" class="ms-kpis">
+    <div class="ms-kpi">
+        <div class="ms-kpi__head">
+            <span class="ms-kpi__label">Collected today</span>
+            <span class="ms-kpi__icon ms-kpi__icon--primary"><ms-icon name="billing" size="16" /></span>
+        </div>
+        <div class="ms-kpi__value">@Fmt.Money(Model.CollectedToday)</div>
+        <div class="ms-kpi__note">@(Model.PaymentsToday == 0 ? "No payments yet today" : $"{Model.PaymentsToday} payment{(Model.PaymentsToday == 1 ? "" : "s")} received")</div>
+    </div>
+    <div class="ms-kpi">
+        <div class="ms-kpi__head">
+            <span class="ms-kpi__label">Outstanding</span>
+            <span class="ms-kpi__icon ms-kpi__icon--noshow"><ms-icon name="alert" size="16" /></span>
+        </div>
+        <div class="ms-kpi__value">@Fmt.Money(Model.Outstanding)</div>
+        <div class="ms-kpi__note">@(Model.OutstandingCount == 0 ? "Every bill is settled" : $"{Model.OutstandingCount} bill{(Model.OutstandingCount == 1 ? "" : "s")} with a balance due")</div>
+    </div>
+    <div class="ms-kpi">
+        <div class="ms-kpi__head">
+            <span class="ms-kpi__label">Billed this month</span>
+            <span class="ms-kpi__icon ms-kpi__icon--checkedin"><ms-icon name="calendar" size="16" /></span>
+        </div>
+        <div class="ms-kpi__value">@Fmt.Money(Model.BilledThisMonth)</div>
+        <div class="ms-kpi__note">@Fmt.Number(Model.InvoicesThisMonth) invoice@(Model.InvoicesThisMonth == 1 ? "" : "s") · void bills excluded</div>
+    </div>
+</section>
+
+<section class="ms-card">
+    <form class="ms-filters" method="get" action="/billing/index" role="search">
+        <input type="hidden" name="status" value="@(f.Status == "all" ? "" : f.Status)" />
+        <div class="ms-filters__field ms-filters__field--search">
+            <label for="bl-search" class="ms-filters__label">Search by invoice, patient, MR, CNIC or phone</label>
+            <div class="ms-searchbox">
+                <span class="ms-searchbox__icon"><ms-icon name="search" size="18" /></span>
+                <input id="bl-search" name="q" value="@f.Q" class="ms-searchbox__input" placeholder="e.g. INV-26-04127, Ahmed or MR-2026-00412" autocomplete="off" />
+                @if (hasQ)
+                {
+                    <a class="ms-searchbox__clear" href="@Link(f.Status, false)" aria-label="Clear search"><ms-icon name="x" size="16" /></a>
+                }
+            </div>
+        </div>
+        <button type="submit" class="ms-btn ms-btn--secondary">Search</button>
+    </form>
+
+    <nav aria-label="Filter by payment status" class="ms-pills ms-billpills">
+        @foreach (var (key, label) in pills)
+        {
+            <a href="@Link(key)" class="ms-pill" aria-current="@(f.Status == key ? "true" : "false")">@label @Model.Counts.GetValueOrDefault(key)</a>
+        }
+    </nav>
+
+    <div class="ms-resultline">
+        <span aria-live="polite">@(hasQ ? $"{Fmt.Number(Model.Total)} match{(Model.Total == 1 ? "" : "es")} for “{f.Q}”" : $"Showing {from}–{to} of {Fmt.Number(Model.Total)} invoices")</span>
+        <span>Newest first · amounts in PKR</span>
+    </div>
+
+    @if (Model.Rows.Count > 0)
+    {
+        <div class="ms-table-wrap">
+            <table class="ms-table ms-table--boxed ms-table--wide">
+                <thead>
+                    <tr>
+                        <th scope="col">Invoice</th>
+                        <th scope="col">Patient</th>
+                        <th scope="col">Doctor · visit</th>
+                        <th scope="col" class="ms-table__right">Total</th>
+                        <th scope="col" class="ms-table__right">Paid</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="ms-table__right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        <tr>
+                            <td>
+                                <div class="ms-table__stack">
+                                    <a class="ms-person__name ms-num" href="/billing/visit?appointmentId=@r.AppointmentId">@r.Number</a>
+                                    <span class="ms-person__sub ms-num">@Fmt.When(r.IssuedAt)</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="ms-person">
+                                    <span class="ms-avatar @Fmt.Avatar(r.PatientId)">@Fmt.Initials(r.PatientName)</span>
+                                    <div>
+                                        <a class="ms-person__name" href="/patient/profile?id=@r.PatientId">@r.PatientName</a>
+                                        <div class="ms-person__sub">@r.PatientMr</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="ms-table__soft">@r.DoctorName · @Ui.TypeLabel(r.Type)</td>
+                            <td class="ms-table__num ms-table__right">@Num(r.Total)</td>
+                            <td class="ms-billtotal">
+                                @Num(r.Paid)
+                                @if (r.Balance > 0)
+                                {
+                                    <span class="ms-billtotal__due">@Num(r.Balance) due</span>
+                                }
+                            </td>
+                            <td><span class="ms-pay ms-pay--@r.Status">@Ui.PayLabel(r.Status)</span></td>
+                            <td class="ms-table__right">
+                                <span class="ms-rowactions">
+                                    @if (r.Balance > 0)
+                                    {
+                                        <a class="ms-btn ms-btn--secondary ms-btn--xs" href="/billing/visit?appointmentId=@r.AppointmentId">Collect</a>
+                                    }
+                                    <a class="ms-btn ms-btn--ghost ms-btn--xs" href="/billing/invoice?id=@r.Id">Invoice</a>
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="ms-state ms-state--lg">
+            <span class="ms-state__icon"><ms-icon name="billing" size="24" /></span>
+            @if (hasQ)
+            {
+                <strong class="ms-state__title">No invoice matches “@f.Q”</strong>
+                <span class="ms-state__text">Try the invoice number, the patient's MR number or their mobile number.</span>
+            }
+            else if (f.Status != "all")
+            {
+                <strong class="ms-state__title">No @Ui.PayLabel(f.Status).ToLowerInvariant() invoices</strong>
+                <span class="ms-state__text">Pick another status to see more bills.</span>
+            }
+            else
+            {
+                <strong class="ms-state__title">No bills yet</strong>
+                <span class="ms-state__text">A bill opens automatically when a patient is checked in.</span>
+            }
+        </div>
+    }
+
+    @if (Model.TotalPages > 0)
+    {
+        <partial name="_Pager" model="pager" />
+    }
+</section>

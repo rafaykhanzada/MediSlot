@@ -1,0 +1,360 @@
+@using Core.Data.Entities
+@using Core.Utils
+@model Core.Data.DTO.VisitPageVM
+@{
+    ViewData["Title"] = $"Visit record · {Model.PatientName}";
+    var f = Model.Form;
+    var inv = Model.Invoice;
+    var here = $"/billing/visit?appointmentId={Model.AppointmentId}";
+    var error = ViewData["Error"] as string;
+    var medicines = f.Medicines.Count >= 3 ? f.Medicines : f.Medicines.Concat(Enumerable.Range(0, 3 - f.Medicines.Count).Select(_ => new Core.Data.DTO.MedicineVM())).ToList();
+    var followOptions = new[] { (0, "No follow-up"), (7, "In 1 week"), (14, "In 2 weeks"), (30, "In 1 month"), (90, "In 3 months") };
+    string Num(decimal n) => n.ToString("#,0", Fmt.Culture);
+    var span = Model.CompletedAt is DateTime done ? $"{Model.Start.ToString("ddd d MMM yyyy", Fmt.Culture)}, {Fmt.Time(Model.StartedAt ?? Model.Start).Replace(" AM", "").Replace(" PM", "")}–{Fmt.Time(done)}" : Model.Start.ToString("ddd d MMM yyyy", Fmt.Culture);
+}
+
+<div class="ms-detailbar">
+    <nav aria-label="Breadcrumb" class="ms-crumbs">
+        <a href="/appointment/details?id=@Model.AppointmentId">@Model.Code</a>
+        <span aria-hidden="true">/</span>
+        <span>Visit record &amp; bill</span>
+    </nav>
+    @if (Model.NextId is int next)
+    {
+        <a href="/billing/visit?appointmentId=@next" class="ms-btn ms-btn--secondary ms-btn--h36">Next patient · @Model.NextName<ms-icon name="chevron-right" size="14" stroke="2.2" /></a>
+    }
+</div>
+
+@{ await Html.RenderPartialAsync("_Alerts"); }
+@if (error != null)
+{
+    <div class="ms-callout ms-callout--danger" role="alert"><ms-icon name="alert" size="18" /><span>@error</span></div>
+}
+
+@if (Model.IsCompleted)
+{
+    <div role="status" class="ms-donebanner">
+        <span class="ms-donebanner__icon"><ms-icon name="check" size="18" stroke="2.6" /></span>
+        <div class="ms-donebanner__text">
+            <strong>Visit completed · bill generated automatically</strong>
+            <span class="ms-num">@Model.PatientName · @Model.DoctorName · @span@(inv == null ? "" : " · " + inv.Number)</span>
+        </div>
+    </div>
+}
+
+<div class="ms-apcols">
+    <section aria-labelledby="vr-h" class="ms-card ms-visitcard">
+        <div class="ms-visitcard__head">
+            <div class="ms-visitcard__title">
+                <h1 id="vr-h" class="ms-visitcard__h">Visit record</h1>
+                <span class="ms-muted ms-small">@(Model.SignedBy is null ? $"{Model.DoctorName}{(Model.Specialization == null ? "" : " · " + Model.Specialization)}" : "Signed by " + Model.SignedBy)</span>
+            </div>
+            <span class="ms-badge ms-badge--lg ms-badge--@Model.Status"><ms-icon name="@Ui.StatusIcon(Model.Status)" size="14" stroke="2.6" />@Ui.StatusLabel(Model.Status)</span>
+        </div>
+
+        @if (Model.CanEdit)
+        {
+            <form method="post" action="/billing/visit" class="ms-visitform" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="AppointmentId" value="@Model.AppointmentId" />
+                <input type="hidden" name="Seen" value="@Model.Status" />
+
+                <fieldset class="ms-vitals">
+                    <legend class="ms-visitsec">Vitals</legend>
+                    <div class="ms-field"><label for="v-bp" class="ms-label">Blood pressure</label><input id="v-bp" name="BloodPressure" value="@f.BloodPressure" class="ms-input ms-num" placeholder="120/80" inputmode="numeric" maxlength="7" /></div>
+                    <div class="ms-field"><label for="v-pulse" class="ms-label">Pulse (bpm)</label><input id="v-pulse" name="Pulse" type="number" min="20" max="250" value="@f.Pulse" class="ms-input ms-num" /></div>
+                    <div class="ms-field"><label for="v-spo2" class="ms-label">SpO₂ (%)</label><input id="v-spo2" name="SpO2" type="number" min="50" max="100" value="@f.SpO2" class="ms-input ms-num" /></div>
+                    <div class="ms-field"><label for="v-wt" class="ms-label">Weight (kg)</label><input id="v-wt" name="WeightKg" type="number" min="1" max="400" step="0.1" value="@f.WeightKg?.ToString(Fmt.Culture)" class="ms-input ms-num" /></div>
+                </fieldset>
+
+                <div class="ms-field">
+                    <label for="v-complaint" class="ms-visitsec">Complaint</label>
+                    <textarea id="v-complaint" name="Complaint" rows="3" maxlength="600" class="ms-input ms-textarea" placeholder="What the patient reports, since when, relevant history">@f.Complaint</textarea>
+                </div>
+
+                <div class="ms-field">
+                    <label for="v-dx" class="ms-visitsec">Diagnosis</label>
+                    <input id="v-dx" name="Diagnosis" value="@f.Diagnosis" maxlength="300" class="ms-input" placeholder="e.g. Suspected stable angina; Hypertension, uncontrolled" />
+                    <span class="ms-hint">Separate several diagnoses with a semicolon (;).</span>
+                </div>
+
+                <div class="ms-field">
+                    <span class="ms-visitsec">Prescription</span>
+                    <div class="ms-rxwrap">
+                        <table class="ms-rx ms-rx--edit">
+                            <thead><tr><th scope="col">Medicine</th><th scope="col">Dose &amp; timing</th><th scope="col">Urdu</th><th scope="col" class="ms-rx__days">Days</th></tr></thead>
+                            <tbody data-ms-rx-rows>
+                                @for (var i = 0; i < medicines.Count; i++)
+                                {
+                                    var m = medicines[i];
+                                    <tr>
+                                        <td><input name="Medicines[@i].Name" value="@m.Name" maxlength="100" class="ms-input ms-input--h40" aria-label="Medicine @(i + 1)" placeholder="Medicine and strength" /></td>
+                                        <td><input name="Medicines[@i].Dose" value="@m.Dose" maxlength="100" class="ms-input ms-input--h40" aria-label="Dose @(i + 1)" placeholder="1 tablet at night" /></td>
+                                        <td><input name="Medicines[@i].DoseUrdu" value="@m.DoseUrdu" maxlength="120" class="ms-input ms-input--h40 ms-urdu-input" lang="ur" dir="rtl" aria-label="Urdu dose @(i + 1)" /></td>
+                                        <td class="ms-rx__days"><input name="Medicines[@i].Days" value="@m.Days" maxlength="20" class="ms-input ms-input--h40 ms-num" aria-label="Days @(i + 1)" placeholder="30" /><input type="hidden" name="Medicines[@i].Change" value="@m.Change" /></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <button type="button" class="ms-addlink" data-ms-rx-add><ms-icon name="plus" size="16" stroke="2.2" />Add medicine</button>
+                </div>
+
+                <div class="ms-followform">
+                    <div class="ms-field ms-field--grow">
+                        <label for="v-fu" class="ms-visitsec ms-visitsec--indigo">Follow-up</label>
+                        <input id="v-fu" name="FollowUp" value="@f.FollowUp" maxlength="200" class="ms-input" placeholder="e.g. In 2 weeks with lipid profile and echo report" />
+                    </div>
+                    <div class="ms-field">
+                        <label for="v-fud" class="ms-label">Suggested date</label>
+                        <select id="v-fud" name="FollowUpDays" class="ms-select">
+                            @foreach (var (days, label) in followOptions)
+                            {
+                                <option value="@days" selected="@((f.FollowUpDays ?? 0) == days)">@label</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                @if (Model.Catalog.Count > 0)
+                {
+                    <fieldset class="ms-orders">
+                        <legend class="ms-visitsec">Tests &amp; procedures ordered</legend>
+                        <div class="ms-orders__grid">
+                            @foreach (var s in Model.Catalog)
+                            {
+                                <label class="ms-order"><input type="checkbox" name="Orders" value="@s.Id" checked="@f.Orders.Contains(s.Id)" /><span class="ms-order__name">@s.Name</span><span class="ms-order__amt">@Num(s.Price)</span></label>
+                            }
+                        </div>
+                        <span class="ms-hint">Ticked items are added to the bill when you save.</span>
+                    </fieldset>
+                }
+
+                <div class="ms-formactions ms-formactions--end">
+                    <button type="submit" name="Action" value="save" class="ms-btn ms-btn--secondary" data-ms-submit-once>Save draft</button>
+                    <button type="submit" name="Action" value="complete" class="ms-btn ms-btn--primary" data-ms-submit-once><ms-icon name="circle-check" size="18" />Save &amp; complete visit</button>
+                </div>
+            </form>
+        }
+        else if (!Model.HasRecord)
+        {
+            <div class="ms-state ms-state--roomy">
+                <span class="ms-state__icon"><ms-icon name="clipboard" size="22" /></span>
+                @if (Model.IsCompleted)
+                {
+                    <strong class="ms-state__title">No visit notes were recorded</strong>
+                    <span class="ms-state__text">This visit was completed without a written record. The bill still applies.</span>
+                }
+                else
+                {
+                    <strong class="ms-state__title">Visit in progress</strong>
+                    <span class="ms-state__text">@Model.DoctorName writes the notes here and completes the visit. The bill on the right updates as tests are ordered.</span>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="ms-visitbody">
+                <div class="ms-vitalgrid">
+                    <div class="ms-vital"><div class="ms-vital__label">Blood pressure</div><div class="ms-vital__value">@(f.BloodPressure ?? "—")</div></div>
+                    <div class="ms-vital"><div class="ms-vital__label">Pulse</div><div class="ms-vital__value">@(f.Pulse is int p ? $"{p} bpm" : "—")</div></div>
+                    <div class="ms-vital"><div class="ms-vital__label">SpO₂</div><div class="ms-vital__value">@(f.SpO2 is int o ? $"{o}%" : "—")</div></div>
+                    <div class="ms-vital"><div class="ms-vital__label">Weight</div><div class="ms-vital__value">@(f.WeightKg is decimal w ? $"{w.ToString("0.#", Fmt.Culture)} kg" : "—")</div></div>
+                </div>
+                @if (!string.IsNullOrEmpty(f.Complaint))
+                {
+                    <div class="ms-visitblock">
+                        <h2 class="ms-visitsec">Complaint</h2>
+                        <p class="ms-visitblock__text">@f.Complaint</p>
+                    </div>
+                }
+                @if (f.DiagnosisList.Any())
+                {
+                    <div class="ms-visitblock">
+                        <h2 class="ms-visitsec">Diagnosis</h2>
+                        <div class="ms-dxchips">
+                            @foreach (var d in f.DiagnosisList)
+                            {
+                                <span class="ms-dxchip">@d</span>
+                            }
+                        </div>
+                    </div>
+                }
+                @if (f.Medicines.Count > 0)
+                {
+                    <div class="ms-visitblock">
+                        <h2 class="ms-visitsec">Prescription</h2>
+                        <div class="ms-rxwrap">
+                            <table class="ms-rx">
+                                <thead><tr><th scope="col">Medicine</th><th scope="col">Dose &amp; timing</th><th scope="col">Urdu</th><th scope="col" class="ms-rx__days">Days</th></tr></thead>
+                                <tbody>
+                                    @foreach (var m in f.Medicines)
+                                    {
+                                        <tr>
+                                            <td class="ms-rx__name">@m.Name @if (!string.IsNullOrEmpty(m.Change)) {<span class="ms-rx__change">@m.Change</span>}</td>
+                                            <td class="ms-rx__dose">@m.Dose</td>
+                                            <td lang="ur" dir="rtl" class="ms-rx__urdu">@m.DoseUrdu</td>
+                                            <td class="ms-rx__days ms-num">@m.Days</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(f.FollowUp))
+                {
+                    <div class="ms-followbox">
+                        <div class="ms-followbox__text">
+                            <h2 class="ms-visitsec ms-visitsec--indigo">Follow-up</h2>
+                            <span class="ms-followbox__what">@f.FollowUp</span>
+                            @if (Model.FollowUpDate is DateTime fd)
+                            {
+                                <span class="ms-followbox__meta">Suggested: @fd.ToString("ddd d MMM", Fmt.Culture) · Follow-up fee @Fmt.Money(Model.FollowUpFee)</span>
+                            }
+                        </div>
+                        @if (Model.CanBill)
+                        {
+                            <a href="/appointment/book?patientId=@Model.PatientId&amp;type=fu&amp;doctorId=@Model.DoctorId@(Model.FollowUpDate is DateTime d2 ? "&date=" + d2.ToString("yyyy-MM-dd") : "")" class="ms-btn ms-btn--indigo"><ms-icon name="calendar-plus" size="16" />Book follow-up</a>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <aside aria-labelledby="bill-h" class="ms-card ms-billcard">
+        <div class="ms-billcard__head">
+            <div class="ms-billcard__row"><h2 id="bill-h" class="ms-billcard__h">Bill</h2><span class="ms-billcard__no ms-num">@(inv?.Number ?? "Not issued yet")</span></div>
+            <span class="ms-muted ms-small">Auto-generated from appointment type and visit orders</span>
+        </div>
+        @if (inv == null)
+        {
+            <div class="ms-billcard__body">
+                <span class="ms-sidecard__note">The bill opens when the patient is checked in.</span>
+            </div>
+        }
+        else
+        {
+            var consult = inv.Items.Where(i => i.Kind == "consult").ToList();
+            var extras = inv.Items.Where(i => i.Kind == "extra").ToList();
+            var canToggle = Model.CanBill && inv.Status != "void";
+            <div class="ms-billcard__body">
+                @foreach (var c in consult)
+                {
+                    <div class="ms-billitem">
+                        <span class="ms-billitem__text"><span class="ms-billitem__name">@c.Description.Replace("Consultation — ", "Consultation · ")</span><span class="ms-billitem__sub">@(Model.Specialization ?? "Clinic") fee schedule</span></span>
+                        <span class="ms-billitem__amt">@Num(c.Amount)</span>
+                    </div>
+                }
+                <div class="ms-billcard__cap">Extras ordered during visit</div>
+                @if (canToggle && Model.Catalog.Count > 0)
+                {
+                    <form method="post" action="/billing/extras?appointmentId=@Model.AppointmentId" class="ms-billextras" data-ms-autosubmit>
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="InvoiceId" value="@inv.Id" />
+                        <input type="hidden" name="RowVersion" value="@inv.RowVersion" />
+                        @{
+                            var ordered = Model.Catalog.OrderByDescending(s => extras.Any(e => e.ServiceItemId == s.Id)).ToList();
+                            var shown = Math.Max(3, extras.Count);
+                        }
+                        @foreach (var s in ordered.Take(shown))
+                        {
+                            await ExtraLine(s);
+                        }
+                        @if (ordered.Count > shown)
+                        {
+                            <details class="ms-billmore">
+                                <summary class="ms-billmore__toggle">More tests &amp; procedures (@(ordered.Count - shown))</summary>
+                                @foreach (var s in ordered.Skip(shown))
+                                {
+                                    await ExtraLine(s);
+                                }
+                            </details>
+                        }
+                        <noscript><button type="submit" class="ms-btn ms-btn--secondary ms-btn--h36">Update bill</button></noscript>
+                    </form>
+                }
+                else if (extras.Count == 0)
+                {
+                    <span class="ms-sidecard__note">None</span>
+                }
+                else
+                {
+                    @foreach (var e in extras)
+                    {
+                        <div class="ms-billextra is-on"><span class="ms-billextra__name">@e.Description</span><span class="ms-billextra__amt">@Num(e.Amount)</span></div>
+                    }
+                }
+                <div class="ms-billsum">
+                    <div class="ms-billsum__row"><span>Subtotal</span><span>@Num(inv.Subtotal)</span></div>
+                    @if (inv.Discount > 0)
+                    {
+                        <div class="ms-billsum__row"><span>Discount</span><span>− @Num(inv.Discount)</span></div>
+                    }
+                    @foreach (var p in inv.Payments)
+                    {
+                        <div class="ms-billsum__row"><span>Paid at @(p.Stage == "check-in" ? "check-in" : "checkout") (@PaymentMethod.Label(p.Method).ToLowerInvariant())</span><span class="ms-billsum__paid">− @Num(p.Amount)</span></div>
+                    }
+                </div>
+                @if (inv.Status == "void")
+                {
+                    <div class="ms-billdue ms-billdue--void"><span class="ms-billdue__label">Void</span><span class="ms-billdue__amt">PKR 0</span></div>
+                    <span class="ms-sidecard__note">@inv.VoidReason</span>
+                }
+                else
+                {
+                    <div class="ms-billdue"><span class="ms-billdue__label">Balance due</span><span class="ms-billdue__amt">PKR @Num(inv.Balance)</span></div>
+                    <span class="ms-sidecard__note">Total bill PKR @Num(inv.Total) · all amounts in PKR</span>
+                }
+            </div>
+            <div class="ms-billcard__actions">
+                <a href="/billing/invoice?id=@inv.Id&amp;print=1" class="ms-btn ms-btn--secondary" target="_blank" rel="noopener"><ms-icon name="printer" size="16" />Print</a>
+                <a href="/billing/invoice?id=@inv.Id&amp;print=1" class="ms-btn ms-btn--secondary" target="_blank" rel="noopener" title="Opens the invoice; choose “Save as PDF” in the print dialog"><ms-icon name="download" size="16" />Download PDF</a>
+                @if (inv.Status == "paid" && Model.IsCompleted)
+                {
+                    <span class="ms-paidstate">✓ Paid in full · receipt ready to print</span>
+                }
+                else if (Model.CanBill && inv.Balance > 0)
+                {
+                    <form method="post" action="/billing/pay" class="ms-payform">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="InvoiceId" value="@inv.Id" />
+                        <input type="hidden" name="RowVersion" value="@inv.RowVersion" />
+                        <input type="hidden" name="ReturnUrl" value="@here" />
+                        <label for="pay-method" class="ms-sr-only">Payment method</label>
+                        <select id="pay-method" name="Method" class="ms-select ms-select--h40">
+                            @foreach (var m in PaymentMethod.All)
+                            {
+                                <option value="@m">@PaymentMethod.Label(m)</option>
+                            }
+                        </select>
+                        <button type="submit" class="ms-btn ms-btn--primary ms-btn--lg ms-payform__btn" data-ms-submit-once>Collect PKR @Num(inv.Balance)</button>
+                    </form>
+                }
+            </div>
+        }
+    </aside>
+</div>
+
+@functions {
+    private async Task ExtraLine(Core.Data.DTO.ServiceItemVM s)
+    {
+        var on = Model.Invoice!.Items.Any(e => e.Kind == "extra" && e.ServiceItemId == s.Id);
+        var amount = s.Price.ToString("#,0", Core.Utils.Fmt.Culture);
+        <label class="ms-billextra@(on ? " is-on" : "")">
+            <span class="ms-billextra__name"><input type="checkbox" name="Items" value="@s.Id" checked="@on" />@s.Name</span>
+            <span class="ms-billextra__amt">@(on ? amount : "+ " + amount)</span>
+        </label>
+        await Task.CompletedTask;
+    }
+}
+
+<template id="ms-rx-row">
+    <tr>
+        <td><input name="Medicines[#].Name" maxlength="100" class="ms-input ms-input--h40" aria-label="Medicine" placeholder="Medicine and strength" /></td>
+        <td><input name="Medicines[#].Dose" maxlength="100" class="ms-input ms-input--h40" aria-label="Dose" placeholder="1 tablet at night" /></td>
+        <td><input name="Medicines[#].DoseUrdu" maxlength="120" class="ms-input ms-input--h40 ms-urdu-input" lang="ur" dir="rtl" aria-label="Urdu dose" /></td>
+        <td class="ms-rx__days"><input name="Medicines[#].Days" maxlength="20" class="ms-input ms-input--h40 ms-num" aria-label="Days" placeholder="30" /></td>
+    </tr>
+</template>

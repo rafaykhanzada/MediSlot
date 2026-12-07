@@ -41,8 +41,10 @@
     else if (ownDoctor)
     {
         if (Model.Status == AppointmentStatus.CheckedIn) actions.Add((AppointmentStatus.InConsultation, "Start visit", "primary", null, null));
-        if (Model.Status is AppointmentStatus.CheckedIn or AppointmentStatus.InConsultation) actions.Add((AppointmentStatus.Completed, "Complete", "primary", null, null));
     }
+    var invoice = ViewData["Invoice"] as Core.Data.DTO.InvoiceVM;
+    var hasVisitPage = Model.Status is AppointmentStatus.CheckedIn or AppointmentStatus.InConsultation or AppointmentStatus.Completed;
+    var visitLabel = ownDoctor && Model.Status is AppointmentStatus.CheckedIn or AppointmentStatus.InConsultation ? "Write notes & complete" : "View visit record & bill";
 
     string LogIcon(string to) => to == "rejected" ? "alert" : Ui.StatusIcon(to);
     string LogTime(DateTime at) => at.Date == today ? Fmt.Time(at) : at.ToString("d MMM · h:mm tt", Fmt.Culture);
@@ -119,6 +121,10 @@
                         <button type="submit" class="@cls" data-ms-submit-once><ms-icon name="@icon" size="16" stroke="2.2" />@a.Label</button>
                     </form>
                 }
+            }
+            @if (ownDoctor && hasVisitPage)
+            {
+                <a href="/billing/visit?appointmentId=@Model.Id" class="ms-btn @(Model.Status == AppointmentStatus.Completed ? "ms-btn--secondary" : "ms-btn--primary")"><ms-icon name="file-edit" size="16" stroke="2.2" />@visitLabel</a>
             }
             @if (Model.IsFinal)
             {
@@ -245,9 +251,25 @@
             </ul>
         </section>
         <section class="ms-sidecard">
-            <h2 class="ms-sidecard__title">Billing</h2>
-            <div class="ms-billline"><span>@Ui.TypeLabel(Model.Type) consultation</span><span class="ms-billline__amt">@Fmt.Money(Model.Fee)</span></div>
-            <span class="ms-sidecard__note">@billNote</span>
+            <h2 class="ms-sidecard__title">Billing@(invoice == null ? "" : " · ")@if (invoice != null) {<span class="ms-num">@invoice.Number</span>}</h2>
+            @if (invoice == null)
+            {
+                <div class="ms-billline"><span>@Ui.TypeLabel(Model.Type) consultation</span><span class="ms-billline__amt">@Fmt.Money(Model.Fee)</span></div>
+                <span class="ms-sidecard__note">@billNote</span>
+            }
+            else
+            {
+                @foreach (var line in invoice.Items)
+                {
+                    <div class="ms-billline"><span>@(line.Kind == "consult" ? Ui.TypeLabel(Model.Type) + " consultation" : line.Description)</span><span class="ms-billline__amt">@Fmt.Money(line.Amount)</span></div>
+                }
+                <div class="ms-billline ms-billline--total"><span>Total · <span class="ms-pay ms-pay--@invoice.Status">@Ui.PayLabel(invoice.Status)</span></span><span class="ms-billline__amt">@Fmt.Money(invoice.Total)</span></div>
+                <span class="ms-sidecard__note">@(invoice.Status == InvoiceStatus.Void ? invoice.VoidReason : invoice.Balance > 0 ? $"{Fmt.Money(invoice.Balance)} still to collect" : "Paid in full")</span>
+            }
+            @if (hasVisitPage && (canDesk || ownDoctor))
+            {
+                <a class="ms-sidecard__link" href="/billing/visit?appointmentId=@Model.Id">@visitLabel →</a>
+            }
         </section>
     </aside>
 </div>
