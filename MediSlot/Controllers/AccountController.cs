@@ -53,6 +53,10 @@ namespace MediSlot.Controllers
                 var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
                 if (result.Succeeded)
                 {
+                    // Patient accounts belong in the portal, whichever sign-in page they used.
+                    var roles = await _userManager.GetRolesAsync(user);
+                    if (roles.Count == 1 && roles[0] == ApplicationRole.Patient)
+                        return Redirect("/portal/home");
                     if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
                         return LocalRedirect(model.ReturnUrl);
                     return RedirectToAction("Index", "Dashboard");

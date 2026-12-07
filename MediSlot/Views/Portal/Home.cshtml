@@ -1,0 +1,157 @@
+@using Core.Data.Entities
+@using Core.Utils
+@inject IConfiguration Configuration
+@model Core.Data.DTO.PortalHomeVM
+@{
+    ViewData["Title"] = "Home";
+    var n = Model.Next;
+    var today = DateTime.Today;
+    var ur = Model.Shell.Lang == "ur";
+    var clinic = Configuration["Clinic:Name"] ?? "City Care Clinic";
+    var city = Configuration["Clinic:City"] ?? "Lahore";
+    var maps = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString($"{clinic}, {city}");
+    string When(DateTime at) => at.Date == today ? $"Today, {Fmt.Time(at)}" : at.Date == today.AddDays(-1) ? $"Yesterday, {Fmt.Time(at)}" : $"{at.ToString("d MMM", Fmt.Culture)}, {Fmt.Time(at)}";
+}
+<partial name="_Alerts" />
+
+@if (n != null)
+{
+    var dayLabel = n.Start.Date == today ? "TODAY" : n.Start.Date == today.AddDays(1) ? "TMRW" : n.Start.ToString("ddd", Fmt.Culture).ToUpperInvariant();
+    <section aria-labelledby="up-h" class="ms-pcard ms-pcard--raised">
+        <div class="ms-pup">
+            <div class="ms-pup__row">
+                <h2 id="up-h" class="ms-psec">Upcoming</h2>
+                <span class="ms-badge ms-badge--@n.Status"><ms-icon name="@Ui.StatusIcon(n.Status)" size="12" stroke="2.6" />@Ui.StatusLabel(n.Status)</span>
+            </div>
+            <div class="ms-pup__main">
+                <div class="ms-pup__date">
+                    <span class="ms-pup__dow">@dayLabel</span>
+                    <span class="ms-pup__day ms-num">@n.Start.Day</span>
+                    <span class="ms-pup__mon">@n.Start.ToString("MMM", Fmt.Culture)</span>
+                </div>
+                <div class="ms-pup__what">
+                    <strong class="ms-pup__time ms-num">@Fmt.Time(n.Start)</strong>
+                    <span class="ms-pup__doc">@n.Doctor</span>
+                    <span class="ms-pup__meta">@string.Join(" · ", new[] { n.Spec, Ui.TypeLabel(n.Type), n.Room }.Where(s => !string.IsNullOrEmpty(s)))</span>
+                </div>
+            </div>
+            <div class="ms-pup__note">
+                <ms-icon name="info" size="16" />
+                <span>
+                    @if (n.Status == AppointmentStatus.Requested)
+                    {
+                        @:Waiting for the clinic to confirm. Please arrive by @Fmt.Time(n.Start.AddMinutes(-15)) and bring your CNIC.
+                    }
+                    else if (n.Status is AppointmentStatus.CheckedIn or AppointmentStatus.InConsultation)
+                    {
+                        @:You're checked in@(n.Status == AppointmentStatus.InConsultation ? " and with the doctor now" : " · please wait to be called").
+                    }
+                    else
+                    {
+                        @:Please arrive by @Fmt.Time(n.Start.AddMinutes(-15)) and bring your CNIC.
+                    }
+                </span>
+            </div>
+        </div>
+        <div class="ms-pup__actions@(n.CanCancel ? "" : " ms-pup__actions--one")">
+            <a href="@maps" class="ms-pup__action" target="_blank" rel="noopener"><ms-icon name="map-pin" size="18" />Directions</a>
+            @if (n.CanCancel)
+            {
+                <button type="button" class="ms-pup__action ms-pup__action--danger" data-ms-modal-open="m-cancel"><ms-icon name="x" size="18" />Request cancel</button>
+            }
+        </div>
+    </section>
+    @if (Model.MoreUpcoming > 0)
+    {
+        <a class="ms-plink" href="/portal/visits">+ @Model.MoreUpcoming more upcoming appointment@(Model.MoreUpcoming == 1 ? "" : "s")</a>
+    }
+}
+else
+{
+    <section class="ms-pcard ms-pcard--pad ms-pempty" aria-labelledby="up-h">
+        <span class="ms-pempty__icon"><ms-icon name="calendar" size="22" /></span>
+        <h2 id="up-h" class="ms-pempty__title">No upcoming appointments</h2>
+        <span class="ms-pempty__text">Book a visit and the clinic will confirm it.</span>
+    </section>
+}
+
+<a href="/portal/book" class="ms-btn ms-btn--primary ms-btn--lg ms-btn--block"><ms-icon name="calendar-plus" size="18" />Book an appointment</a>
+
+@if (Model.Outstanding > 0)
+{
+    <a href="/portal/visits" class="ms-pdue"><span>Bill due <strong class="ms-num">@Fmt.Money(Model.Outstanding)</strong></span><span>View bills →</span></a>
+}
+
+@if (Model.Reminders.Count > 0)
+{
+    <section aria-labelledby="rm-h" class="ms-pstack">
+        <h2 id="rm-h" class="ms-ph2">Reminders</h2>
+        @foreach (var r in Model.Reminders)
+        {
+            <div class="ms-prem@(r.Unread ? " is-unread" : "")">
+                <span class="ms-prem__icon"><ms-icon name="bell" size="18" /></span>
+                <div class="ms-prem__text">
+                    @if (!ur)
+                    {
+                        <span class="ms-prem__title">@r.Title</span>
+                    }
+                    @if (!string.IsNullOrEmpty(r.Urdu))
+                    {
+                        <span lang="ur" dir="rtl" class="ms-prem__urdu@(ur ? " ms-prem__urdu--main" : "")">@r.Urdu</span>
+                    }
+                    else if (ur)
+                    {
+                        <span class="ms-prem__title">@r.Title</span>
+                    }
+                    <span class="ms-prem__time ms-num">@When(r.At)@(r.Channel == "App" ? "" : " · " + r.Channel.Replace("App", "app"))</span>
+                </div>
+            </div>
+        }
+    </section>
+}
+
+<section aria-labelledby="pv-h" class="ms-pstack">
+    <div class="ms-prow"><h2 id="pv-h" class="ms-ph2">Past visits</h2><a href="/portal/visits" class="ms-plink">See all</a></div>
+    @if (Model.LastVisit is { } v)
+    {
+        <a href="/portal/visits" class="ms-pvisit">
+            <span class="ms-pvisit__text">
+                <strong>@Ui.TypeLabel(v.Type) · @v.Doctor</strong>
+                <span>@v.Start.ToString("d MMM yyyy", Fmt.Culture) · @v.Note</span>
+            </span>
+            <span class="ms-ppill ms-ppill--@v.Status">@Ui.StatusLabel(v.Status)</span>
+        </a>
+    }
+    else
+    {
+        <p class="ms-pnote">Your completed visits will appear here.</p>
+    }
+</section>
+
+<form method="post" action="/portal/logout" class="ms-psignout">
+    @Html.AntiForgeryToken()
+    <span>Signed in as @Model.Shell.FullName</span>
+    <button type="submit" class="ms-plink ms-plink--btn">Sign out</button>
+</form>
+
+@if (n?.CanCancel == true)
+{
+    <div class="ms-modal-backdrop" id="m-cancel" hidden>
+        <form method="post" action="/portal/cancel" role="alertdialog" aria-modal="true" aria-labelledby="mc-h" class="ms-modal">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@n.Id" />
+            <input type="hidden" name="seen" value="@n.Status" />
+            <div class="ms-modal__head">
+                <span class="ms-modal__icon ms-modal__icon--rose"><ms-icon name="x" size="20" stroke="2.2" /></span>
+                <div class="ms-modal__text">
+                    <h2 id="mc-h" class="ms-modal__title">Cancel your appointment?</h2>
+                    <p class="ms-modal__desc">@n.Doctor · @n.Start.ToString("ddd d MMM", Fmt.Culture), @Fmt.Time(n.Start). The time is released for other patients. You can book again anytime.</p>
+                </div>
+            </div>
+            <div class="ms-modal__actions">
+                <button type="button" class="ms-btn ms-btn--secondary" data-ms-modal-close>Keep it</button>
+                <button type="submit" class="ms-btn ms-btn--rose" data-ms-submit-once>Cancel appointment</button>
+            </div>
+        </form>
+    </div>
+}

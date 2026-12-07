@@ -60,7 +60,7 @@ namespace Service.Services
                 .ToDictionary(g => g.Key, g => g.Select(s => (s.Day, s.Hour)).ToHashSet());
             var specs = await _db.DoctorSpecialization.Where(x => x.IsPrimary).Include(x => x.Specialization)
                 .ToDictionaryAsync(x => x.DoctorId, x => x.Specialization!.Name);
-            var patients = await _db.Patient.Where(p => p.DeletedOn == null).OrderBy(p => p.Id).Select(p => new { p.Id, p.FullName }).ToListAsync();
+            var patients = await _db.Patient.Where(p => p.DeletedOn == null).OrderBy(p => p.Id).Select(p => new { p.Id, p.FullName, p.Sex, p.DateOfBirth }).ToListAsync();
             if (patients.Count == 0) return;
             var designPatients = patients.Take(10).ToList();
             var busy = new HashSet<(int PatientId, DateTime Start)>();
@@ -82,6 +82,18 @@ namespace Service.Services
                 var docActor = $"{doc.FullName} · {spec}";
                 var busyFactor = step == 15 ? 0.6 : 1.0;
                 var inConsultation = false;
+                // Keep pairings believable: gynecology sees women, pediatrics sees children, others see adults.
+                var child = today.AddYears(-16);
+                bool Fits(DateTime? dob, string sex) => spec switch
+                {
+                    "Gynecology" or "Obstetrics" => sex == "F" && (dob == null || dob < child),
+                    "Pediatrics" => dob != null && dob >= child,
+                    _ => dob == null || dob < child
+                };
+                var docDesign = designPatients.Where(x => Fits(x.DateOfBirth, x.Sex)).ToList();
+                var docAll = patients.Where(x => Fits(x.DateOfBirth, x.Sex)).ToList();
+                if (docAll.Count == 0) docAll = patients;
+                if (docDesign.Count == 0) docDesign = docAll;
 
                 for (var date = today.AddDays(-70); date <= today.AddDays(6); date = date.AddDays(1))
                 {
@@ -105,7 +117,7 @@ namespace Service.Services
                             else
                             {
                                 if (_rng.NextDouble() >= p) continue;
-                                var pick = _rng.NextDouble() < 0.4 ? designPatients[_rng.Next(designPatients.Count)] : patients[_rng.Next(patients.Count)];
+                                var pick = _rng.NextDouble() < 0.4 ? docDesign[_rng.Next(docDesign.Count)] : docAll[_rng.Next(docAll.Count)];
                                 patientId = pick.Id;
                             }
                             if (!busy.Add((patientId, start))) continue;

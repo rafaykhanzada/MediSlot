@@ -1,0 +1,170 @@
+@using Core.Data.Entities
+@using Core.Utils
+@model Core.Data.DTO.PortalBookVM
+@{
+    ViewData["Title"] = "Book an appointment";
+    var b = Model.Booking;
+    var q = b.Query;
+    var type = q.Type ?? AppointmentType.Opd;
+    string Link(string? t = null, string? spec = null, int? doctorId = null, DateTime? date = null, string? time = null, int? step = null)
+    {
+        var parts = new List<string> { "type=" + (t ?? type) };
+        if (!string.IsNullOrEmpty(spec) && spec != "All") parts.Add("spec=" + Uri.EscapeDataString(spec));
+        if (doctorId != null) parts.Add("doctorId=" + doctorId);
+        if (date != null) parts.Add("date=" + date.Value.ToString("yyyy-MM-dd"));
+        if (!string.IsNullOrEmpty(time)) parts.Add("time=" + time);
+        if (step != null) parts.Add("step=" + step);
+        return "/portal/book?" + string.Join("&", parts);
+    }
+    var steps = new[] { (3, "Doctor"), (4, "Date & time"), (5, "Confirm") };
+    var d = b.Doctor;
+}
+<partial name="_Alerts" />
+
+<div class="ms-prow">
+    <a href="@(b.Step == 3 ? "/portal/home" : Link(spec: q.Spec, doctorId: b.Step == 5 ? q.DoctorId : null, date: b.Step == 5 ? q.Date : null, step: b.Step - 1))" class="ms-pback"><ms-icon name="chevron-left" size="18" />@(b.Step == 3 ? "Home" : "Back")</a>
+    <span class="ms-pstep ms-num">Step @(b.Step - 2) of 3</span>
+</div>
+<h2 class="ms-ph1">Book an appointment</h2>
+<ol class="ms-psteps" aria-label="Booking steps">
+    @foreach (var (n, label) in steps)
+    {
+        <li class="ms-psteps__item@(n < b.Step ? " is-done" : n == b.Step ? " is-current" : "")" aria-current="@(n == b.Step ? "step" : null)">@label</li>
+    }
+</ol>
+
+@if (b.Step == 3)
+{
+    <div role="group" aria-label="Visit type" class="ms-pseg">
+        <a href="@Link(AppointmentType.Opd, q.Spec)" class="ms-pseg__item" aria-current="@(type == AppointmentType.Opd ? "true" : "false")">OPD consultation</a>
+        <a href="@Link(AppointmentType.FollowUp, q.Spec)" class="ms-pseg__item" aria-current="@(type == AppointmentType.FollowUp ? "true" : "false")">Follow-up</a>
+    </div>
+    @if (type == AppointmentType.FollowUp)
+    {
+        <p class="ms-pnote">Follow-ups are for a review within 30 days of a visit, at a reduced fee.</p>
+    }
+    <nav class="ms-ppills" aria-label="Specialization">
+        <a href="@Link(type, "All")" class="ms-ppills__item" aria-current="@(q.Spec is null or "All" ? "true" : "false")">All</a>
+        @foreach (var s in b.Specs)
+        {
+            <a href="@Link(type, s)" class="ms-ppills__item" aria-current="@(q.Spec == s ? "true" : "false")">@s</a>
+        }
+    </nav>
+    <ul class="ms-pdocs">
+        @foreach (var doc in b.Doctors)
+        {
+            <li>
+                @if (doc.Disabled)
+                {
+                    <div class="ms-pdoc is-disabled" aria-disabled="true">
+                        <span class="ms-avatar @Fmt.Avatar(doc.Card.Id)">@Fmt.Initials(doc.Card.FullName)</span>
+                        <span class="ms-pdoc__text"><strong>@doc.Card.FullName</strong><span>@doc.Card.PrimarySpecialization</span><span class="ms-pdoc__next">@doc.Next</span></span>
+                    </div>
+                }
+                else
+                {
+                    <a href="@Link(type, q.Spec, doc.Card.Id)" class="ms-pdoc">
+                        <span class="ms-avatar @Fmt.Avatar(doc.Card.Id)">@Fmt.Initials(doc.Card.FullName)</span>
+                        <span class="ms-pdoc__text">
+                            <strong>@doc.Card.FullName</strong>
+                            <span>@string.Join(" · ", new[] { doc.Card.PrimarySpecialization, doc.Card.Room }.Where(x => !string.IsNullOrEmpty(x)))</span>
+                            <span class="ms-pdoc__next ms-num">@doc.Next</span>
+                        </span>
+                        <span class="ms-pdoc__fee ms-num">@Fmt.Money(doc.Fee ?? 0)</span>
+                    </a>
+                }
+            </li>
+        }
+    </ul>
+}
+else if (b.Step == 4 && d != null)
+{
+    <div class="ms-pcard ms-pchosen">
+        <span class="ms-avatar @Fmt.Avatar(d.Card.Id)">@Fmt.Initials(d.Card.FullName)</span>
+        <span class="ms-pdoc__text"><strong>@d.Card.FullName</strong><span>@d.Card.PrimarySpecialization · @Ui.TypeLabel(type) · <span class="ms-num">@Fmt.Money(d.Fee ?? 0)</span></span></span>
+        <a href="@Link(type, q.Spec, step: 3)" class="ms-plink">Change</a>
+    </div>
+    <nav class="ms-pdates" aria-label="Date">
+        @foreach (var t in b.Dates)
+        {
+            var current = t.Date == b.Date;
+            if (t.Open && t.Free > 0)
+            {
+                <a href="@Link(type, q.Spec, d.Card.Id, t.Date)" class="ms-pdate" aria-current="@(current ? "date" : "false")">
+                    <span class="ms-pdate__dow">@t.Dow</span><span class="ms-pdate__day ms-num">@t.Date.Day</span><span class="ms-pdate__free ms-num">@t.Free free</span>
+                </a>
+            }
+            else
+            {
+                <span class="ms-pdate is-disabled" aria-current="@(current ? "date" : "false")">
+                    <span class="ms-pdate__dow">@t.Dow</span><span class="ms-pdate__day ms-num">@t.Date.Day</span><span class="ms-pdate__free">@(t.Open ? "Full" : "Off")</span>
+                </span>
+            }
+        }
+    </nav>
+    <h3 class="ms-ph2">@b.Date.ToString("dddd d MMMM", Fmt.Culture)</h3>
+    var any = b.Periods.Any(p => p.Slots.Any(s => s.State == "free"));
+    @if (!any)
+    {
+        <p class="ms-pnote">No free times on this day. Pick another date.</p>
+    }
+    @foreach (var p in b.Periods.Where(p => p.Slots.Count > 0))
+    {
+        <section class="ms-pslots" aria-label="@p.Label">
+            <h3 class="ms-pslots__label">@p.Label</h3>
+            <div class="ms-pslots__grid">
+                @foreach (var s in p.Slots)
+                {
+                    if (s.State == "free")
+                    {
+                        <a href="@Link(type, q.Spec, d.Card.Id, b.Date, s.Start.ToString("HH:mm"))" class="ms-pslot ms-num">@s.Time</a>
+                    }
+                    else
+                    {
+                        <span class="ms-pslot is-taken ms-num" aria-label="@s.Time, not available">@s.Time</span>
+                    }
+                }
+            </div>
+        </section>
+    }
+}
+else if (b.Step == 5 && d != null && b.Start is DateTime start)
+{
+    @if (b.Conflict)
+    {
+        <div class="ms-pcard ms-pconflict" role="alert">
+            <strong><ms-icon name="alert" size="16" />@Fmt.Time(start) is no longer available</strong>
+            <span>Someone booked it a moment ago. Nearest free times:</span>
+            <div class="ms-pslots__grid">
+                @foreach (var alt in b.Alternatives)
+                {
+                    <a href="@Link(type, q.Spec, d.Card.Id, alt.Date, alt.ToString("HH:mm"))" class="ms-pslot ms-num">@Fmt.Time(alt)</a>
+                }
+                <a href="@Link(type, q.Spec, d.Card.Id, start.Date, step: 4)" class="ms-pslot ms-pslot--more">More times</a>
+            </div>
+        </div>
+    }
+    <section class="ms-pcard ms-preview" aria-label="Your appointment">
+        <div class="ms-preview__row"><span>Doctor</span><strong>@d.Card.FullName</strong></div>
+        <div class="ms-preview__row"><span>Specialty</span><strong>@d.Card.PrimarySpecialization</strong></div>
+        <div class="ms-preview__row"><span>Date</span><strong>@start.ToString("ddd d MMM yyyy", Fmt.Culture)</strong></div>
+        <div class="ms-preview__row"><span>Time</span><strong class="ms-num">@Fmt.Time(start)</strong></div>
+        <div class="ms-preview__row"><span>Visit</span><strong>@Ui.TypeLabel(type)@(string.IsNullOrEmpty(d.Card.Room) ? "" : " · " + d.Card.Room)</strong></div>
+        <div class="ms-preview__row ms-preview__row--total"><span>Fee (pay at clinic)</span><strong class="ms-num">@Fmt.Money(b.Fee ?? 0)</strong></div>
+    </section>
+    @if (!b.Conflict)
+    {
+        <form method="post" action="/portal/book" class="ms-pform">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="DoctorId" value="@d.Card.Id" />
+            <input type="hidden" name="Start" value="@start.ToString("yyyy-MM-ddTHH:mm")" />
+            <input type="hidden" name="Type" value="@type" />
+            <div class="ms-field">
+                <label for="note" class="ms-label">Reason for visit <span class="ms-label--muted">(optional)</span></label>
+                <textarea id="note" name="Note" rows="3" maxlength="300" class="ms-input ms-textarea" placeholder="e.g. BP check, cough for a week"></textarea>
+            </div>
+            <p class="ms-pnote">The clinic confirms your request by SMS. Reminders are sent a day and an hour before.</p>
+            <button type="submit" class="ms-btn ms-btn--primary ms-btn--lg ms-btn--block" data-ms-submit-once><ms-icon name="calendar-check" size="18" />Request appointment</button>
+        </form>
+    }
+}

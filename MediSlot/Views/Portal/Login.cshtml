@@ -1,0 +1,31 @@
+@model Core.Data.DTO.PortalLoginVM
+@{
+    ViewData["Title"] = "Sign in";
+    ViewData["Heading"] = "Sign in";
+    ViewData["Sub"] = "See your appointments, reminders and bills";
+    var error = ViewData["Error"] as string;
+}
+<partial name="_Alerts" />
+
+<section class="ms-pcard ms-pcard--pad" aria-labelledby="pl-h">
+    <h2 id="pl-h" class="ms-psec">Patient sign-in</h2>
+    @if (error != null)
+    {
+        <div class="ms-callout ms-callout--danger" role="alert"><ms-icon name="alert" size="18" /><span>@error</span></div>
+    }
+    <form method="post" action="/portal/login" class="ms-pform" novalidate>
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+        <div class="ms-field">
+            <label for="pl-login" class="ms-label">CNIC or mobile number</label>
+            <input id="pl-login" name="Login" value="@Model.Login" class="ms-input ms-input--lg ms-num" inputmode="numeric" autocomplete="username" placeholder="35202-1234567-1 or 0300 1234567" required />
+        </div>
+        <div class="ms-field">
+            <label for="pl-pass" class="ms-label">Password</label>
+            <input id="pl-pass" name="Password" type="password" class="ms-input ms-input--lg" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="ms-btn ms-btn--primary ms-btn--lg ms-btn--block" data-ms-submit-once>Sign in</button>
+    </form>
+    <p class="ms-pnote">No password yet? The clinic reception can send you a link to set one.</p>
+</section>
+<p class="ms-pnote ms-pnote--center">Clinic staff? <a href="/account/login">Sign in here</a></p>

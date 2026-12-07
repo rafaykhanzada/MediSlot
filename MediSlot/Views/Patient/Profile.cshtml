@@ -108,6 +108,44 @@
                 <p class="ms-panel__text">No allergies or conditions recorded.</p>
             }
         </section>
+        @if (canEdit && ViewData["PortalAccess"] is PortalAccessVM portal)
+        {
+            var link = TempData["PortalLink"] as string;
+            <section class="ms-panel">
+                <h2 class="ms-panel__title">Patient portal</h2>
+                @switch (portal.State)
+                {
+                    case "active":
+                        <p class="ms-panel__text"><span class="ms-badge ms-badge--sm ms-badge--active">Active</span> Signs in with CNIC or mobile number.</p>
+                        break;
+                    case "invited":
+                        <p class="ms-panel__text"><span class="ms-badge ms-badge--sm ms-badge--partial">Invited</span> Password not set yet.</p>
+                        break;
+                    case "inactive":
+                        <p class="ms-panel__text"><span class="ms-badge ms-badge--sm ms-badge--inactive">Off</span> Portal access is switched off.</p>
+                        break;
+                    default:
+                        <p class="ms-panel__text">No portal access yet. Create an invite and send the link to the patient.</p>
+                        break;
+                }
+                @if (!string.IsNullOrEmpty(link))
+                {
+                    <div class="ms-portalinvite">
+                        <label for="portal-link" class="ms-sr-only">Set-password link</label>
+                        <input id="portal-link" class="ms-input" value="@link" readonly />
+                    </div>
+                    <p class="ms-panel__text">Copy this link to the patient by SMS or WhatsApp. It works once and expires in 24 hours.</p>
+                }
+                @if (portal.State is "none" or "invited")
+                {
+                    <form method="post" action="/patient/portalinvite" class="ms-panel__form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@p.Id" />
+                        <button type="submit" class="ms-btn ms-btn--secondary ms-btn--sm" data-ms-submit-once><ms-icon name="link" size="16" />@(portal.State == "none" ? "Create portal invite" : "New invite link")</button>
+                    </form>
+                }
+            </section>
+        }
     </aside>
 
     <section class="ms-card ms-split__main" data-ms-tabs>

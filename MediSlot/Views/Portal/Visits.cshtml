@@ -1,0 +1,103 @@
+@using Core.Data.Entities
+@using Core.Utils
+@model Core.Data.DTO.PortalVisitsVM
+@{
+    ViewData["Title"] = "Visits & bills";
+}
+<partial name="_Alerts" />
+
+<h2 class="ms-ph1">Visits &amp; bills</h2>
+
+@if (Model.Outstanding > 0)
+{
+    <div class="ms-pdue ms-pdue--static" role="status">
+        <span>@Model.OutstandingCount bill@(Model.OutstandingCount == 1 ? "" : "s") due · <strong class="ms-num">@Fmt.Money(Model.Outstanding)</strong></span>
+        <span>Pay at the reception desk</span>
+    </div>
+}
+
+<section aria-labelledby="vu-h" class="ms-pstack">
+    <div class="ms-prow"><h3 id="vu-h" class="ms-ph2">Upcoming</h3><a href="/portal/book" class="ms-plink">+ Book</a></div>
+    @if (Model.Upcoming.Count == 0)
+    {
+        <p class="ms-pnote">No upcoming appointments.</p>
+    }
+    @foreach (var a in Model.Upcoming)
+    {
+        <div class="ms-pcard ms-pappt">
+            <div class="ms-pup__date ms-pup__date--sm">
+                <span class="ms-pup__dow">@(a.Start.Date == DateTime.Today ? "TODAY" : a.Start.ToString("ddd", Fmt.Culture).ToUpperInvariant())</span>
+                <span class="ms-pup__day ms-num">@a.Start.Day</span>
+                <span class="ms-pup__mon">@a.Start.ToString("MMM", Fmt.Culture)</span>
+            </div>
+            <div class="ms-pappt__text">
+                <strong class="ms-num">@Fmt.Time(a.Start) · @a.Doctor</strong>
+                <span>@string.Join(" · ", new[] { a.Spec, Ui.TypeLabel(a.Type), a.Room }.Where(s => !string.IsNullOrEmpty(s)))</span>
+                <span class="ms-pappt__foot">
+                    <span class="ms-ppill ms-ppill--@a.Status">@Ui.StatusLabel(a.Status)</span>
+                    <span class="ms-num">#@a.Code</span>
+                </span>
+            </div>
+            @if (a.CanCancel)
+            {
+                <button type="button" class="ms-pappt__cancel" data-ms-modal-open="m-cancel-@a.Id" aria-label="Cancel appointment on @a.Start.ToString("d MMM", Fmt.Culture)"><ms-icon name="x" size="18" /></button>
+            }
+        </div>
+    }
+</section>
+
+<section aria-labelledby="vp-h" class="ms-pstack">
+    <h3 id="vp-h" class="ms-ph2">Past visits</h3>
+    @if (Model.Past.Count == 0)
+    {
+        <p class="ms-pnote">Your completed visits will appear here.</p>
+    }
+    @foreach (var v in Model.Past)
+    {
+        <article class="ms-pcard ms-pvcard">
+            <div class="ms-pvcard__head">
+                <div class="ms-pvcard__who">
+                    <strong>@Ui.TypeLabel(v.Type) · @v.Doctor</strong>
+                    <span class="ms-num">@v.Start.ToString("ddd d MMM yyyy", Fmt.Culture) · @Fmt.Time(v.Start)@(string.IsNullOrEmpty(v.Spec) ? "" : " · " + v.Spec)</span>
+                </div>
+                <span class="ms-ppill ms-ppill--@v.Status">@Ui.StatusLabel(v.Status)</span>
+            </div>
+            @if (!string.IsNullOrEmpty(v.Note))
+            {
+                <p class="ms-pvcard__note">@v.Note</p>
+            }
+            @if (v.InvoiceId is int invId)
+            {
+                <a href="/portal/invoice?id=@invId" class="ms-pvcard__bill">
+                    <ms-icon name="billing" size="16" />
+                    <span>Bill <strong class="ms-num">@Fmt.Money(v.BillTotal ?? 0)</strong></span>
+                    <span class="ms-pay ms-pay--@v.BillStatus">@Ui.PayLabel(v.BillStatus)@(v.BillStatus == "partial" ? $" · {Fmt.Money(v.BillBalance ?? 0)} due" : "")</span>
+                    <span class="ms-pvcard__view">View</span>
+                </a>
+            }
+        </article>
+    }
+</section>
+
+@foreach (var a in Model.Upcoming.Where(x => x.CanCancel))
+{
+    <div class="ms-modal-backdrop" id="m-cancel-@a.Id" hidden>
+        <form method="post" action="/portal/cancel" role="alertdialog" aria-modal="true" aria-labelledby="mc-h-@a.Id" class="ms-modal">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@a.Id" />
+            <input type="hidden" name="seen" value="@a.Status" />
+            <input type="hidden" name="returnUrl" value="/portal/visits" />
+            <div class="ms-modal__head">
+                <span class="ms-modal__icon ms-modal__icon--rose"><ms-icon name="x" size="20" stroke="2.2" /></span>
+                <div class="ms-modal__text">
+                    <h2 id="mc-h-@a.Id" class="ms-modal__title">Cancel your appointment?</h2>
+                    <p class="ms-modal__desc">@a.Doctor · @a.Start.ToString("ddd d MMM", Fmt.Culture), @Fmt.Time(a.Start). The time is released for other patients. You can book again anytime.</p>
+                </div>
+            </div>
+            <div class="ms-modal__actions">
+                <button type="button" class="ms-btn ms-btn--secondary" data-ms-modal-close>Keep it</button>
+                <button type="submit" class="ms-btn ms-btn--rose" data-ms-submit-once>Cancel appointment</button>
+            </div>
+        </form>
+    </div>
+}

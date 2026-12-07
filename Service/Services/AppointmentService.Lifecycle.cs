@@ -11,7 +11,8 @@ namespace Service.Services
     /// Who is acting: front desk (admin / reception) may move any appointment;
     /// a doctor only their own, and only to In consultation, Completed or No-show.
     /// </summary>
-    public sealed record ActorScope(bool FrontDesk, int? DoctorId);
+    /// <summary>Who is acting: front desk (any appointment), a doctor (their own), or a patient in the portal (their own, cancel only).</summary>
+    public sealed record ActorScope(bool FrontDesk, int? DoctorId, int? PatientId = null);
 
     public partial class AppointmentService
     {
@@ -227,6 +228,17 @@ namespace Service.Services
                 if (scope.DoctorId is int own && !scope.FrontDesk && (appt.DoctorId != own || !DoctorMoves.Contains(to)))
                 {
                     _resultModel.Message = "You can only start, complete or mark No-show for your own patients.";
+                    return _resultModel;
+                }
+                if (scope.PatientId is int me && !scope.FrontDesk && (appt.PatientId != me || to != AppointmentStatus.Cancelled
+                                                                     || appt.Status is not (AppointmentStatus.Requested or AppointmentStatus.Confirmed)))
+                {
+                    _resultModel.Message = "You can cancel your own appointments until you check in. Please call the clinic for anything else.";
+                    return _resultModel;
+                }
+                if (!scope.FrontDesk && scope.DoctorId == null && scope.PatientId == null)
+                {
+                    _resultModel.Message = "You don't have permission to change this appointment.";
                     return _resultModel;
                 }
 

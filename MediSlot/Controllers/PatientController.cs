@@ -10,9 +10,10 @@ namespace MediSlot.Controllers
 {
     /// <summary>Patients list, register / edit form and profile. Doctors can view; front desk can edit.</summary>
     [Authorize(Roles = ApplicationRole.Clinical)]
-    public class PatientController(IPatientService patientService) : BaseController
+    public class PatientController(IPatientService patientService, IPortalService portalService) : BaseController
     {
         private readonly IPatientService _patientService = patientService;
+        private readonly IPortalService _portalService = portalService;
 
         public async Task<IActionResult> Index([FromQuery] PatientFilterVM filter)
         {
@@ -68,9 +69,30 @@ namespace MediSlot.Controllers
         {
             var result = await _patientService.GetProfile(id);
             if (result.Success)
+            {
+                if (User.IsInRole(ApplicationRole.Admin) || User.IsInRole(ApplicationRole.Receptionist))
+                    ViewData["PortalAccess"] = await _portalService.Access(id);
                 return View((PatientProfileVM)result.Data);
+            }
             this.Danger(result.Message!);
             return RedirectToAction(nameof(Index));
+        }
+
+        /// <summary>Patient portal invite: creates the login if needed and shows a one-time set-password link to pass on.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = ApplicationRole.FrontDesk)]
+        public async Task<IActionResult> PortalInvite(int id)
+        {
+            _portalService.UserId = CurrentUserId;
+            var result = await _portalService.Invite(id);
+            if (result.Success && result.Data is PortalInviteVM invite)
+            {
+                TempData["PortalLink"] = Url.Action("SetPassword", "Portal", new { userId = invite.UserId, token = invite.Token }, Request.Scheme);
+                this.Success(result.Message!);
+            }
+            else this.Danger(result.Message ?? MessageString.ServerError);
+            return Redirect($"/patient/profile?id={id}");
         }
 
         /// <summary>Live duplicate check used by the form (JSON).</summary>

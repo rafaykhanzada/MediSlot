@@ -71,9 +71,11 @@ _(written at the end of the run)_
 - [x] Build, run, commit
 
 ### 8. Patient portal
-- [ ] Patient sign-in (CNIC / mobile + one-time code), separate Patient role
-- [ ] My appointments, book appointment, my invoices (mobile-first)
-- [ ] Build, run, commit
+- [x] Patient sign-in at `/portal` (CNIC or mobile + password; one-time codes need an SMS gateway, see Needs review), separate Patient role and mobile layout
+- [x] Front-desk portal invite on the patient profile → set-password link
+- [x] Home, visits & bills (own invoices, printable), alerts, book (doctor → time → confirm), cancel (mobile-first, English / Urdu toggle)
+- [x] Seed data (portal logins for three design patients); no schema change (`Patient.UserId` already existed)
+- [x] Build, run, commit
 
 ### Final
 - [ ] Full build, migrations from scratch on a fresh database

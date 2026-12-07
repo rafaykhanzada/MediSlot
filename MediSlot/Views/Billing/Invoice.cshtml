@@ -22,7 +22,7 @@
         _ => null
     };
     string Num(decimal n) => n.ToString("#,0", Fmt.Culture);
-    var back = User.IsInRole(Core.Constants.ApplicationRole.Patient) ? "/" : $"/billing/visit?appointmentId={Model.AppointmentId}";
+    var back = ViewData["Back"] as string ?? $"/billing/visit?appointmentId={Model.AppointmentId}";
 }
 
 <div class="ms-printbar" data-ms-autoprint="@(autoPrint ? "true" : null)">

@@ -1,0 +1,72 @@
+@using Core.Utils
+@model Core.Data.DTO.PortalAlertsVM
+@{
+    ViewData["Title"] = "Alerts";
+    var f = Model.List.Filter;
+    var tabs = new[] { ("all", "All"), ("reminder", "Reminders"), ("status", "Updates") };
+    string Link(string tab, bool unread) => "/portal/alerts" + (tab != "all" || unread ? "?" + string.Join("&", new[] { tab != "all" ? "tab=" + tab : null, unread ? "unread=true" : null }.Where(x => x != null)) : "");
+    var here = Link(f.Tab ?? "all", f.Unread);
+    string IconFor(string icon) => icon switch
+    {
+        "reminder" => "bell", "booked" => "calendar-plus", "confirm" => "check", "checkin" => "checkin", "cancel" => "x",
+        "noshow" => "user-x", "done" => "circle-check", "resched" => "calendar-check", "paid" => "billing", _ => "info"
+    };
+    string When(DateTime at) => at.Date == DateTime.Today ? Fmt.Time(at) : Fmt.When(at);
+}
+<partial name="_Alerts" />
+
+<div class="ms-prow">
+    <h2 class="ms-ph1">Alerts</h2>
+    <form method="post" action="/notification/readall">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@here" />
+        <button type="submit" class="ms-plink ms-plink--btn" disabled="@(Model.List.UnreadCount == 0)">Mark all read</button>
+    </form>
+</div>
+
+<nav class="ms-pseg" aria-label="Alert type">
+    @foreach (var (key, label) in tabs)
+    {
+        <a href="@Link(key, f.Unread)" class="ms-pseg__item" aria-current="@(f.Tab == key ? "page" : "false")">@label <span class="ms-num">@Model.List.Counts.GetValueOrDefault(key)</span></a>
+    }
+</nav>
+<a href="@Link(f.Tab ?? "all", !f.Unread)" class="ms-pfilter" aria-pressed="@(f.Unread ? "true" : "false")"><span class="ms-pfilter__box">@if (f.Unread) {<ms-icon name="check" size="12" stroke="3" />}</span>Unread only · <span class="ms-num">@Model.List.UnreadCount</span></a>
+
+@if (Model.List.Items.Count == 0)
+{
+    <section class="ms-pcard ms-pcard--pad ms-pempty">
+        <span class="ms-pempty__icon"><ms-icon name="bell" size="22" /></span>
+        <h2 class="ms-pempty__title">@(f.Unread || f.Tab != "all" ? "Nothing here" : "No alerts yet")</h2>
+        <span class="ms-pempty__text">Reminders and updates about your visits from the last @Model.List.WindowDays days show here.</span>
+    </section>
+}
+else
+{
+    <ul class="ms-palerts">
+        @foreach (var n in Model.List.Items)
+        {
+            <li>
+                <form method="post" action="/notification/toggle">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@n.Id" />
+                    <input type="hidden" name="returnUrl" value="@here" />
+                    <button type="submit" class="ms-palert@(n.Unread ? " is-unread" : "")" aria-label="@(n.Unread ? "Unread. " : "")@n.Title. Activate to mark @(n.Unread ? "read" : "unread")">
+                        <span class="ms-nc__icon ms-nc__icon--@n.Icon"><ms-icon name="@IconFor(n.Icon)" size="18" /></span>
+                        <span class="ms-palert__body">
+                            <span class="ms-palert__title">@n.Title</span>
+                            @if (!string.IsNullOrEmpty(n.Body))
+                            {
+                                <span class="ms-palert__text">@n.Body</span>
+                            }
+                            <span class="ms-palert__time ms-num">@When(n.At) · @n.Channel</span>
+                        </span>
+                        @if (n.Unread)
+                        {
+                            <span class="ms-nc__dot"></span>
+                        }
+                    </button>
+                </form>
+            </li>
+        }
+    </ul>
+}

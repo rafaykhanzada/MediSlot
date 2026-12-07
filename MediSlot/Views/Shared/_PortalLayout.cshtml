@@ -1,0 +1,83 @@
+@using Core.Data.DTO
+@using Microsoft.AspNetCore.Mvc.ViewFeatures
+@inject IFileVersionProvider FileVersion
+@{
+    var sprite = FileVersion.AddFileVersionToPath(Context.Request.PathBase, "/assets/images/icons.svg");
+    var shell = ViewData["Shell"] as PortalShellVM;
+    var tab = ViewData["Tab"] as string;
+    var ur = shell?.Lang == "ur";
+    var here = Context.Request.Path + Context.Request.QueryString;
+    var tabs = new[] { ("home", "Home", "home", "/portal/home"), ("visits", "Visits", "file", "/portal/visits"), ("alerts", "Alerts", "bell", "/portal/alerts") };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#134E4A" />
+    <title>@(ViewData["Title"] ?? "My appointments") — MediSlot</title>
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="preload" href="~/assets/fonts/inter/inter-v20-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+    @* vendor → theme → components → site *@
+    <link rel="stylesheet" href="~/assets/css/theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/site.css" asp-append-version="true" />
+</head>
+<body class="ms-portalbody" data-ms-icons="@sprite">
+    <div class="ms-portal">
+        <header class="ms-portal__head">
+            <div class="ms-portal__bar">
+                <span class="ms-portal__brand"><span class="ms-portal__logo"><ms-icon name="calendar-plus" size="16" stroke="2.4" /></span>MediSlot</span>
+                @if (shell != null)
+                {
+                    <a class="ms-portal__lang" href="/portal/lang?lang=@(ur ? "en" : "ur")&amp;returnUrl=@Uri.EscapeDataString(here)" aria-label="Switch language">@(ur ? "English" : "اردو")</a>
+                }
+            </div>
+            @if (shell != null)
+            {
+                if (ur)
+                {
+                    <h1 lang="ur" class="ms-portal__hello ms-portal__hello--ur">السلام علیکم، @(string.IsNullOrEmpty(shell.UrduName) ? shell.FirstName : shell.UrduName.Split(' ')[0])</h1>
+                    <span lang="ur" class="ms-portal__sub ms-portal__sub--ur">یاد دہانیاں اردو میں بھیجی جائیں گی</span>
+                }
+                else
+                {
+                    <h1 class="ms-portal__hello">Hello, @shell.FirstName</h1>
+                    <span class="ms-portal__sub">Reminders are sent in English · switch anytime</span>
+                }
+            }
+            else
+            {
+                <h1 class="ms-portal__hello">@(ViewData["Heading"] ?? "My appointments")</h1>
+                <span class="ms-portal__sub">@(ViewData["Sub"] ?? "City Care Clinic patient portal")</span>
+            }
+        </header>
+
+        <main class="ms-portal__main" id="main">
+            @RenderBody()
+        </main>
+
+        @if (shell != null)
+        {
+            <nav aria-label="Portal" class="ms-portal__tabs">
+                @foreach (var (key, label, icon, href) in tabs)
+                {
+                    <a href="@href" class="ms-portal__tab" aria-current="@(tab == key ? "page" : "false")">
+                        <ms-icon name="@icon" size="22" />@label
+                        @if (key == "alerts" && shell.Unread > 0)
+                        {
+                            <span class="ms-portal__badge" aria-label="@shell.Unread unread">@shell.Unread</span>
+                        }
+                    </a>
+                }
+            </nav>
+        }
+    </div>
+
+    @* vendor → theme → site *@
+    <script src="~/assets/vendor/jquery/jquery.min.js" asp-append-version="true"></script>
+    <script src="~/assets/js/theme.js" asp-append-version="true"></script>
+    <script src="~/assets/js/site.js" asp-append-version="true"></script>
+</body>
+</html>
