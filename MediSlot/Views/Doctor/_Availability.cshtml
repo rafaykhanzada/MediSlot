@@ -1,0 +1,98 @@
+@using Core.Data.DTO
+@model AvailabilityVM
+@{
+    var perHour = 60 / (Model.SlotMinutes is 15 or 20 or 30 ? Model.SlotMinutes : 30);
+    var dayLabel = Model.Days.ToDictionary(d => d.Day, d => d.Label);
+}
+<form method="post" action="/doctor/availability" id="availability" class="ms-card ms-avcard" data-ms-availability data-per-hour="@perHour" data-booked="@Model.Booked">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="DoctorId" value="@Model.DoctorId" />
+    <div class="ms-card__head">
+        <div class="ms-card__titles">
+            <h3 class="ms-card__title ms-card__title--sm">Weekly availability</h3>
+            <span class="ms-card__sub">@Model.WeekLabel · @(Model.CanEdit ? "click an hour to open or close it" : "set by the doctor or an admin")</span>
+        </div>
+        <div class="ms-row">
+            <label for="dp-len" class="ms-label">Slot length</label>
+            <select id="dp-len" name="SlotMinutes" class="ms-select" disabled="@(!Model.CanEdit)" data-initial="@Model.SlotMinutes">
+                @foreach (var m in new[] { 30, 20, 15 })
+                {
+                    <option value="@m" selected="@(Model.SlotMinutes == m)">@m min</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div class="ms-avlegend">
+        <span><span class="ms-swatch ms-swatch--sm ms-swatch--open"></span>Open</span>
+        <span><span class="ms-swatch ms-swatch--sm ms-swatch--locked"></span>Open · has bookings (locked)</span>
+        <span><span class="ms-swatch ms-swatch--sm ms-swatch--closed"></span>Closed</span>
+        <span><span class="ms-swatch ms-swatch--sm ms-swatch--break"></span>Clinic break</span>
+    </div>
+    <div class="ms-avwrap">
+        <table class="ms-avgrid">
+            <thead>
+                <tr>
+                    <th scope="col" class="ms-avgrid__corner"><span class="ms-sr-only">Hour</span></th>
+                    @foreach (var d in Model.Days)
+                    {
+                        <th scope="col">@d.Label</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <th scope="row">@row.Label</th>
+                        @if (row.IsBreak)
+                        {
+                            @foreach (var d in Model.Days)
+                            {
+                                <td><div class="ms-avcell ms-avcell--break" aria-label="Break"></div></td>
+                            }
+                        }
+                        else
+                        {
+                            @foreach (var c in row.Cells)
+                            {
+                                var where = $"{dayLabel[c.Day]} {row.Label}";
+                                <td>
+                                    @if (c.Locked)
+                                    {
+                                        var warn = $"{where} has {c.Booked} booked appointment{(c.Booked > 1 ? "s" : "")}. Reschedule them before closing this hour.";
+                                        <label class="ms-avcell is-locked" title="Has bookings — reschedule them before closing" data-ms-locked="@warn">
+                                            <input type="checkbox" class="ms-sr-only" checked disabled aria-label="@where, open, @c.Booked booked" />
+                                            <input type="hidden" name="Open" value="@c.Key" />
+                                            <span class="ms-avcell__text">@c.Booked booked</span>
+                                        </label>
+                                    }
+                                    else
+                                    {
+                                        <label class="ms-avcell" title="@(c.Open ? "Click to close" : "Click to open")">
+                                            <input type="checkbox" class="ms-sr-only" name="Open" value="@c.Key" checked="@c.Open" disabled="@(!Model.CanEdit)" data-initial="@(c.Open ? "1" : "0")" aria-label="@where" />
+                                            <span class="ms-avcell__text">@(c.Open ? "Open" : "—")</span>
+                                        </label>
+                                    }
+                                </td>
+                            }
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div role="alert" class="ms-avwarn" data-ms-av-warn hidden>
+        <ms-icon name="alert" size="18" />
+        <span data-ms-av-warn-text></span>
+    </div>
+    <div class="ms-card__foot ms-avfoot">
+        <span class="ms-small ms-muted ms-num" data-ms-av-summary>@Model.OpenSlots slots open this week · @Model.Booked already booked</span>
+        @if (Model.CanEdit)
+        {
+            <div class="ms-row">
+                <button type="reset" class="ms-btn ms-btn--secondary ms-btn--h40" data-ms-av-reset disabled>Discard</button>
+                <button type="submit" class="ms-btn ms-btn--primary ms-btn--h40" data-ms-av-save disabled>Save changes</button>
+            </div>
+        }
+    </div>
+</form>

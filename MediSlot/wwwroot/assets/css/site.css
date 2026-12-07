@@ -646,3 +646,531 @@
 .ms-table--staff td:first-child { padding-left: 20px; }
 .ms-table--staff th:last-child,
 .ms-table--staff td:last-child { padding-right: 20px; }
+
+/* ===================================================================
+   Book appointment (Booking, BookingSlots, BookingConflict artboards)
+   =================================================================== */
+.ms-wsteps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.ms-wsteps__item { display: flex; align-items: center; gap: 8px; }
+.ms-wsteps__line { width: 20px; height: 2px; background: var(--ms-border-strong); }
+
+.ms-wstep {
+    height: 40px;
+    padding: 0 14px 0 6px;
+    border-radius: var(--ms-radius-pill);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    background: var(--ms-disabled-soft);
+    color: var(--ms-muted);
+    text-decoration: none;
+}
+
+a.ms-wstep:hover { color: var(--ms-text); }
+.ms-wstep[aria-disabled="true"] { cursor: default; }
+
+.ms-wstep__dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    background: var(--ms-surface);
+    color: var(--ms-muted);
+    border: 1px solid var(--ms-border-strong);
+}
+
+.ms-wstep__value {
+    font-weight: 500;
+    opacity: 0.85;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ms-wstep.is-current,
+a.ms-wstep.is-current:hover { background: var(--ms-primary); color: var(--ms-on-primary); }
+.ms-wstep.is-current .ms-wstep__dot { border: 0; color: var(--ms-primary); }
+.ms-wstep.is-done,
+a.ms-wstep.is-done:hover { background: var(--ms-primary-soft); color: var(--ms-teal-800); }
+.ms-wstep.is-done .ms-wstep__dot { border: 0; background: var(--ms-primary); color: var(--ms-on-primary); }
+
+.ms-booking {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.ms-booking__main {
+    flex: 999 1 620px;
+    min-width: 0;
+    background: var(--ms-surface);
+    border: 1px solid var(--ms-border);
+    border-radius: var(--ms-radius-lg);
+    padding: 24px;
+    box-shadow: var(--ms-shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.ms-booking__aside {
+    flex: 1 1 300px;
+    min-width: 0;
+    background: var(--ms-surface);
+    border: 1px solid var(--ms-border);
+    border-radius: var(--ms-radius-lg);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.ms-bstep { display: flex; flex-direction: column; gap: 16px; }
+.ms-bstep--roomy { gap: 18px; }
+.ms-bstep__title { margin: 0; font-size: 18px; font-weight: 700; }
+
+.ms-bstep__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: baseline;
+}
+
+.ms-bstep__foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--ms-border);
+    padding-top: 16px;
+}
+
+.ms-bstep__foot--plain { border-top: 0; padding-top: 0; }
+
+/* Step 1 — patient search */
+.ms-bigsearch { position: relative; display: block; color: var(--ms-muted); }
+.ms-bigsearch svg { position: absolute; left: 14px; top: 15px; }
+
+.ms-bigsearch__input {
+    width: 100%;
+    height: 48px;
+    border: 2px solid var(--ms-primary);
+    box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+    border-radius: var(--ms-radius-md);
+    padding: 0 14px 0 42px;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    background: var(--ms-surface);
+    color: var(--ms-text);
+}
+
+.ms-picklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+
+.ms-pickrow {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: var(--ms-radius-md);
+    border: 1px solid var(--ms-border);
+    background: var(--ms-surface);
+    text-decoration: none;
+    color: var(--ms-muted);
+}
+
+.ms-pickrow:hover { border-color: var(--ms-border-hover); color: var(--ms-muted); }
+.ms-pickrow.is-selected { border: 2px solid var(--ms-primary); background: var(--ms-primary-soft); }
+.ms-pickrow__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ms-pickrow__name { font-weight: 600; font-size: 15px; color: var(--ms-text); }
+.ms-pickrow__sub { font-size: 13px; font-variant-numeric: tabular-nums; }
+.ms-pickrow__meta { font-size: 12.5px; text-align: right; }
+
+/* Step 2 — appointment type cards */
+.ms-typecards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+}
+
+.ms-typecard {
+    --tone: var(--ms-primary);
+    --tone-soft: var(--ms-primary-soft);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 20px;
+    border-radius: var(--ms-radius-lg);
+    min-height: 200px;
+    border: 1px solid var(--ms-border);
+    background: var(--ms-surface);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    text-decoration: none;
+    color: var(--ms-text);
+}
+
+.ms-typecard--emg { --tone: #B91C1C; --tone-soft: #FEF2F2; }
+.ms-typecard--fu  { --tone: #4338CA; --tone-soft: #EEF2FF; }
+.ms-typecard:hover { border-color: var(--ms-border-hover); color: var(--ms-text); }
+
+.ms-typecard[aria-checked="true"] {
+    border: 2px solid var(--tone);
+    background: var(--tone-soft);
+    box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.10);
+}
+
+.ms-typecard__icon {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--ms-radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--tone-soft);
+    color: var(--tone);
+}
+
+.ms-typecard__text { display: flex; flex-direction: column; gap: 4px; }
+.ms-typecard__label { font-size: 17px; font-weight: 700; }
+.ms-typecard__desc { font-size: 13px; color: var(--ms-muted); line-height: 1.45; }
+
+.ms-typecard__foot {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.ms-typecard__fee { color: var(--tone); font-variant-numeric: tabular-nums; }
+
+.ms-typecard__bar {
+    position: absolute;
+    top: 0;
+    left: 20px;
+    right: 20px;
+    height: 4px;
+    border-radius: 0 0 4px 4px;
+    background: var(--tone);
+}
+
+.ms-typetext--opd { color: var(--ms-primary); }
+.ms-typetext--emg { color: #B91C1C; }
+.ms-typetext--fu  { color: #4338CA; }
+
+/* Step 3 — doctor cards */
+.ms-doccards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+}
+
+.ms-doccard {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 16px;
+    border-radius: var(--ms-radius-lg);
+    border: 1px solid var(--ms-border);
+    background: var(--ms-surface);
+    text-decoration: none;
+    color: var(--ms-muted);
+}
+
+a.ms-doccard:hover { border-color: var(--ms-border-hover); color: var(--ms-muted); }
+.ms-doccard.is-selected { border: 2px solid var(--ms-primary); background: var(--ms-primary-soft); }
+.ms-doccard.is-disabled { opacity: 0.55; cursor: not-allowed; }
+.ms-doccard .ms-avatar--doc { width: 44px; height: 44px; font-size: 15px; }
+.ms-doccard__text { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.ms-doccard__name { font-weight: 700; font-size: 15px; color: var(--ms-text); }
+.ms-doccard__sub { font-size: 13px; }
+.ms-doccard__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
+/* Step 4 — dates and slots */
+.ms-datetabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.ms-datetab {
+    height: 64px;
+    border-radius: var(--ms-radius-md);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: 1px solid var(--ms-border);
+    background: var(--ms-surface);
+    color: var(--ms-text);
+    text-decoration: none;
+}
+
+.ms-datetab:hover { border-color: var(--ms-border-hover); color: var(--ms-text); }
+
+.ms-datetab[aria-selected="true"],
+.ms-datetab[aria-selected="true"]:hover {
+    border: 2px solid var(--ms-primary);
+    background: var(--ms-primary);
+    color: var(--ms-on-primary);
+}
+
+.ms-datetab__dow { font-size: 12px; font-weight: 600; }
+.ms-datetab__day { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ms-datetab__free { font-size: 11px; font-variant-numeric: tabular-nums; opacity: 0.85; }
+
+.ms-slotlegend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-size: 13px;
+    color: var(--ms-text-label);
+    padding: 12px 14px;
+    background: var(--ms-chrome-field);
+    border-radius: var(--ms-radius-md);
+}
+
+.ms-slotlegend > span { display: flex; align-items: center; gap: 8px; }
+
+.ms-slotperiod { display: flex; flex-direction: column; gap: 10px; }
+.ms-slotperiod__label { font-size: 13px; font-weight: 600; color: var(--ms-text-label); }
+
+/* Step 5 — review, conflict */
+.ms-conflict {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: var(--ms-radius-lg);
+    background: var(--ms-danger-soft);
+    border: 1px solid var(--ms-danger-border);
+}
+
+.ms-conflict__head { display: flex; gap: 12px; color: var(--ms-danger); }
+.ms-conflict__head > svg { flex: none; }
+.ms-conflict__text { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; color: #7F1D1D; }
+.ms-conflict__title { font-size: 15px; color: #991B1B; }
+.ms-conflict__actions { display: flex; gap: 8px; flex-wrap: wrap; padding-left: 34px; }
+
+.ms-reviewgrid {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.ms-reviewcard {
+    padding: 16px;
+    border-radius: var(--ms-radius-lg);
+    border: 1px solid var(--ms-border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ms-reviewcard dt {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ms-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.ms-reviewcard dd { margin: 0; }
+.ms-reviewcard__main { font-weight: 700; font-size: 15px; }
+.ms-reviewcard__sub { font-size: 13px; color: var(--ms-muted); }
+.ms-reviewcard.is-conflict { border: 2px solid var(--ms-danger); background: var(--ms-danger-soft); }
+.ms-reviewcard.is-conflict .ms-reviewcard__main { text-decoration: line-through; }
+
+.ms-reminders {
+    margin: 0;
+    border: 1px solid var(--ms-border);
+    border-radius: var(--ms-radius-lg);
+    padding: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+}
+
+.ms-reminders legend { font-size: 13px; font-weight: 600; color: var(--ms-text-label); padding: 0 6px; }
+.ms-reminders .ms-check { min-height: 32px; }
+
+/* Done */
+.ms-done {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+    padding: 32px 16px;
+}
+
+.ms-done__icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 32px;
+    background: #DCFCE7;
+    color: #166534;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ms-done__title { margin: 0; font-size: 24px; font-weight: 700; }
+.ms-done__text { margin: 0; font-size: 15px; color: var(--ms-text-label); }
+.ms-done__actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+
+/* Summary aside */
+.ms-summary { margin: 0; display: flex; flex-direction: column; gap: 14px; font-size: 14px; }
+.ms-summary > div { display: flex; justify-content: space-between; gap: 12px; }
+.ms-summary dt { color: var(--ms-muted); }
+.ms-summary dd { margin: 0; font-weight: 600; text-align: right; }
+
+.ms-summary__fee {
+    border-top: 1px dashed var(--ms-border-strong);
+    padding-top: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 14px;
+    color: var(--ms-muted);
+}
+
+.ms-summary__fee strong { font-size: 22px; color: var(--ms-text); }
+.ms-summary__note { margin: 0; font-size: 12.5px; color: var(--ms-muted); line-height: 1.5; }
+
+@media (max-width: 760px) {
+    .ms-datetabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ===================================================================
+   Doctors › Weekly availability grid
+   =================================================================== */
+.ms-avlegend {
+    padding: 16px 20px;
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--ms-text-label);
+    border-bottom: 1px solid var(--ms-disabled-soft);
+}
+
+.ms-avlegend > span { display: flex; gap: 8px; align-items: center; }
+
+.ms-avwrap { overflow-x: auto; padding: 16px 20px 20px; }
+
+.ms-avgrid {
+    width: 100%;
+    min-width: 640px;
+    border-collapse: separate;
+    border-spacing: 6px;
+    font-size: 13px;
+}
+
+.ms-avgrid thead th { font-weight: 600; color: var(--ms-text-label); padding-bottom: 4px; }
+.ms-avgrid__corner { width: 84px; }
+
+.ms-avgrid tbody th {
+    text-align: right;
+    padding-right: 6px;
+    font-weight: 500;
+    color: var(--ms-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ms-avgrid td { padding: 0; }
+
+.ms-avcell {
+    width: 100%;
+    height: 40px;
+    border-radius: var(--ms-radius-sm);
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    border: 1px solid var(--ms-border-strong);
+    background: var(--ms-surface);
+    color: var(--ms-muted);
+}
+
+.ms-avcell:has(input:checked) {
+    border-color: var(--ms-teal-300);
+    background: var(--ms-teal-100);
+    color: var(--ms-teal-800);
+}
+
+.ms-avcell:has(input:focus-visible) { outline: 3px solid var(--ms-focus); outline-offset: 2px; }
+.ms-avcell:has(input:disabled) { cursor: default; }
+
+.ms-avcell.is-locked,
+.ms-avcell.is-locked:has(input:checked) {
+    border: 0;
+    background: var(--ms-primary);
+    color: var(--ms-on-primary);
+    cursor: not-allowed;
+}
+
+.ms-avcell.is-changed { border: 2px dashed #D97706; }
+
+.ms-avcell--break {
+    cursor: default;
+    border-color: var(--ms-border);
+    background: repeating-linear-gradient(135deg, #E2E8F0 0 3px, #F8FAFC 3px 6px);
+}
+
+.ms-avwarn {
+    margin: 0 20px 16px;
+    padding: 12px 14px;
+    border-radius: var(--ms-radius-md);
+    background: #FFFBEB;
+    border: 1px solid var(--ms-warning-border);
+    color: #92400E;
+    font-size: 13.5px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.ms-avwarn[hidden] { display: none; }
+.ms-avwarn > svg { flex: none; }
+
+.ms-avfoot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}

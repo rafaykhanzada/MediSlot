@@ -21,6 +21,8 @@ namespace Core.Data.DTO
         public string? Room { get; set; }
         public string? Note { get; set; }
         public DateTime? CheckedInAt { get; set; }
+        public int? QueueNumber { get; set; }
+        public decimal Fee { get; set; }
         public int? InvoiceId { get; set; }
     }
 

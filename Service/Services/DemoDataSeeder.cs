@@ -29,6 +29,7 @@ namespace Service.Services
                 await SeedPatientsAsync();
                 await SeedDoctorsAsync();
                 await SeedStaffAsync();
+                await SeedSchedulingAsync();
             }
             catch (Exception ex)
             {

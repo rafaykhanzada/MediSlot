@@ -1,0 +1,316 @@
+@using Core.Data.DTO
+@using Core.Utils
+@model BookingVM
+@{
+    ViewData["Title"] = "Book appointment";
+    ViewData["Nav"] = "book";
+    var q = Model.Query;
+    string U(params (string Key, object? Value)[] changes)
+    {
+        var map = q.With(changes);
+        return "/appointment/book" + (map.Count == 0 ? "" : "?" + string.Join("&", map.Select(x => $"{x.Key}={Uri.EscapeDataString(x.Value!)}")));
+    }
+    var labels = new[] { "Patient", "Type", "Doctor", "Slot", "Review" };
+    var values = new[] { Model.Patient?.Name, Model.Type?.Label, Model.Doctor?.Card.FullName, Model.Start is DateTime st ? Fmt.Time(st) : null, null };
+    var whenLabel = Model.Start is DateTime s0
+        ? (s0.Date == DateTime.Today ? $"Today, {s0:ddd d MMM}" : s0.ToString("ddd d MMM")) + " · " + Fmt.Time(s0)
+        : "—";
+    var minutes = Model.Start is DateTime a && Model.End is DateTime b ? (int)(b - a).TotalMinutes : Model.Doctor?.Card.SlotMinutes ?? 30;
+    var back = Model.Step > 1 ? U(("step", Model.Step - 1)) : "/dashboard/index";
+}
+
+<partial name="_Alerts" />
+
+<div class="ms-pagehead ms-pagehead--end">
+    <div class="ms-pagehead__text ms-pagehead__text--tight">
+        <h1 class="ms-pagehead__title">Book appointment</h1>
+        <span class="ms-pagehead__sub">Each choice moves you forward. Tab to move, Enter to pick, Esc to go back a step.</span>
+    </div>
+    <a class="ms-btn ms-btn--plain" href="/dashboard/index"><ms-icon name="x" size="16" />Close</a>
+</div>
+
+<ol aria-label="Booking steps" class="ms-wsteps" data-ms-booking data-back="@back">
+    @for (var i = 0; i < labels.Length; i++)
+    {
+        var n = i + 1;
+        var current = n == Model.Step;
+        var done = n < Model.Step && !string.IsNullOrEmpty(values[i]);
+        var locked = n > Model.MaxReach;
+        var cls = "ms-wstep" + (current ? " is-current" : done ? " is-done" : "");
+        <li class="ms-wsteps__item">
+            @if (locked)
+            {
+                <span class="@cls" aria-disabled="true">
+                    <span class="ms-wstep__dot">@n</span><span>@labels[i]</span>
+                </span>
+            }
+            else
+            {
+                <a class="@cls" href="@U(("step", n))" aria-current="@(current ? "step" : "false")">
+                    <span class="ms-wstep__dot">
+                        @if (done) { <ms-icon name="check" size="13" stroke="3" /> } else { @n }
+                    </span>
+                    <span>@labels[i]</span>
+                    @if (done) { <span class="ms-wstep__value">· @values[i]</span> }
+                </a>
+            }
+            @if (n < labels.Length) { <span class="ms-wsteps__line" aria-hidden="true"></span> }
+        </li>
+    }
+</ol>
+
+<div class="ms-booking">
+    <section class="ms-booking__main">
+        @if (!string.IsNullOrEmpty(Model.Error))
+        {
+            <div role="alert" class="ms-callout ms-callout--danger">
+                <ms-icon name="alert" size="20" />
+                <span>@Model.Error</span>
+            </div>
+        }
+
+        @switch (Model.Step)
+        {
+            case 1:
+                <div class="ms-bstep">
+                    <h2 class="ms-bstep__title">1 · Who is the appointment for?</h2>
+                    <form method="get" action="/appointment/book" class="ms-bstep__search" data-ms-live role="search">
+                        <input type="hidden" name="step" value="1" />
+                        @foreach (var kv in q.With(("patientId", null)).Where(x => x.Key != "q"))
+                        {
+                            <input type="hidden" name="@kv.Key" value="@kv.Value" />
+                        }
+                        <label for="bk-q" class="ms-sr-only">Search patient</label>
+                        <span class="ms-bigsearch">
+                            <ms-icon name="search" size="18" />
+                            <input id="bk-q" name="q" value="@q.Q" class="ms-bigsearch__input" placeholder="Name, CNIC or phone" autocomplete="off" autofocus />
+                        </span>
+                    </form>
+                    <div data-ms-live-results class="ms-bstep">
+                        <div class="ms-listlabel">@(string.IsNullOrWhiteSpace(q.Q) ? "Recent & today" : "Matches")</div>
+                        @if (Model.Patients.Count == 0)
+                        {
+                            <div class="ms-dashedstate">
+                                <strong>No patient found</strong>
+                                <span class="ms-small ms-muted">Register them first — it takes about 20 seconds.</span>
+                                <a class="ms-btn ms-btn--primary ms-btn--h40" href="/patient/create?next=book@(string.IsNullOrWhiteSpace(q.Q) ? "" : "&q=" + Uri.EscapeDataString(q.Q))">Register new patient</a>
+                            </div>
+                        }
+                        else
+                        {
+                            <ul class="ms-picklist">
+                                @foreach (var p in Model.Patients)
+                                {
+                                    <li>
+                                        <a class="ms-pickrow@(p.Id == q.PatientId ? " is-selected" : "")" href="@U(("patientId", p.Id), ("step", 2))">
+                                            <span class="ms-avatar ms-avatar--teal ms-avatar--lg">@Fmt.Initials(p.Name)</span>
+                                            <span class="ms-pickrow__text">
+                                                <span class="ms-pickrow__name">@p.Name</span>
+                                                <span class="ms-pickrow__sub">@p.Cnic · @p.Phone</span>
+                                            </span>
+                                            <span class="ms-pickrow__meta">@p.Last</span>
+                                            <ms-icon name="chevron-right" size="18" />
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                    <a class="ms-addlink" href="/patient/create?next=book"><ms-icon name="plus" size="16" stroke="2.2" />New patient</a>
+                </div>
+                break;
+
+            case 2:
+                <div class="ms-bstep">
+                    <h2 class="ms-bstep__title">2 · What kind of appointment?</h2>
+                    <div role="radiogroup" aria-label="Appointment type" class="ms-typecards">
+                        @foreach (var t in Model.Types)
+                        {
+                            <a role="radio" aria-checked="@(t.Key == q.Type ? "true" : "false")" class="ms-typecard ms-typecard--@t.Key" href="@U(("type", t.Key), ("step", 3), ("spec", t.Key == "emg" ? null : q.Spec))" data-ms-key="@t.Shortcut">
+                                <span class="ms-typecard__icon"><ms-icon name="@t.Icon" size="24" stroke="2" /></span>
+                                <span class="ms-typecard__text">
+                                    <span class="ms-typecard__label">@t.Label</span>
+                                    <span class="ms-typecard__desc">@t.Description</span>
+                                </span>
+                                <span class="ms-typecard__foot"><span class="ms-typecard__fee">@t.FeeRange</span><span class="ms-muted">Press @t.Shortcut</span></span>
+                                <span class="ms-typecard__bar" aria-hidden="true"></span>
+                            </a>
+                        }
+                    </div>
+                </div>
+                break;
+
+            case 3:
+                <div class="ms-bstep">
+                    <h2 class="ms-bstep__title">3 · Choose a doctor</h2>
+                    <div role="group" aria-label="Filter by specialization" class="ms-pills">
+                        @foreach (var sp in Model.Specs)
+                        {
+                            <a class="ms-pill ms-pill--soft" href="@U(("spec", sp == "All" ? null : sp), ("step", 3))" aria-current="@(sp == (q.Spec ?? "All") ? "true" : "false")">@sp</a>
+                        }
+                    </div>
+                    @if (Model.Doctors.Count == 0)
+                    {
+                        <div class="ms-dashedstate"><strong>No doctors in @q.Spec</strong><span class="ms-small ms-muted">Pick another specialization.</span></div>
+                    }
+                    <ul class="ms-doccards">
+                        @foreach (var d in Model.Doctors)
+                        {
+                            var c = d.Card;
+                            var inner = $"{c.PrimarySpecialization}" + (string.IsNullOrEmpty(c.Room) ? "" : $" · {c.Room}");
+                            <li>
+                                @if (d.Disabled)
+                                {
+                                    <span class="ms-doccard is-disabled" aria-disabled="true">
+                                        <span class="ms-avatar ms-avatar--doc @Fmt.Avatar(c.Id)">@Fmt.Initials(c.FullName)</span>
+                                        <span class="ms-doccard__text">
+                                            <span class="ms-doccard__name">@c.FullName</span>
+                                            <span class="ms-doccard__sub">@inner</span>
+                                            <span class="ms-doccard__chips"><span class="ms-minichip">@d.Next</span><span class="ms-minichip ms-minichip--slate">—</span></span>
+                                        </span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <a class="ms-doccard@(c.Id == q.DoctorId ? " is-selected" : "")" href="@U(("doctorId", c.Id), ("date", null), ("time", null), ("step", 4))">
+                                        <span class="ms-avatar ms-avatar--doc @Fmt.Avatar(c.Id)">@Fmt.Initials(c.FullName)</span>
+                                        <span class="ms-doccard__text">
+                                            <span class="ms-doccard__name">@c.FullName</span>
+                                            <span class="ms-doccard__sub">@inner</span>
+                                            <span class="ms-doccard__chips"><span class="ms-minichip">@d.Next</span><span class="ms-minichip ms-minichip--slate">@Fmt.Money(d.Fee ?? 0)</span></span>
+                                        </span>
+                                    </a>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
+                break;
+
+            case 4:
+                var doc = Model.Doctor!.Card;
+                <div class="ms-bstep ms-bstep--roomy">
+                    <div class="ms-bstep__head">
+                        <h2 class="ms-bstep__title">4 · Pick a time with @doc.FullName</h2>
+                        <span class="ms-small ms-muted">@doc.SlotMinutes-minute slots · Sunday closed</span>
+                    </div>
+                    <div role="tablist" aria-label="Date" class="ms-datetabs">
+                        @foreach (var dt in Model.Dates)
+                        {
+                            <a role="tab" class="ms-datetab" aria-selected="@(dt.Date == Model.Date ? "true" : "false")" href="@U(("date", dt.Date), ("time", null), ("step", 4))">
+                                <span class="ms-datetab__dow">@dt.Dow</span>
+                                <span class="ms-datetab__day">@dt.Date.Day</span>
+                                <span class="ms-datetab__free">@(dt.Open ? $"{dt.Free} free" : "Closed")</span>
+                            </a>
+                        }
+                    </div>
+                    <div class="ms-slotlegend">
+                        <span><span class="ms-swatch ms-swatch--free"></span>Available</span>
+                        <span><span class="ms-swatch ms-swatch--booked"></span>Booked — can't be selected</span>
+                        <span><span class="ms-swatch ms-swatch--selected"></span>Selected</span>
+                        <span><span class="ms-swatch ms-swatch--past"></span>Past</span>
+                    </div>
+                    @if (Model.Periods.Count == 0)
+                    {
+                        <div class="ms-dashedstate"><strong>@doc.FullName isn't seeing patients on @Model.Date.ToString("dddd")</strong><span class="ms-small ms-muted">Pick another day.</span></div>
+                    }
+                    @foreach (var pd in Model.Periods)
+                    {
+                        <div class="ms-slotperiod">
+                            <div class="ms-slotperiod__label">@pd.Label</div>
+                            <div class="ms-slotgrid">
+                                @foreach (var sl in pd.Slots)
+                                {
+                                    if (sl.State == "free")
+                                    {
+                                        var on = Model.Start == sl.Start;
+                                        <a class="ms-slot" href="@U(("date", sl.Start.Date), ("time", sl.Start.ToString("HH:mm")), ("step", 4))" aria-pressed="@(on ? "true" : "false")">@sl.Time</a>
+                                    }
+                                    else if (sl.State == "booked")
+                                    {
+                                        <span class="ms-slot ms-slot--booked" aria-disabled="true" aria-label="@sl.Time, booked"><ms-icon name="lock" size="12" stroke="2.4" />@sl.Time</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="ms-slot ms-slot--past" aria-disabled="true" aria-label="@sl.Time, past">@sl.Time</span>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    }
+                    <div class="ms-bstep__foot">
+                        <span class="ms-small ms-muted">Break 1:00–3:00 PM · booked slots are skipped by Tab</span>
+                        @if (Model.Start is null)
+                        {
+                            <span class="ms-btn ms-btn--primary" aria-disabled="true">Review booking →</span>
+                        }
+                        else
+                        {
+                            <a class="ms-btn ms-btn--primary" href="@U(("step", 5))">Review booking →</a>
+                        }
+                    </div>
+                </div>
+                break;
+
+            case 5:
+                var dc = Model.Doctor!.Card;
+                <form method="post" action="/appointment/book" class="ms-bstep ms-bstep--roomy" data-ms-confirm-form>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="PatientId" value="@Model.Patient!.Id" />
+                    <input type="hidden" name="Type" value="@Model.Type!.Key" />
+                    <input type="hidden" name="DoctorId" value="@dc.Id" />
+                    <input type="hidden" name="Start" value="@Model.Start!.Value.ToString("yyyy-MM-ddTHH:mm")" />
+                    <h2 class="ms-bstep__title">5 · Review &amp; confirm</h2>
+                    @if (Model.Conflict)
+                    {
+                        <div role="alert" class="ms-conflict">
+                            <div class="ms-conflict__head">
+                                <ms-icon name="alert" size="22" />
+                                <div class="ms-conflict__text">
+                                    <strong class="ms-conflict__title">@Fmt.Time(Model.Start!.Value) just got taken</strong>
+                                    <span>Someone else booked it a moment ago. Nothing was saved — pick one of the nearest free times:</span>
+                                </div>
+                            </div>
+                            <div class="ms-conflict__actions">
+                                @foreach (var alt in Model.Alternatives)
+                                {
+                                    <a class="ms-btn ms-btn--outline ms-btn--h40 ms-num" href="@U(("date", alt.Date), ("time", alt.ToString("HH:mm")), ("step", 5))">@Fmt.Time(alt)</a>
+                                }
+                                <a class="ms-btn ms-btn--plain ms-btn--h40" href="@U(("time", null), ("step", 4))">See all times</a>
+                            </div>
+                        </div>
+                    }
+                    <dl class="ms-reviewgrid">
+                        <div class="ms-reviewcard"><dt>Patient</dt><dd class="ms-reviewcard__main">@Model.Patient.Name</dd><dd class="ms-reviewcard__sub ms-num">@Model.Patient.Cnic</dd></div>
+                        <div class="ms-reviewcard"><dt>Type</dt><dd class="ms-reviewcard__main ms-typetext--@Model.Type.Key">@Model.Type.Label</dd><dd class="ms-reviewcard__sub">@Model.Type.Short</dd></div>
+                        <div class="ms-reviewcard"><dt>Doctor</dt><dd class="ms-reviewcard__main">@dc.FullName</dd><dd class="ms-reviewcard__sub">@dc.PrimarySpecialization@(string.IsNullOrEmpty(dc.Room) ? "" : " · " + dc.Room)</dd></div>
+                        <div class="ms-reviewcard@(Model.Conflict ? " is-conflict" : "")"><dt>When</dt><dd class="ms-reviewcard__main ms-num">@whenLabel</dd><dd class="ms-reviewcard__sub">@minutes minutes</dd></div>
+                    </dl>
+                    <div class="ms-field">
+                        <label for="bk-note" class="ms-label">Reason for visit <span class="ms-label--muted">(optional)</span></label>
+                        <input id="bk-note" name="Note" class="ms-input" maxlength="200" placeholder="e.g. Chest pain on exertion, BP review" autocomplete="off" />
+                    </div>
+                    <fieldset class="ms-reminders">
+                        <legend>Reminders</legend>
+                        <label class="ms-check"><input type="checkbox" name="RemindHourBefore" value="true" checked />1 hour before (patient &amp; doctor)</label>
+                        <label class="ms-check"><input type="checkbox" name="RemindDayBefore" value="true" checked="@(Model.Start!.Value.Date > DateTime.Today)" disabled="@(Model.Start!.Value.Date <= DateTime.Today)" />1 day before (patient)@(Model.Start!.Value.Date <= DateTime.Today ? " · skipped, booked same day" : "")</label>
+                        <label class="ms-check"><input type="checkbox" name="SendSms" value="true" />Send confirmation SMS now</label>
+                    </fieldset>
+                    <div class="ms-bstep__foot ms-bstep__foot--plain">
+                        <a class="ms-btn ms-btn--plain" href="@U(("step", 4), ("time", Model.Conflict ? null : q.Time))">← Change time</a>
+                        @if (Model.Conflict)
+                        {
+                            <button type="submit" class="ms-btn ms-btn--primary ms-btn--lg" disabled><ms-icon name="check" size="18" stroke="2.4" />Confirm booking · Enter</button>
+                        }
+                        else
+                        {
+                            <button type="submit" class="ms-btn ms-btn--primary ms-btn--lg" data-ms-submit-once><ms-icon name="check" size="18" stroke="2.4" />Confirm booking · Enter</button>
+                        }
+                    </div>
+                </form>
+                break;
+        }
+    </section>
+
+    <partial name="_BookSummary" model="Model" />
+</div>

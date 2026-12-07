@@ -1,0 +1,22 @@
+@using Core.Data.DTO
+@using Core.Utils
+@model BookingVM
+@{
+    var when = Model.Start is DateTime s
+        ? (s.Date == DateTime.Today ? $"Today, {s:ddd d MMM}" : s.ToString("ddd d MMM")) + " · " + Fmt.Time(s)
+        : "—";
+}
+<aside aria-label="Booking summary" class="ms-booking__aside">
+    <h2 class="ms-panel__title">Summary</h2>
+    <dl class="ms-summary">
+        <div><dt>Patient</dt><dd>@(Model.Patient?.Name ?? "—")</dd></div>
+        <div><dt>Type</dt><dd>@(Model.Type?.Label ?? "—")</dd></div>
+        <div><dt>Doctor</dt><dd>@(Model.Doctor?.Card.FullName ?? "—")</dd></div>
+        <div><dt>Date &amp; time</dt><dd class="ms-num">@when</dd></div>
+    </dl>
+    <div class="ms-summary__fee">
+        <span>Consultation fee</span>
+        <strong class="ms-num">@(Model.Fee is decimal f ? Fmt.Money(f) : "—")</strong>
+    </div>
+    <p class="ms-summary__note">Collected at check-in. Tests and procedures are added to the bill after the visit.</p>
+</aside>

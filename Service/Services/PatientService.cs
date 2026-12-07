@@ -24,7 +24,7 @@ namespace Service.Services
         /// Name / MR contains the text; CNIC and phone match on digits, so "35202-1234567-1",
         /// "3520212345671", "0300 1234567" and "+92 300 1234567" all work.
         /// </summary>
-        private static IQueryable<Patient> ApplySearch(IQueryable<Patient> query, string? q)
+        internal static IQueryable<Patient> ApplySearch(IQueryable<Patient> query, string? q)
         {
             if (string.IsNullOrWhiteSpace(q)) return query;
             var text = q.Trim();
@@ -53,6 +53,27 @@ namespace Service.Services
                 if (filter.Gender is "F" or "M")
                     query = query.Where(p => p.Sex == filter.Gender);
 
+                var now = DateTime.Now;
+                var appts = _unitOfWork.AppointmentRepository.Query().Where(a => a.DeletedOn == null);
+                var visits = appts.Where(a => a.Status == AppointmentStatus.Completed);
+                switch (filter.Visit)
+                {
+                    case "30d":
+                        var d30 = now.AddDays(-30);
+                        query = query.Where(p => visits.Any(a => a.PatientId == p.Id && a.Start >= d30));
+                        break;
+                    case "6m":
+                        var m6 = now.AddMonths(-6);
+                        query = query.Where(p => visits.Any(a => a.PatientId == p.Id && a.Start >= m6));
+                        break;
+                    case "never":
+                        query = query.Where(p => !visits.Any(a => a.PatientId == p.Id));
+                        break;
+                }
+                if (filter.DoctorId is int did)
+                    query = query.Where(p => appts.Any(a => a.PatientId == p.Id && a.DoctorId == did && a.Status != AppointmentStatus.Cancelled));
+                var upcoming = appts.Where(a => a.Start >= now && AppointmentStatus.Open.Contains(a.Status));
+
                 var total = await query.CountAsync();
                 var rows = await query
                     .OrderBy(p => p.FullName)
@@ -66,7 +87,11 @@ namespace Service.Services
                         Cnic = p.Cnic,
                         Phone = p.Phone,
                         DateOfBirth = p.DateOfBirth,
-                        Sex = p.Sex
+                        Sex = p.Sex,
+                        LastVisit = visits.Where(a => a.PatientId == p.Id && a.Start < now).Max(a => (DateTime?)a.Start),
+                        NextAppointmentId = upcoming.Where(a => a.PatientId == p.Id).OrderBy(a => a.Start).Select(a => (int?)a.Id).FirstOrDefault(),
+                        NextAppointment = upcoming.Where(a => a.PatientId == p.Id).OrderBy(a => a.Start).Select(a => (DateTime?)a.Start).FirstOrDefault(),
+                        NextStatus = upcoming.Where(a => a.PatientId == p.Id).OrderBy(a => a.Start).Select(a => a.Status).FirstOrDefault()
                     })
                     .ToListAsync();
 
@@ -77,7 +102,9 @@ namespace Service.Services
                     Rows = rows,
                     Total = total,
                     Registered = await Active.CountAsync(),
-                    AddedThisMonth = await Active.CountAsync(p => p.CreatedOn >= monthStart)
+                    AddedThisMonth = await Active.CountAsync(p => p.CreatedOn >= monthStart),
+                    Doctors = await _unitOfWork.DoctorRepository.Query().Where(d => d.DeletedOn == null && d.IsActive)
+                        .OrderBy(d => d.FullName).Select(d => new OptionVM(d.Id, d.FullName, null)).ToListAsync()
                 };
                 _resultModel.Success = true;
             }
@@ -120,7 +147,17 @@ namespace Service.Services
                     _resultModel.Message = MessageString.NotFound;
                     return _resultModel;
                 }
-                _resultModel.Data = new PatientProfileVM { Patient = _mapper.Map<PatientVM>(patient) };
+                var now = DateTime.Now;
+                var mine = _unitOfWork.AppointmentRepository.Query().Where(a => a.PatientId == id && a.DeletedOn == null);
+                var history = await AppointmentService.Summaries(mine).OrderByDescending(a => a.Start).ToListAsync();
+                _resultModel.Data = new PatientProfileVM
+                {
+                    Patient = _mapper.Map<PatientVM>(patient),
+                    History = history,
+                    NextAppointment = history.Where(a => a.Start >= now.AddMinutes(-30) && AppointmentStatus.Open.Contains(a.Status))
+                                             .OrderBy(a => a.Start).FirstOrDefault(),
+                    Visits = await VisitsAsync(mine)
+                };
                 _resultModel.Success = true;
             }
             catch (Exception ex)
@@ -130,6 +167,16 @@ namespace Service.Services
             }
             return _resultModel;
         }
+
+        /// <summary>Completed consultations, newest first (visit fields are filled in by the doctor's queue).</summary>
+        protected virtual async Task<List<VisitRecordVM>> VisitsAsync(IQueryable<Appointment> mine) =>
+            await mine.Where(a => a.Status == AppointmentStatus.Completed).OrderByDescending(a => a.Start)
+                .Select(a => new VisitRecordVM
+                {
+                    AppointmentId = a.Id,
+                    Title = (a.Type == AppointmentType.Emergency ? "Emergency" : a.Type == AppointmentType.FollowUp ? "Follow-up" : "OPD consultation") + " · " + a.Doctor!.FullName,
+                    When = a.Start
+                }).ToListAsync();
 
         public async Task<ResultModel> CreateOrUpdate(PatientVM model)
         {

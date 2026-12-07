@@ -1,0 +1,46 @@
+@using Core.Data.DTO
+@using Core.Utils
+@model AppointmentSummaryVM
+@{
+    ViewData["Title"] = $"Booked · {Model.Number}";
+    ViewData["Nav"] = "book";
+    var when = (Model.Start.Date == DateTime.Today ? $"Today, {Model.Start:ddd d MMM}" : Model.Start.ToString("ddd d MMM")) + " · " + Fmt.Time(Model.Start);
+    var summary = new BookingVM
+    {
+        Patient = new BookingPatientVM { Name = Model.PatientName },
+        Type = new BookingTypeVM { Label = MediSlot.Models.Ui.TypeLabel(Model.Type) },
+        Doctor = new BookingDoctorVM { Card = new DoctorCardVM { FullName = Model.DoctorName } },
+        Start = Model.Start,
+        Fee = Model.Fee
+    };
+}
+
+<partial name="_Alerts" />
+
+<div class="ms-pagehead ms-pagehead--end">
+    <div class="ms-pagehead__text ms-pagehead__text--tight">
+        <h1 class="ms-pagehead__title">Book appointment</h1>
+        <span class="ms-pagehead__sub">Each choice moves you forward. Tab to move, Enter to pick, Esc to go back a step.</span>
+    </div>
+    <a class="ms-btn ms-btn--plain" href="/dashboard/index"><ms-icon name="x" size="16" />Close</a>
+</div>
+
+<div class="ms-booking">
+    <section class="ms-booking__main">
+        <div role="status" class="ms-done">
+            <span class="ms-done__icon"><ms-icon name="check" size="32" stroke="2.4" /></span>
+            <h2 class="ms-done__title">Appointment booked · @Model.Number</h2>
+            <p class="ms-done__text ms-num">@Model.PatientName with @Model.DoctorName · @when</p>
+            @if (Model.Status == "requested")
+            {
+                <span class="ms-badge ms-badge--requested ms-badge--pill"><ms-icon name="clock" size="14" stroke="2.4" />Requested · confirm with the patient to send reminders</span>
+            }
+            <div class="ms-done__actions">
+                <a class="ms-btn ms-btn--primary" href="/appointment/details?id=@Model.Id">Open appointment<ms-icon name="arrow-right" size="16" stroke="2.2" /></a>
+                <a class="ms-btn ms-btn--secondary" href="/appointment/book">Book another</a>
+                <a class="ms-btn ms-btn--plain" href="/dashboard/index">Back to dashboard</a>
+            </div>
+        </div>
+    </section>
+    <partial name="_BookSummary" model="summary" />
+</div>

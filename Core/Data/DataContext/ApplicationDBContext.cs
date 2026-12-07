@@ -20,6 +20,9 @@ namespace Core.Data.DataContext
         public DbSet<Specialization> Specialization { get; set; }
         public DbSet<Doctor> Doctor { get; set; }
         public DbSet<DoctorSpecialization> DoctorSpecialization { get; set; }
+        public DbSet<DoctorSchedule> DoctorSchedule { get; set; }
+        public DbSet<Appointment> Appointment { get; set; }
+        public DbSet<AppointmentEvent> AppointmentEvent { get; set; }
         // public DbSet<{Entity}> {Entity} { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -57,6 +60,31 @@ namespace Core.Data.DataContext
                 e.HasKey(x => new { x.DoctorId, x.SpecializationId });
                 e.HasOne(x => x.Doctor).WithMany(d => d.Specializations).HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(x => x.Specialization).WithMany(s => s.Doctors).HasForeignKey(x => x.SpecializationId).OnDelete(DeleteBehavior.Restrict);
+            });
+            builder.Entity<DoctorSchedule>(e =>
+            {
+                e.ToTable($"tbl{nameof(DoctorSchedule)}");
+                e.HasIndex(x => new { x.DoctorId, x.Day, x.Hour }).IsUnique();
+                e.HasOne(x => x.Doctor).WithMany().HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Cascade);
+            });
+            builder.Entity<Appointment>(e =>
+            {
+                e.ToTable($"tbl{nameof(Appointment)}");
+                e.HasIndex(x => x.Number).IsUnique();
+                // A slot can be held by only one live appointment: the database is the last line of defence
+                // against double booking (the booking service also checks overlaps in a serializable transaction).
+                e.HasIndex(x => new { x.DoctorId, x.Start }).IsUnique()
+                    .HasFilter("[Status] <> 'cancelled' AND [DeletedOn] IS NULL")
+                    .HasDatabaseName("UX_tblAppointment_DoctorSlot");
+                e.HasIndex(x => new { x.PatientId, x.Start });
+                e.HasIndex(x => x.Start);
+                e.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.Doctor).WithMany().HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Restrict);
+            });
+            builder.Entity<AppointmentEvent>(e =>
+            {
+                e.ToTable($"tbl{nameof(AppointmentEvent)}");
+                e.HasOne(x => x.Appointment).WithMany(a => a.Events).HasForeignKey(x => x.AppointmentId).OnDelete(DeleteBehavior.Cascade);
             });
             // builder.Entity<{Entity}>().ToTable($"tbl{nameof({Entity})}");
         }

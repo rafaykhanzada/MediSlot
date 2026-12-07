@@ -330,4 +330,80 @@
         if (navigator.clipboard) { navigator.clipboard.writeText(input.value).then(done, function () { document.execCommand('copy'); done(); }); }
         else { document.execCommand('copy'); done(); }
     });
+
+    /* ---------------- Booking wizard keys: Esc = back a step, 1/2/3 = type, Enter = confirm ---------------- */
+    (function () {
+        var steps = document.querySelector('[data-ms-booking]');
+        if (!steps) { return; }
+        var typing = function (el) { return el && (el.matches('input, select, textarea') || el.isContentEditable); };
+        document.addEventListener('keydown', function (e) {
+            if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) { return; }
+            if (document.querySelector('.ms-modal-backdrop:not([hidden])')) { return; }
+            if (e.key === 'Escape' && !document.querySelector('[data-ms-menu-button][aria-expanded="true"]')) {
+                var back = steps.getAttribute('data-back');
+                if (back) { window.location.href = back; }
+                return;
+            }
+            if (typing(e.target)) { return; }
+            var card = document.querySelector('[data-ms-key="' + e.key + '"]');
+            if (card) { e.preventDefault(); card.click(); return; }
+            if (e.key === 'Enter') {
+                var form = document.querySelector('[data-ms-confirm-form]');
+                var btn = form && form.querySelector('[data-ms-submit-once]');
+                if (btn && !btn.disabled && !e.target.closest('a, button')) { e.preventDefault(); form.requestSubmit(btn); }
+            }
+        });
+    })();
+
+    /* ---------------- Submit buttons that must not double-post ---------------- */
+    document.addEventListener('submit', function (e) {
+        var btn = e.target.querySelector('[data-ms-submit-once]');
+        if (!btn || e.defaultPrevented) { return; }
+        setTimeout(function () { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }, 0);
+    });
+
+    /* ---------------- Doctors › weekly availability grid ---------------- */
+    document.querySelectorAll('[data-ms-availability]').forEach(function (form) {
+        var save = form.querySelector('[data-ms-av-save]');
+        var reset = form.querySelector('[data-ms-av-reset]');
+        var summary = form.querySelector('[data-ms-av-summary]');
+        var warn = form.querySelector('[data-ms-av-warn]');
+        var warnText = form.querySelector('[data-ms-av-warn-text]');
+        var len = form.querySelector('select[name="SlotMinutes"]');
+        var booked = Number(form.getAttribute('data-booked')) || 0;
+
+        function update() {
+            var changes = 0, open = 0;
+            form.querySelectorAll('.ms-avcell').forEach(function (cell) {
+                var box = cell.querySelector('input[type="checkbox"]');
+                if (!box) { return; }
+                if (box.checked) { open++; }
+                if (cell.classList.contains('is-locked')) { return; }
+                var changed = (box.checked ? '1' : '0') !== box.getAttribute('data-initial');
+                if (changed) { changes++; }
+                cell.classList.toggle('is-changed', changed);
+                cell.title = box.checked ? 'Click to close' : 'Click to open';
+                cell.querySelector('.ms-avcell__text').textContent = box.checked ? (changed ? 'Open •' : 'Open') : (changed ? 'Closed •' : '—');
+            });
+            if (len && len.value !== len.getAttribute('data-initial')) { changes++; }
+            var perHour = 60 / (Number(len && len.value) || 30);
+            if (summary) {
+                summary.textContent = (open * perHour) + ' slots open this week · ' + booked + ' already booked' +
+                    (changes ? ' · ' + changes + ' unsaved change' + (changes > 1 ? 's' : '') : '');
+            }
+            if (save) {
+                save.disabled = changes === 0;
+                save.textContent = changes ? 'Save ' + changes + ' change' + (changes > 1 ? 's' : '') : 'Save changes';
+            }
+            if (reset) { reset.disabled = changes === 0; }
+        }
+
+        form.addEventListener('change', function () { if (warn) { warn.hidden = true; } update(); });
+        form.addEventListener('click', function (e) {
+            var locked = e.target.closest('[data-ms-locked]');
+            if (locked && warn) { warnText.textContent = locked.getAttribute('data-ms-locked'); warn.hidden = false; }
+        });
+        form.addEventListener('reset', function () { setTimeout(function () { if (warn) { warn.hidden = true; } update(); }, 0); });
+        update();
+    });
 })();

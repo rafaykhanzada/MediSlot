@@ -7,6 +7,7 @@ Judgement calls made during the autonomous build (2026-12-07). Each entry: what 
 _(items that are stubbed or need a human decision)_
 
 - **Staff invites are not emailed.** There is no email sender in the project. "Add staff member" creates the account without a password and shows the admin a one-time set-password link (Identity reset token, valid 24 hours) to copy and send. The button says "Create invite" and the email hint says the admin gets a link, instead of the design's "Send invite" / "An invite … is sent here", so the screen doesn't claim an email went out. To finish: add an `IEmailSender`, email the link from `StaffService.Invite`, and restore the design copy.
+- **No per-date schedule exceptions.** Doctors' availability is a weekly template plus the on-leave flag. A one-off day off or extra session needs either a "schedule exceptions" table or temporarily editing the week. Decide whether that is needed.
 
 ## General
 
@@ -52,3 +53,21 @@ _(items that are stubbed or need a human decision)_
 - **Doctor invite** creates both the account and a doctor profile with the chosen specialization, PMDC number and fees (defaults 2,000 / 4,000 / 1,000 as in the design); other profile fields are filled in later on the doctor profile.
 - **User names** come from the email's local part (`owais.qureshi`), with a number added if taken. Staff can sign in with either.
 - **Seeded** Rabia Saleem and Asma Javed (receptionists) and Kashif Mahmood (admin) from the design, plus Dr. Owais Qureshi (ENT) left in the "Invited" state, as in the design's after-invite view.
+
+## 4. Schedules & booking
+
+- **Weekly template, not per-date.** Availability is a recurring weekly pattern (`tblDoctorSchedule`: doctor, weekday, hour). The grid shows the current week's dates (as in the design) but changes apply to every week. Leave is the existing on-leave flag. Per-date exceptions (a single day off) are not modelled — see Needs review.
+- **Clinic hours** are fixed in code (`ClinicHours`): Monday–Saturday, 9 AM–1 PM and 3–8 PM, break 1–3 PM, Sunday closed, as the design states.
+- **Slots** come from the open hours and the doctor's slot length (15/20/30 min). A slot is booked if any live appointment overlaps it, past if it has started.
+- **Locked hours.** An hour can't be closed while there are upcoming live appointments on that weekday and hour (any future week); the cell shows how many and explains why when clicked. The server refuses too.
+- **Who edits hours:** admins, and doctors for their own grid ("Availability" in the doctor sidebar). Receptionists see it read-only.
+- **Double booking is prevented three ways:** (1) the slot picker only offers free slots; (2) booking re-checks the slot and the patient's own overlaps inside a serializable transaction; (3) a filtered unique index on (DoctorId, Start) for non-cancelled rows. The context uses SQL Server retry-on-failure, so the transaction runs through the execution strategy (`IUnitOfWork.InTransactionAsync`), which also means a deadlock between two simultaneous bookings is retried and the loser sees "just got taken". Verified by posting the same slot from two receptionists at once: one 302, one 409 with alternatives.
+- **The conflict variant** (BookingConflict) is shown both when the confirm POST loses the race (HTTP 409) and when the review step is opened for a slot that has meanwhile been taken. The design's copy "Another receptionist (Counter 2) booked it…" was generalised to "Someone else booked it a moment ago", because the other booking may come from the portal.
+- **Wizard state lives in the query string** (`/appointment/book?patientId=…&type=…&doctorId=…&date=…&time=…&step=…`), so each step is a plain link, back/forward work, and the server re-validates every choice on each step (a doctor who goes on leave or a slot that gets taken drops out).
+- **New bookings start as "Requested"** (as in the design's done state). Same-day bookings can't schedule the 1-day reminder; the checkbox is disabled with a note.
+- **Same patient, same time:** refused with a message naming the other appointment.
+- **A reason-for-visit field** was added to the review step (optional); the appointment, queue and profile show it.
+- **Emergency:** doctors without an emergency fee are shown but disabled ("No emergency cover"); on-call doctors are listed first and labelled "On call now". Emergencies still take a slot.
+- **Appointment numbers** are `APT-{n}` from a running number (unique index; allocated inside the booking transaction).
+- **Duty badges** on the Doctors page now use today's hours: On leave, On call, On duty, "Until 1 PM" (last block ends within two hours), "From 4 PM", "Off today".
+- **Seed data** is generated relative to the moment the database is seeded: ~10 weeks of history (completed / no-show / cancelled) and the next 6 days (requested / confirmed), with today's appointments progressed according to the time of day. The design's two walk-through appointments (Ahmed Raza 4:30 PM, Imran Siddiqui 5:00 PM with Dr. Ayesha Khan) are only created if those times are still ahead when seeding runs. This run seeded at 11 PM, so today's clinic day is already finished in the dev database.

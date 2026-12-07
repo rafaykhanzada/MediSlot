@@ -2107,7 +2107,8 @@ a.ms-pill {
 /* Duty badges (doctor availability today) */
 .ms-badge--duty  { background: #DCFCE7; color: #166534; }
 .ms-badge--call  { background: #DBEAFE; color: #1E40AF; }
-.ms-badge--later { background: #F1F5F9; color: #334155; }
+.ms-badge--later,
+.ms-badge--until { background: #F1F5F9; color: #334155; }
 .ms-badge--off   { background: #F1F5F9; color: #475569; }
 .ms-badge--leave { background: #FEF3C7; color: #92400E; }
 
@@ -2296,3 +2297,136 @@ a.ms-pill {
 
 .ms-menu__item--danger,
 .ms-menu__item--danger:hover { color: var(--ms-danger); }
+
+/* Page head with the action aligned to the bottom of the title block */
+.ms-pagehead--end { align-items: flex-end; }
+
+/* Large confirm button (48px) */
+.ms-btn--lg { height: 48px; padding: 0 22px; font-size: 15px; font-weight: 700; }
+
+/* Badge with an icon, pill-shaped (e.g. "Requested · confirm with the patient…") */
+.ms-badge--pill {
+    height: 28px;
+    padding: 0 12px 0 8px;
+    border-radius: var(--ms-radius-pill);
+    gap: 6px;
+    font-size: 13px;
+}
+
+/* Add link with a plus icon ("New patient") */
+.ms-addlink {
+    align-self: flex-start;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* Section label in lists ("Recent & today") */
+.ms-listlabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ms-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* Dashed empty state inside a card */
+.ms-dashedstate {
+    padding: 24px;
+    border: 1px dashed var(--ms-border-strong);
+    border-radius: var(--ms-radius-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    text-align: center;
+}
+
+/* Small status chips on cards ("Next: today 4:00 PM", "PKR 3,000") */
+.ms-minichip {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: var(--ms-radius-xs);
+    background: var(--ms-primary-soft);
+    color: var(--ms-teal-800);
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ms-minichip--slate { background: var(--ms-disabled-soft); color: var(--ms-text-label); }
+
+/* Legend swatches (slot states, availability grid) */
+.ms-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    flex: none;
+    display: inline-block;
+}
+
+.ms-swatch--free     { border: 1px solid var(--ms-teal-300); background: var(--ms-surface); }
+.ms-swatch--booked   { border: 1px solid var(--ms-border-strong); background: repeating-linear-gradient(135deg, #E2E8F0 0 3px, #F8FAFC 3px 6px); }
+.ms-swatch--selected { background: var(--ms-primary); }
+.ms-swatch--past     { border: 1px dashed var(--ms-border-strong); background: var(--ms-chrome-field); }
+.ms-swatch--open     { border: 1px solid var(--ms-teal-300); background: var(--ms-teal-100); }
+.ms-swatch--locked   { background: var(--ms-primary); }
+.ms-swatch--closed   { border: 1px solid var(--ms-border-strong); background: var(--ms-surface); }
+.ms-swatch--break    { border: 1px solid var(--ms-border-strong); background: repeating-linear-gradient(135deg, #E2E8F0 0 3px, #F8FAFC 3px 6px); }
+.ms-swatch--sm       { width: 16px; height: 16px; border-radius: 4px; }
+
+/* Bookable time slot buttons */
+.ms-slotgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 8px;
+}
+
+.ms-slot {
+    height: 44px;
+    border-radius: var(--ms-radius-md);
+    font-weight: 600;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid var(--ms-teal-300);
+    background: var(--ms-surface);
+    color: var(--ms-teal-800);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+a.ms-slot:hover { border-color: var(--ms-primary); color: var(--ms-teal-800); }
+
+.ms-slot[aria-pressed="true"],
+.ms-slot[aria-pressed="true"]:hover {
+    border-color: var(--ms-primary);
+    background: var(--ms-primary);
+    color: var(--ms-on-primary);
+}
+
+.ms-slot--booked {
+    font-weight: 400;
+    color: var(--ms-muted);
+    text-decoration: line-through;
+    border-color: var(--ms-border-strong);
+    background: repeating-linear-gradient(135deg, #E2E8F0 0 3px, #F8FAFC 3px 6px);
+    cursor: not-allowed;
+}
+
+.ms-slot--past {
+    font-weight: 400;
+    color: var(--ms-disabled-fg);
+    border: 1px dashed var(--ms-border-strong);
+    background: var(--ms-chrome-field);
+    cursor: default;
+}

@@ -39,12 +39,13 @@ _(written at the end of the run)_
 - [x] Build, run, commit
 
 ### 4. Schedules & booking
-- [ ] DoctorSchedule + Appointment models + migration (`AddScheduling`), unique slot index
-- [ ] Weekly schedule editor per doctor
-- [ ] Booking flow: patient → doctor → date → slot → type/reason → confirm
-- [ ] Server-side clash check (transaction + filtered unique index) and slot-clash UI variant
-- [ ] Seed schedules + appointments
-- [ ] Build, run, commit
+- [x] DoctorSchedule + Appointment + AppointmentEvent models, migration `AddScheduling`, filtered unique slot index `UX_tblAppointment_DoctorSlot`
+- [x] Weekly availability grid on the Doctors page (open/close hours, hours with bookings locked, slot length; admin or the doctor), live duty badges
+- [x] Booking wizard: patient (live search) → type → doctor (spec filter, next free, fee) → date & slot → review & confirm → done
+- [x] Server-side clash check (serializable, retry-safe transaction + unique index + same-patient overlap) and the slot-conflict variant with nearest free times — verified with two simultaneous bookings
+- [x] Patients list: last visit / next appointment columns, visit and doctor filters; profile: next appointment, history, visits
+- [x] Seed schedules + ~1,080 appointments with activity logs
+- [x] Build, run, commit
 
 ### 5. Appointment detail, calendar, queue
 - [ ] Appointment detail (status actions, timeline, out-of-date / stale variant)

@@ -65,7 +65,7 @@ namespace Service.Services
                     Selected = list.FirstOrDefault(d => d.Id == id) ?? list.FirstOrDefault(),
                     TotalDoctors = all.Count,
                     TotalSpecializations = await _unitOfWork.SpecializationRepository.Query().CountAsync(s => s.DeletedOn == null),
-                    OnDutyNow = all.Count(d => d.DutyKind == "duty")
+                    OnDutyNow = all.Count(d => d.DutyKind is "duty" or "until")
                 };
                 _resultModel.Success = true;
             }
@@ -206,16 +206,35 @@ namespace Service.Services
         }
 
         /// <summary>
-        /// Duty label from the profile flags. The scheduling module refines "On duty" with today's hours
-        /// ("Until 3 PM", "Off today").
+        /// Duty badge from the profile flags and today's open hours: On leave, On call, On duty,
+        /// "Until 1 PM" (last open block ends within two hours), "From 4 PM", "Off today".
         /// </summary>
-        protected virtual Task ApplyDutyAsync(List<DoctorCardVM> cards)
+        private async Task ApplyDutyAsync(List<DoctorCardVM> cards)
         {
+            var now = DateTime.Now;
+            var ids = cards.Select(c => c.Id).ToList();
+            var day = ClinicHours.DayOf(now);
+            var rows = await _unitOfWork.DoctorScheduleRepository.Query()
+                .Where(s => ids.Contains(s.DoctorId) && s.Day == day).Select(s => new { s.DoctorId, s.Hour }).ToListAsync();
             foreach (var c in cards)
             {
-                (c.Duty, c.DutyKind) = c.IsOnLeave ? ("On leave", "leave") : c.IsOnCall ? ("On call", "call") : ("On duty", "duty");
+                var hours = rows.Where(r => r.DoctorId == c.Id).Select(r => r.Hour).ToHashSet();
+                if (c.IsOnLeave) { (c.Duty, c.DutyKind) = ("On leave", "leave"); continue; }
+                if (c.IsOnCall) { (c.Duty, c.DutyKind) = ("On call", "call"); continue; }
+                if (hours.Contains(now.Hour))
+                {
+                    var end = now.Hour;
+                    while (hours.Contains(end)) end++;
+                    var later = hours.Any(h => h > end);
+                    var endsAt = now.Date.AddHours(end);
+                    (c.Duty, c.DutyKind) = !later && endsAt - now <= TimeSpan.FromHours(2)
+                        ? ($"Until {Fmt.Time(endsAt)}", "until")
+                        : ("On duty", "duty");
+                    continue;
+                }
+                var next = hours.Where(h => h > now.Hour).OrderBy(h => h).Cast<int?>().FirstOrDefault();
+                (c.Duty, c.DutyKind) = next is int n ? ($"From {Fmt.Time(now.Date.AddHours(n))}", "later") : ("Off today", "off");
             }
-            return Task.CompletedTask;
         }
     }
 }
