@@ -438,7 +438,7 @@
     document.addEventListener('keydown', function (e) {
         if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) { return; }
         var t = e.target;
-        if (t.closest('input, textarea, select, [contenteditable="true"]') || document.querySelector('.ms-modal-backdrop:not([hidden])')) { return; }
+        if (t.closest('input, textarea, select, [contenteditable="true"]') || document.querySelector('.ms-modal-backdrop:not([hidden]), .ms-drawer:not([hidden])')) { return; }
         var link = document.querySelector('[data-ms-shortcut="' + e.key.toLowerCase() + '"]');
         if (link && link.href) { e.preventDefault(); window.location.href = link.href; }
     });
@@ -463,5 +463,91 @@
     });
     if (document.querySelector('[data-ms-autoprint="true"]')) {
         window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
+    }
+
+    /* ---------------- Notification centre: top-bar slide-over loaded from /notification/panel ----------------
+       Links [data-ms-panel-nav] and forms [data-ms-panel-form] inside it reload the panel in place;
+       without JS the same links go to /notification/index. */
+    var drawer = document.querySelector('[data-ms-drawer]');
+    var drawerBody = drawer && drawer.querySelector('[data-ms-drawer-body]');
+    var drawerOpener = null;
+
+    function syncUnread() {
+        var root = drawerBody && drawerBody.querySelector('[data-ms-unread]');
+        if (!root) { return; }
+        var n = parseInt(root.getAttribute('data-ms-unread'), 10) || 0;
+        document.querySelectorAll('.ms-topbar__alerts').forEach(function (bell) {
+            var badge = bell.querySelector('.ms-count');
+            if (n > 0) {
+                if (!badge) { badge = document.createElement('span'); badge.className = 'ms-count'; bell.appendChild(badge); }
+                badge.textContent = n;
+            } else if (badge) { badge.remove(); }
+            bell.setAttribute('aria-label', 'Notifications, ' + n + ' unread');
+        });
+        document.querySelectorAll('.ms-nav__link[href="/notification/index"]').forEach(function (link) {
+            var count = link.querySelector('.ms-nav__count');
+            if (n > 0) {
+                if (!count) { count = document.createElement('span'); count.className = 'ms-nav__count'; link.appendChild(count); }
+                count.textContent = n;
+            } else if (count) { count.remove(); }
+        });
+    }
+
+    function loadPanel(url, init) {
+        drawerBody.setAttribute('aria-busy', 'true');
+        return fetch(url, Object.assign({ credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } }, init || {}))
+            .then(function (r) {
+                if (!r.ok || r.redirected && r.url.indexOf('/notification/') === -1) { throw new Error('panel ' + r.status); }
+                return r.text();
+            })
+            .then(function (html) { drawerBody.innerHTML = html; syncUnread(); })
+            .catch(function () { window.location.href = '/notification/index'; })
+            .finally(function () { drawerBody.removeAttribute('aria-busy'); });
+    }
+
+    function closeDrawer() {
+        if (!drawer || drawer.hidden) { return; }
+        drawer.hidden = true;
+        document.body.classList.remove('ms-noscroll');
+        if (drawerOpener) { drawerOpener.focus(); }
+    }
+
+    if (drawer && drawerBody) {
+        document.querySelectorAll('[data-ms-drawer-open]').forEach(function (opener) {
+            opener.addEventListener('click', function (e) {
+                if (e.ctrlKey || e.metaKey || e.shiftKey) { return; }
+                e.preventDefault();
+                drawerOpener = opener;
+                drawer.hidden = false;
+                document.body.classList.add('ms-noscroll');
+                loadPanel(opener.getAttribute('data-ms-drawer-open')).then(function () {
+                    var h = drawerBody.querySelector('#nc-h');
+                    if (h) { h.focus(); }
+                });
+            });
+        });
+        drawer.addEventListener('click', function (e) {
+            if (e.target.closest('[data-ms-drawer-close]')) { e.preventDefault(); closeDrawer(); return; }
+            var link = e.target.closest('a[data-ms-panel-nav]');
+            if (link) { e.preventDefault(); loadPanel(link.getAttribute('href')); }
+        });
+        drawer.addEventListener('submit', function (e) {
+            var form = e.target.closest('form[data-ms-panel-form]');
+            if (!form) { return; }
+            e.preventDefault();
+            var data = new FormData(form);
+            if ((form.getAttribute('method') || 'get').toLowerCase() === 'get') {
+                loadPanel(form.getAttribute('action') + '?' + new URLSearchParams(data).toString());
+            } else {
+                loadPanel(form.getAttribute('action'), { method: 'POST', body: data });
+            }
+        });
+        drawer.addEventListener('change', function (e) {
+            var form = e.target.closest('form[data-ms-panel-form][data-ms-autosubmit]');
+            if (form) { form.requestSubmit(); }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !drawer.hidden) { closeDrawer(); }
+        });
     }
 })();

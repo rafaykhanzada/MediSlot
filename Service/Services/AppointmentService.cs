@@ -16,6 +16,7 @@ namespace Service.Services
         IScheduleService scheduleService,
         IDoctorService doctorService,
         IBillingService billingService,
+        INotificationService notificationService,
         UserManager<User> userManager,
         ILogger<AppointmentService> logger) : IAppointmentService
     {
@@ -24,6 +25,7 @@ namespace Service.Services
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IScheduleService _scheduleService = scheduleService;
         private readonly IDoctorService _doctorService = doctorService;
+        private readonly INotificationService _notificationService = notificationService;
         private readonly IBillingService _billingService = billingService;
         private readonly UserManager<User> _userManager = userManager;
         private readonly ILogger<AppointmentService> _logger = logger;
@@ -302,8 +304,8 @@ namespace Service.Services
 
         private sealed record BookOutcome(int Id, string? Error, List<DateTime>? Alternatives);
 
-        /// <summary>Side effects after a booking (notifications module).</summary>
-        private Task OnBookedAsync(int appointmentId) => Task.CompletedTask;
+        /// <summary>Side effects after a booking: notify the patient and the doctor.</summary>
+        private Task OnBookedAsync(int appointmentId) => _notificationService.AppointmentBookedAsync(appointmentId);
 
         // ------------------------------------------------------------------ Reads
 

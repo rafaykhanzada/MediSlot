@@ -5,12 +5,18 @@
 @inject IFileVersionProvider FileVersion
 @inject Service.IServices.IAppointmentService Appointments
 @inject Service.IServices.IDoctorService Doctors
+@inject Service.IServices.INotificationService Notifications
 @{
     var account = User.Identity?.IsAuthenticated == true ? await UserManager.GetUserAsync(User) : null;
     var shell = ShellUser.From(User, account);
     if (shell.IsDoctor && account != null && await Doctors.GetByUser(account.Id) is { } ownCard)
     {
         shell.QueueCount = await Appointments.WaitingCount(ownCard.Id, DateTime.Now);
+    }
+    if (account != null)
+    {
+        var scope = await Notifications.ScopeAsync(account.Id, User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(c => c.Value));
+        shell.Unread = await Notifications.UnreadCount(account.Id, scope, DateTime.Now);
     }
     var sprite = FileVersion.AddFileVersionToPath(Context.Request.PathBase, "/assets/images/icons.svg");
 }
@@ -40,6 +46,12 @@
                 @RenderBody()
             </main>
         </div>
+    </div>
+
+    @* Notification centre slide-over (filled by site.js from /notification/panel) *@
+    <div class="ms-drawer" data-ms-drawer hidden>
+        <div class="ms-drawer__backdrop" data-ms-drawer-close></div>
+        <aside class="ms-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="nc-h" data-ms-drawer-body></aside>
     </div>
 
     @* vendor → theme → site *@

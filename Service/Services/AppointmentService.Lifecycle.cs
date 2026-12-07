@@ -468,7 +468,7 @@ namespace Service.Services
             return _resultModel;
         }
 
-        /// <summary>Side effects after a status change: the bill (check-in, completion, cancellation after check-in).</summary>
+        /// <summary>Side effects after a status change: the bill (check-in, completion, cancellation after check-in) and notifications.</summary>
         private async Task OnStatusChangedAsync(int appointmentId, string from, string to)
         {
             try
@@ -492,9 +492,11 @@ namespace Service.Services
                 // The status change is saved; a billing hiccup must not undo it. The bill is re-created on the next visit to the bill page.
                 _logger.LogError(ex, "Billing side effect failed for appointment {Id} ({From} → {To})", appointmentId, from, to);
             }
+            // After billing, so the completion notice can quote the bill total.
+            await _notificationService.AppointmentStatusChangedAsync(appointmentId, from, to);
         }
 
-        /// <summary>Side effects after a reschedule (notifications module).</summary>
-        private Task OnRescheduledAsync(int appointmentId, DateTime from) => Task.CompletedTask;
+        /// <summary>Side effects after a reschedule: notify the patient and the doctor.</summary>
+        private Task OnRescheduledAsync(int appointmentId, DateTime from) => _notificationService.AppointmentRescheduledAsync(appointmentId, from);
     }
 }

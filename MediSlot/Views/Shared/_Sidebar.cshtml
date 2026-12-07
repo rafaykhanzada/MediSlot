@@ -26,7 +26,7 @@
             ("patients", "Patients", "patients", (string?)"/patient/index", 0),
             ("visits", "Visit records", "billing", (string?)"/billing/visits", 0),
             ("availability", "Availability", "doctor", (string?)"/doctor/mine", 0),
-            ("notifications", "Notifications", "bell", (string?)null, Model.Unread)
+            ("notifications", "Notifications", "bell", (string?)"/notification/index", Model.Unread)
         };
     }
     else
@@ -39,7 +39,7 @@
             ("patients", "Patients", "patients", (string?)"/patient/index", 0),
             ("doctors", "Doctors", "doctor", (string?)"/doctor/index", 0),
             ("billing", "Billing", "billing", (string?)"/billing/index", 0),
-            ("notifications", "Notifications", "bell", (string?)null, Model.Unread)
+            ("notifications", "Notifications", "bell", (string?)"/notification/index", Model.Unread)
         };
     }
     var nav = (ViewData["Nav"] as string ?? ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();

@@ -29,6 +29,8 @@ namespace Core.Data.DataContext
         public DbSet<Invoice> Invoice { get; set; }
         public DbSet<InvoiceItem> InvoiceItem { get; set; }
         public DbSet<Payment> Payment { get; set; }
+        public DbSet<Notification> Notification { get; set; }
+        public DbSet<NotificationRead> NotificationRead { get; set; }
         // public DbSet<{Entity}> {Entity} { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -123,6 +125,24 @@ namespace Core.Data.DataContext
             {
                 e.ToTable($"tbl{nameof(Payment)}");
                 e.HasOne(x => x.Invoice).WithMany(i => i.Payments).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Cascade);
+            });
+            builder.Entity<Notification>(e =>
+            {
+                e.ToTable($"tbl{nameof(Notification)}");
+                e.HasIndex(x => x.At);
+                e.HasIndex(x => new { x.DoctorId, x.At });
+                e.HasIndex(x => new { x.PatientId, x.At });
+                e.HasIndex(x => x.Key).IsUnique().HasFilter("[Key] IS NOT NULL");
+                e.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.Doctor).WithMany().HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.Appointment).WithMany().HasForeignKey(x => x.AppointmentId).OnDelete(DeleteBehavior.Restrict);
+            });
+            builder.Entity<NotificationRead>(e =>
+            {
+                e.ToTable($"tbl{nameof(NotificationRead)}");
+                e.HasIndex(x => new { x.NotificationId, x.UserId }).IsUnique();
+                e.HasIndex(x => x.UserId);
+                e.HasOne(x => x.Notification).WithMany(n => n.Reads).HasForeignKey(x => x.NotificationId).OnDelete(DeleteBehavior.Cascade);
             });
             // builder.Entity<{Entity}>().ToTable($"tbl{nameof({Entity})}");
         }

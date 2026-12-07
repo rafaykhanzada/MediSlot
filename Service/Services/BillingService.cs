@@ -11,13 +11,14 @@ using UnitofWork;
 namespace Service.Services
 {
     /// <summary>Visit records, invoices and payments.</summary>
-    public class BillingService(IUnitOfWork unitOfWork, UserManager<User> userManager, ILogger<BillingService> logger) : IBillingService
+    public class BillingService(IUnitOfWork unitOfWork, UserManager<User> userManager, INotificationService notificationService, ILogger<BillingService> logger) : IBillingService
     {
         public string UserId { get; set; } = string.Empty;
         private readonly ResultModel _resultModel = new();
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly UserManager<User> _userManager = userManager;
         private readonly ILogger<BillingService> _logger = logger;
+        private readonly INotificationService _notificationService = notificationService;
 
         private const int FirstSeq = 4000;
 
@@ -460,6 +461,7 @@ namespace Service.Services
                 _resultModel.Success = true;
                 _resultModel.Data = invoice.Id;
                 _resultModel.Message = $"Collected {Fmt.Money(balance)} · {invoice.Number} paid in full.";
+                await _notificationService.InvoicePaidAsync(invoice.Id, balance, invoice.Payments.Last().Method);
             }
             catch (DbUpdateConcurrencyException)
             {

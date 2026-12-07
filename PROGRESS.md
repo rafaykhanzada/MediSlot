@@ -64,10 +64,11 @@ _(written at the end of the run)_
 - [x] Build, run, commit
 
 ### 7. Notifications
-- [ ] Notification model + migration (`AddNotifications`)
-- [ ] Created on booking, cancellation, invoice events
-- [ ] Top-bar panel + unread count, notifications page, mark read
-- [ ] Build, run, commit
+- [x] Notification + NotificationRead models + migration (`AddNotifications`)
+- [x] Created on booking, confirmation, check-in, cancellation, No-show, reschedule, completion (bill) and payment; reminder worker for 1-hour and day-before reminders
+- [x] Top-bar slide-over + unread count (top bar and sidebar), notifications page, tabs / subscriber / unread filters, toggle read, mark all read
+- [x] Seed data (last three days of activity)
+- [x] Build, run, commit
 
 ### 8. Patient portal
 - [ ] Patient sign-in (CNIC / mobile + one-time code), separate Patient role

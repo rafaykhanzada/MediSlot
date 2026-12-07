@@ -18,6 +18,8 @@ namespace UnitofWork
         private IInvoiceRepository? _invoiceRepository;
         private IInvoiceItemRepository? _invoiceItemRepository;
         private IPaymentRepository? _paymentRepository;
+        private INotificationRepository? _notificationRepository;
+        private INotificationReadRepository? _notificationReadRepository;
         private IDoctorScheduleRepository? _doctorScheduleRepository;
         private ISpecializationRepository? _specializationRepository;
         // private I{Entity}Repository _{entity}Repository;
@@ -33,6 +35,8 @@ namespace UnitofWork
         public IInvoiceRepository InvoiceRepository => _invoiceRepository ??= new InvoiceRepository(_db);
         public IInvoiceItemRepository InvoiceItemRepository => _invoiceItemRepository ??= new InvoiceItemRepository(_db);
         public IPaymentRepository PaymentRepository => _paymentRepository ??= new PaymentRepository(_db);
+        public INotificationRepository NotificationRepository => _notificationRepository ??= new NotificationRepository(_db);
+        public INotificationReadRepository NotificationReadRepository => _notificationReadRepository ??= new NotificationReadRepository(_db);
         public IDoctorScheduleRepository DoctorScheduleRepository => _doctorScheduleRepository ??= new DoctorScheduleRepository(_db);
         public ISpecializationRepository SpecializationRepository => _specializationRepository ??= new SpecializationRepository(_db);
         // public I{Entity}Repository {Entity}Repository => _{entity}Repository ??= new {Entity}Repository(_db);

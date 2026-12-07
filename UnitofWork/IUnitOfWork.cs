@@ -26,6 +26,8 @@ namespace UnitofWork
         IInvoiceRepository InvoiceRepository { get; }
         IInvoiceItemRepository InvoiceItemRepository { get; }
         IPaymentRepository PaymentRepository { get; }
+        INotificationRepository NotificationRepository { get; }
+        INotificationReadRepository NotificationReadRepository { get; }
         IDoctorScheduleRepository DoctorScheduleRepository { get; }
         ISpecializationRepository SpecializationRepository { get; }
         // I{Entity}Repository {Entity}Repository { get; }

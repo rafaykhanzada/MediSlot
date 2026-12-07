@@ -1,0 +1,11 @@
+@model Core.Data.DTO.NotificationListVM
+@{
+    ViewData["Title"] = "Notifications";
+    ViewData["MainClass"] = "ms-main--compact";
+}
+
+<partial name="_Alerts" />
+
+<section class="ms-card ms-ncpage">
+    <partial name="_NotificationPanel" model="Model" />
+</section>

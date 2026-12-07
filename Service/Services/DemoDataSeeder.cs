@@ -31,6 +31,7 @@ namespace Service.Services
                 await SeedStaffAsync();
                 await SeedSchedulingAsync();
                 await SeedBillingAsync();
+                await SeedNotificationsAsync();
             }
             catch (Exception ex)
             {
