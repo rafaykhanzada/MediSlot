@@ -1,0 +1,1289 @@
+/* ==========================================================================
+   MediSlot · components.css
+   Reusable components from the design: app shell (sidebar, top bar),
+   page header, buttons, inputs, cards, tables, badges, tags, avatars,
+   KPI cards, filter pills, list states, skeleton, toasts, modal.
+   Values come from the design's artboards; colours come from theme.css.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   App shell  (Dashboard artboard root)
+   -------------------------------------------------------------------------- */
+.ms-app {
+    min-height: 100vh;
+    display: flex;
+    flex-wrap: wrap;
+    background: var(--ms-page);
+    color: var(--ms-text);
+    font-family: var(--ms-font);
+}
+
+.ms-app__side {
+    flex: 1 0 auto;
+    display: flex;
+}
+
+.ms-app__body {
+    flex: 999 1 560px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.ms-main {
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 1360px;
+    width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Sidebar  (Shell · Sidebar artboard — 248px, collapses to 84px)
+   -------------------------------------------------------------------------- */
+.ms-side {
+    width: 248px;
+    min-height: 100%;
+    height: 100%;
+    background: var(--ms-chrome-bg);
+    border-right: 1px solid var(--ms-chrome-border);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px 14px;
+    font-family: var(--ms-font);
+    color: var(--ms-chrome-text);
+}
+
+.ms-side__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+}
+
+.ms-side__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--ms-chrome-text);
+}
+
+.ms-side__brand:hover {
+    color: var(--ms-chrome-text);
+}
+
+.ms-side__logo {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--ms-radius-md);
+    background: var(--ms-logo-bg);
+    color: var(--ms-logo-fg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.ms-side__name {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.ms-side__title {
+    font-weight: 700;
+    font-size: 17px;
+}
+
+.ms-side__clinic {
+    font-size: 12px;
+    color: var(--ms-chrome-muted);
+}
+
+.ms-side__toggle {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--ms-radius-sm);
+    border: 1px solid var(--ms-chrome-border);
+    background: transparent;
+    color: var(--ms-chrome-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+}
+
+.ms-side__toggle--expand {
+    width: 48px;
+    align-self: center;
+}
+
+.ms-side__group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ms-side__label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ms-chrome-muted);
+    padding: 0 10px 4px;
+}
+
+.ms-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ms-nav__link {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--ms-radius-md);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    background: transparent;
+    color: var(--ms-chrome-text);
+    text-align: center;
+    /* reset when rendered as <button> (Sign out) */
+    border: 0;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+button.ms-nav__link {
+    width: 100%;
+}
+
+.ms-nav__link:hover {
+    color: var(--ms-chrome-text);
+}
+
+.ms-nav__link svg {
+    flex: none;
+}
+
+.ms-nav__text {
+    flex: 1;
+    text-align: left;
+}
+
+.ms-nav__link[aria-current="page"] {
+    background: var(--ms-nav-active-bg);
+    color: var(--ms-nav-active-fg);
+    font-weight: 600;
+}
+
+/* Pages that don't exist yet: same look, not interactive */
+.ms-nav__link[aria-disabled="true"] {
+    cursor: not-allowed;
+}
+
+.ms-nav__count {
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: var(--ms-nav-count-bg);
+    color: var(--ms-nav-count-fg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.ms-side__foot {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border-top: 1px solid var(--ms-chrome-border);
+    padding-top: 16px;
+}
+
+.ms-side__foot form {
+    margin: 0;
+}
+
+/* Collapsed sidebar (84px, icon over label) */
+.ms-side__toggle--expand {
+    display: none;
+}
+
+.ms-side.is-collapsed {
+    width: 84px;
+}
+
+.ms-side.is-collapsed .ms-side__name,
+.ms-side.is-collapsed .ms-side__toggle--collapse,
+.ms-side.is-collapsed .ms-side__label,
+.ms-side.is-collapsed .ms-nav__count {
+    display: none;
+}
+
+.ms-side.is-collapsed .ms-side__toggle--expand {
+    display: flex;
+}
+
+.ms-side.is-collapsed .ms-nav__link {
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 4px;
+    font-size: 11px;
+}
+
+.ms-side.is-collapsed .ms-nav__text {
+    text-align: center;
+}
+
+@media (max-width: 760px) {
+    /* The wrapper's auto basis would otherwise size to the unwrapped nav row */
+    .ms-app__side {
+        flex-basis: 100%;
+        min-width: 0;
+    }
+
+    .ms-side,
+    .ms-side.is-collapsed {
+        width: 100% !important;
+        min-height: 0 !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid var(--ms-chrome-border) !important;
+    }
+
+    .ms-nav {
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+    }
+
+    .ms-side__foot {
+        display: none !important;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Top bar  (Shell · Top bar artboard — 72px)
+   -------------------------------------------------------------------------- */
+.ms-topbar {
+    position: relative;
+    z-index: 20;
+    min-height: 72px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 32px;
+    background: var(--ms-chrome-bg);
+    border-bottom: 1px solid var(--ms-chrome-border);
+    font-family: var(--ms-font);
+    color: var(--ms-text);
+}
+
+.ms-search {
+    flex: 1 1 280px;
+    max-width: 560px;
+    position: relative;
+    margin: 0;
+}
+
+.ms-search__icon {
+    position: absolute;
+    left: 14px;
+    top: 13px;
+    color: var(--ms-chrome-muted);
+}
+
+.ms-search__input {
+    width: 100%;
+    height: 44px;
+    border-radius: var(--ms-radius-md);
+    border: 1px solid var(--ms-chrome-border);
+    background: var(--ms-chrome-field);
+    color: var(--ms-text);
+    padding: 0 56px 0 42px;
+    font-size: 14px;
+}
+
+.ms-search__kbd {
+    position: absolute;
+    right: 10px;
+    top: 11px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: var(--ms-radius-xs);
+    border: 1px solid var(--ms-chrome-border);
+    color: var(--ms-chrome-muted);
+}
+
+.ms-topbar__end {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ms-topbar__alerts {
+    position: relative;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: var(--ms-radius-md);
+    border: 1px solid var(--ms-chrome-border);
+    background: var(--ms-chrome-bg);
+    color: var(--ms-text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.ms-topbar__alerts:hover {
+    color: var(--ms-text);
+}
+
+.ms-topbar__alerts[aria-disabled="true"] {
+    cursor: not-allowed;
+}
+
+.ms-count {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: var(--ms-alert-count);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.ms-usermenu {
+    position: relative;
+}
+
+.ms-usermenu__button {
+    height: 44px;
+    padding: 0 10px 0 4px;
+    border-radius: 22px;
+    border: 1px solid var(--ms-chrome-border);
+    background: var(--ms-chrome-bg);
+    color: var(--ms-text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.ms-usermenu__who {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.2;
+}
+
+.ms-usermenu__name {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.ms-usermenu__role {
+    font-size: 12px;
+    color: var(--ms-chrome-muted);
+}
+
+.ms-menu {
+    position: absolute;
+    right: 0;
+    top: 52px;
+    width: 260px;
+    background: var(--ms-chrome-bg);
+    border: 1px solid var(--ms-chrome-border);
+    border-radius: var(--ms-radius-lg);
+    box-shadow: var(--ms-shadow-menu);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ms-menu__label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ms-chrome-muted);
+    padding: 8px 10px;
+}
+
+.ms-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: var(--ms-radius-sm);
+    text-decoration: none;
+    color: var(--ms-text);
+    font-size: 14px;
+    background: transparent;
+    /* reset when rendered as <button> */
+    border: 0;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ms-menu__item:hover {
+    color: var(--ms-text);
+}
+
+.ms-menu__item[aria-current="true"] {
+    background: var(--ms-menu-current-bg);
+}
+
+.ms-menu__text {
+    flex: 1;
+}
+
+.ms-menu__note {
+    font-size: 12px;
+    color: var(--ms-chrome-muted);
+}
+
+.ms-menu form {
+    margin: 0;
+}
+
+@media (max-width: 760px) {
+    .ms-usermenu__who,
+    .ms-search__kbd {
+        display: none !important;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Page header  (Dashboard: date line + H1 + actions)
+   -------------------------------------------------------------------------- */
+.ms-pagehead {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+}
+
+.ms-pagehead__text {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ms-pagehead__eyebrow {
+    font-size: 13px;
+    color: var(--ms-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.ms-pagehead__title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.ms-pagehead__actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------------------
+   Buttons  (Mini design system › Buttons)
+   -------------------------------------------------------------------------- */
+.ms-btn {
+    height: 44px;
+    padding: 0 16px;
+    border-radius: var(--ms-radius-md);
+    border: 0;
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.ms-btn:disabled,
+.ms-btn[aria-disabled="true"] {
+    cursor: not-allowed;
+}
+
+/* Primary */
+.ms-btn--primary {
+    background: var(--ms-primary);
+    color: var(--ms-on-primary);
+}
+
+.ms-btn--primary:hover {
+    background: var(--ms-primary-hover);
+    color: var(--ms-on-primary);
+}
+
+.ms-btn--primary:disabled,
+.ms-btn--primary[aria-disabled="true"] {
+    background: var(--ms-disabled-bg);
+    color: var(--ms-disabled-fg);
+}
+
+/* Secondary */
+.ms-btn--secondary {
+    border: 1px solid var(--ms-border-strong);
+    background: var(--ms-surface);
+    color: var(--ms-text);
+}
+
+.ms-btn--secondary:hover {
+    border-color: var(--ms-border-hover);
+    background: var(--ms-page);
+    color: var(--ms-text);
+}
+
+.ms-btn--secondary:disabled,
+.ms-btn--secondary[aria-disabled="true"] {
+    border-color: var(--ms-border);
+    background: var(--ms-page);
+    color: var(--ms-disabled-fg);
+}
+
+/* Ghost */
+.ms-btn--ghost {
+    padding: 0 14px;
+    background: transparent;
+    color: var(--ms-primary);
+}
+
+.ms-btn--ghost:hover {
+    background: var(--ms-primary-soft);
+    color: var(--ms-primary-hover);
+}
+
+.ms-btn--ghost:disabled,
+.ms-btn--ghost[aria-disabled="true"] {
+    background: transparent;
+    color: var(--ms-disabled-fg);
+}
+
+/* Destructive */
+.ms-btn--danger {
+    background: var(--ms-danger);
+    color: #FFFFFF;
+}
+
+.ms-btn--danger:hover {
+    background: var(--ms-danger-hover);
+    color: #FFFFFF;
+}
+
+.ms-btn--danger:focus-visible {
+    outline-color: var(--ms-danger-focus);
+}
+
+.ms-btn--danger:disabled,
+.ms-btn--danger[aria-disabled="true"] {
+    background: var(--ms-danger-softer);
+    color: var(--ms-danger-disabled-fg);
+    opacity: 0.6;
+}
+
+/* Sizes */
+.ms-btn--block {
+    width: 100%;
+    height: 48px;
+    font-size: 15px;
+}
+
+.ms-btn--sm {
+    height: 40px;
+    padding: 0 14px;
+    font-size: 13px;
+    gap: 6px;
+}
+
+.ms-btn--xs {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: var(--ms-radius-sm);
+    font-size: 13px;
+}
+
+/* Keyboard shortcut hint inside a button */
+.ms-kbd {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--ms-border);
+    color: var(--ms-muted);
+}
+
+.ms-btn--primary .ms-kbd {
+    border-color: rgba(255, 255, 255, 0.4);
+    color: inherit;
+}
+
+/* --------------------------------------------------------------------------
+   Inputs & validation  (Mini design system › Inputs & validation)
+   -------------------------------------------------------------------------- */
+.ms-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ms-field__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.ms-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ms-text-label);
+}
+
+.ms-required {
+    color: var(--ms-danger);
+}
+
+.ms-input {
+    height: 44px;
+    border: 1px solid var(--ms-border-strong);
+    border-radius: var(--ms-radius-md);
+    padding: 0 14px;
+    font-size: 15px;
+    color: var(--ms-text);
+    background: var(--ms-surface);
+    width: 100%;
+}
+
+.ms-input:focus {
+    outline: none;
+    border: 2px solid var(--ms-primary);
+    box-shadow: 0 0 0 4px var(--ms-primary-ring);
+    padding: 0 13px;
+}
+
+.ms-input.input-validation-error,
+.ms-input[aria-invalid="true"] {
+    border: 2px solid var(--ms-danger);
+    background: var(--ms-danger-soft);
+    padding: 0 13px;
+}
+
+.ms-input--valid {
+    border-color: var(--ms-success);
+    padding: 0 13px;
+}
+
+.ms-input:disabled {
+    border: 1px solid var(--ms-border);
+    background: var(--ms-disabled-soft);
+    color: var(--ms-disabled-fg);
+}
+
+.ms-hint {
+    font-size: 12.5px;
+    color: var(--ms-muted);
+}
+
+.ms-error {
+    font-size: 12.5px;
+    color: var(--ms-danger);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+/* Triangle icon in front of the message (validation scripts replace the text, so it's drawn in CSS) */
+.ms-error::before {
+    content: "";
+    flex: none;
+    width: 14px;
+    height: 14px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l10 18H2zM12 10v5M12 18h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l10 18H2zM12 10v5M12 18h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.ms-error.field-validation-valid,
+.ms-error:empty {
+    display: none;
+}
+
+.ms-valid-msg {
+    font-size: 12.5px;
+    color: var(--ms-success-text);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.ms-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--ms-text-label);
+    min-height: 44px;
+}
+
+.ms-check input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--ms-primary);
+}
+
+/* --------------------------------------------------------------------------
+   Card  (Dashboard sections)
+   -------------------------------------------------------------------------- */
+.ms-card {
+    background: var(--ms-surface);
+    border: 1px solid var(--ms-border);
+    border-radius: var(--ms-radius-lg);
+    box-shadow: var(--ms-shadow-card);
+}
+
+.ms-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--ms-border);
+}
+
+.ms-card__heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ms-card__title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.ms-card__link {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ms-link);
+    text-decoration: none;
+}
+
+.ms-card__link[aria-disabled="true"] {
+    color: var(--ms-disabled-fg);
+    cursor: not-allowed;
+}
+
+.ms-card__foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    border-top: 1px solid var(--ms-border);
+    font-size: 13px;
+    color: var(--ms-muted);
+}
+
+.ms-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ms-muted);
+}
+
+.ms-live::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--ms-live);
+}
+
+/* --------------------------------------------------------------------------
+   Filter pills  (Live appointment queue)
+   -------------------------------------------------------------------------- */
+.ms-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.ms-pill {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: var(--ms-radius-pill);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--ms-border-strong);
+    background: var(--ms-surface);
+    color: var(--ms-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.ms-pill[aria-pressed="true"] {
+    border-color: var(--ms-primary);
+    background: var(--ms-primary);
+    color: var(--ms-on-primary);
+}
+
+/* --------------------------------------------------------------------------
+   Data table
+   -------------------------------------------------------------------------- */
+.ms-table-wrap {
+    overflow-x: auto;
+}
+
+.ms-table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.ms-table thead tr {
+    text-align: left;
+    color: var(--ms-muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.ms-table th {
+    padding: 12px;
+    font-weight: 600;
+}
+
+.ms-table td {
+    padding: 12px;
+}
+
+.ms-table th:first-child,
+.ms-table td:first-child {
+    padding-left: 20px;
+}
+
+.ms-table th:last-child,
+.ms-table td:last-child {
+    padding-right: 20px;
+}
+
+.ms-table tbody tr {
+    border-top: 1px solid var(--ms-border);
+}
+
+.ms-table tbody tr.is-highlighted {
+    background: var(--ms-highlight);
+}
+
+.ms-table__end {
+    text-align: right;
+}
+
+.ms-table__strong {
+    font-weight: 600;
+}
+
+.ms-table__sub {
+    font-size: 12.5px;
+    color: var(--ms-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Status badges (pill) & type tags (outlined, square-cornered)
+   -------------------------------------------------------------------------- */
+.ms-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 10px 0 8px;
+    border-radius: var(--ms-radius-pill);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ms-badge--requested { background: var(--ms-st-requested-bg); color: var(--ms-st-requested-fg); }
+.ms-badge--confirmed { background: var(--ms-st-confirmed-bg); color: var(--ms-st-confirmed-fg); }
+.ms-badge--checkedin { background: var(--ms-st-checkedin-bg); color: var(--ms-st-checkedin-fg); }
+.ms-badge--completed { background: var(--ms-st-completed-bg); color: var(--ms-st-completed-fg); }
+.ms-badge--cancelled { background: var(--ms-st-cancelled-bg); color: var(--ms-st-cancelled-fg); }
+.ms-badge--noshow    { background: var(--ms-st-noshow-bg);    color: var(--ms-st-noshow-fg); }
+
+.ms-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid;
+    white-space: nowrap;
+}
+
+.ms-tag--opd { border-color: var(--ms-ty-opd-bd); background: var(--ms-ty-opd-bg); color: var(--ms-ty-opd-fg); }
+.ms-tag--emg { border-color: var(--ms-ty-emg-bd); background: var(--ms-ty-emg-bg); color: var(--ms-ty-emg-fg); }
+.ms-tag--fu  { border-color: var(--ms-ty-fu-bd);  background: var(--ms-ty-fu-bg);  color: var(--ms-ty-fu-fg); }
+
+/* --------------------------------------------------------------------------
+   Avatars
+   -------------------------------------------------------------------------- */
+.ms-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    flex: none;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ms-av-teal-bg);
+    color: var(--ms-av-teal-fg);
+}
+
+.ms-avatar--sm { width: 32px; height: 32px; border-radius: 16px; font-size: 12px; }
+.ms-avatar--md { width: 40px; height: 40px; border-radius: 20px; font-size: 14px; }
+.ms-avatar--lg { width: 48px; height: 48px; border-radius: 24px; font-size: 16px; }
+
+.ms-avatar--teal   { background: var(--ms-av-teal-bg);   color: var(--ms-av-teal-fg); }
+.ms-avatar--blue   { background: var(--ms-av-blue-bg);   color: var(--ms-av-blue-fg); }
+.ms-avatar--violet { background: var(--ms-av-violet-bg); color: var(--ms-av-violet-fg); }
+.ms-avatar--amber  { background: var(--ms-av-amber-bg);  color: var(--ms-av-amber-fg); }
+.ms-avatar--rose   { background: var(--ms-av-rose-bg);   color: var(--ms-av-rose-fg); }
+.ms-avatar--slate  { background: var(--ms-av-slate-bg);  color: var(--ms-av-slate-fg); }
+
+/* --------------------------------------------------------------------------
+   KPI cards
+   -------------------------------------------------------------------------- */
+.ms-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.ms-kpi {
+    background: var(--ms-surface);
+    border: 1px solid var(--ms-border);
+    border-radius: var(--ms-radius-lg);
+    padding: 20px;
+    box-shadow: var(--ms-shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ms-kpi__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.ms-kpi__label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ms-muted);
+}
+
+.ms-kpi__icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--ms-radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ms-kpi__icon--primary   { background: var(--ms-primary-soft); color: var(--ms-primary); }
+.ms-kpi__icon--requested { background: var(--ms-st-requested-bg); color: var(--ms-st-requested-fg); }
+.ms-kpi__icon--checkedin { background: var(--ms-st-checkedin-bg); color: var(--ms-st-checkedin-fg); }
+.ms-kpi__icon--noshow    { background: var(--ms-st-noshow-bg);    color: var(--ms-st-noshow-fg); }
+
+[data-theme="dark"] .ms-kpi__icon--primary {
+    background: rgba(20, 184, 166, 0.14);
+    color: #5EEAD4;
+}
+
+.ms-kpi__value {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.ms-kpi__note {
+    font-size: 12.5px;
+    color: var(--ms-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Simple list rows (reminders, doctors on duty)
+   -------------------------------------------------------------------------- */
+.ms-list {
+    list-style: none;
+    margin: 0;
+    padding: 8px 0;
+}
+
+.ms-list__item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 20px;
+}
+
+.ms-list__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ms-list__title {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.ms-list__meta {
+    font-size: 12.5px;
+    color: var(--ms-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   List states: empty / error  (Mini design system › Data table & list states)
+   -------------------------------------------------------------------------- */
+.ms-state {
+    padding: 28px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+}
+
+.ms-state__icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 24px;
+    background: var(--ms-primary-soft);
+    color: var(--ms-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ms-state--error .ms-state__icon {
+    background: var(--ms-danger-soft);
+    color: var(--ms-danger);
+}
+
+.ms-state__title {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.ms-state__text {
+    font-size: 13px;
+    color: var(--ms-muted);
+}
+
+.ms-state__action {
+    margin-top: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   Loading skeleton
+   -------------------------------------------------------------------------- */
+@keyframes ms-shimmer {
+    0% { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+}
+
+.ms-skel {
+    background: linear-gradient(90deg, #E2E8F0 0px, #F1F5F9 120px, #E2E8F0 240px);
+    background-size: 800px 100%;
+    animation: ms-shimmer 1.4s linear infinite;
+    border-radius: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   Toasts  (Mini design system › Toasts) — used by _Alerts
+   -------------------------------------------------------------------------- */
+.ms-toasts {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ms-toasts:not(:has(.ms-toast)) {
+    display: none;
+}
+
+.ms-toast {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-radius: var(--ms-radius-lg);
+    background: var(--ms-surface);
+    border: 1px solid var(--ms-border);
+    box-shadow: var(--ms-shadow-toast);
+}
+
+.ms-toast__icon {
+    flex: none;
+    display: flex;
+}
+
+.ms-toast__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ms-toast__title {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.ms-toast__text {
+    font-size: 13px;
+    color: var(--ms-muted);
+}
+
+.ms-toast__close {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    background: transparent;
+    color: var(--ms-muted);
+    border-radius: var(--ms-radius-xs);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    flex: none;
+}
+
+.ms-toast--success { border-color: var(--ms-success-border); }
+.ms-toast--success .ms-toast__icon { color: var(--ms-success); }
+.ms-toast--danger { border-color: var(--ms-danger-border); }
+.ms-toast--danger .ms-toast__icon { color: var(--ms-danger); }
+.ms-toast--info { border-color: var(--ms-info-border); }
+.ms-toast--info .ms-toast__icon { color: var(--ms-info); }
+.ms-toast--warning { border-color: var(--ms-warning-border); }
+.ms-toast--warning .ms-toast__icon { color: var(--ms-warning); }
+
+/* --------------------------------------------------------------------------
+   Modal  (Mini design system › Modal, Appointment detail dialogs)
+   -------------------------------------------------------------------------- */
+.ms-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: var(--ms-overlay);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 120px 24px 24px;
+}
+
+.ms-modal {
+    width: 100%;
+    max-width: 440px;
+    background: var(--ms-surface);
+    border-radius: var(--ms-radius-xl);
+    box-shadow: var(--ms-shadow-modal);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.ms-modal__head {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.ms-modal__icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: var(--ms-danger-softer);
+    color: var(--ms-danger);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.ms-modal__text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ms-modal__title {
+    margin: 0;
+    font-size: 17px;
+}
+
+.ms-modal__desc {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ms-muted);
+}
+
+.ms-modal__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}

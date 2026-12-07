@@ -1,25 +1,30 @@
+@using Microsoft.AspNetCore.Mvc.ViewFeatures
+@inject IFileVersionProvider FileVersion
+@{
+    var sprite = FileVersion.AddFileVersionToPath(Context.Request.PathBase, "/assets/images/icons.svg");
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - MediSlot</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@tabler/icons-webfont@3/dist/tabler-icons.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-</head>
-<body class="auth-body">
-    @{ await Html.RenderPartialAsync("_AlertIcons"); }
-    <main class="auth-wrapper">
-        <div class="auth-brand">
-            <span class="pc-brand-mark"><i class="ti ti-stethoscope"></i></span>
-            <span>MediSlot</span>
-        </div>
-        @RenderBody()
-    </main>
+    <title>@ViewData["Title"] — MediSlot</title>
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="preload" href="~/assets/fonts/inter/inter-v20-latin.woff2" as="font" type="font/woff2" crossorigin />
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    @await RenderSectionAsync("scripts", required: false)
+    @* vendor → theme → components → site *@
+    <link rel="stylesheet" href="~/assets/css/theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/site.css" asp-append-version="true" />
+    @RenderSection("Styles", required: false)
+</head>
+<body data-ms-icons="@sprite">
+    @RenderBody()
+
+    @* vendor → theme → site *@
+    <script src="~/assets/vendor/jquery/jquery.min.js" asp-append-version="true"></script>
+    <script src="~/assets/js/theme.js" asp-append-version="true"></script>
+    <script src="~/assets/js/site.js" asp-append-version="true"></script>
+    @RenderSection("Scripts", required: false)
 </body>
 </html>

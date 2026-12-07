@@ -1,12 +1,18 @@
 @{
     Layout = "_AuthLayout";
+    int code = ViewBag.StatusCode ?? 404;
+    var isError = code >= 500;
+    var icon = code switch { 404 => "search", 403 => "lock", _ => "alert" };
 }
 
-<div class="card auth-card text-center">
-    <div class="card-body">
-        <div class="status-code">@ViewBag.StatusCode</div>
-        <h1 class="h4">@ViewBag.Title</h1>
-        <p class="text-muted">@ViewBag.Detail</p>
-        <a href="~/" class="btn btn-primary">Go home</a>
+<div class="ms-status-page">
+    <div class="ms-card ms-status-page__card">
+        <div class="ms-state@(isError ? " ms-state--error" : "")" role="alert">
+            <span class="ms-state__icon"><ms-icon name="@icon" size="22" /></span>
+            <strong class="ms-state__title">@ViewBag.Title</strong>
+            <span class="ms-state__text">@ViewBag.Detail</span>
+            <span class="ms-state__text ms-num">Error @code</span>
+            <a href="~/" class="ms-btn @(isError ? "ms-btn--secondary" : "ms-btn--primary") ms-btn--sm ms-state__action">Go to dashboard</a>
+        </div>
     </div>
 </div>

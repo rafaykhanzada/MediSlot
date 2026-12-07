@@ -1,0 +1,49 @@
+@model ShellUser
+@{
+    const int unread = 0; // no notifications feature yet
+}
+<header class="ms-topbar">
+    <form role="search" class="ms-search" data-ms-search>
+        <label for="global-search" class="ms-sr-only">Search patients, appointments, doctors</label>
+        <span class="ms-search__icon"><ms-icon name="search" size="18" /></span>
+        <input id="global-search" class="ms-search__input" placeholder="Search name, CNIC, phone or APT-ID" autocomplete="off" />
+        <span class="ms-search__kbd">Ctrl K</span>
+    </form>
+
+    <div class="ms-topbar__end">
+        <a class="ms-topbar__alerts" aria-disabled="true" aria-label="Notifications, @unread unread" title="Not available yet">
+            <ms-icon name="bell" size="20" />
+            <span>Alerts</span>
+            @if (unread > 0)
+            {
+                <span class="ms-count">@unread</span>
+            }
+        </a>
+
+        <div class="ms-usermenu">
+            <button type="button" class="ms-usermenu__button" data-ms-menu-button aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu">
+                <span class="ms-avatar @Model.AvatarClass">@Model.Initials</span>
+                <span class="ms-usermenu__who">
+                    <span class="ms-usermenu__name">@Model.DisplayName</span>
+                    <span class="ms-usermenu__role">@Model.RoleLabel</span>
+                </span>
+                <ms-icon name="chevron-down" size="16" />
+            </button>
+            <div id="user-menu" class="ms-menu" role="menu" hidden>
+                <div class="ms-menu__label">Account</div>
+                <span class="ms-menu__item" role="menuitem" aria-current="true" aria-disabled="true">
+                    <ms-icon name="@Model.RoleIcon" size="18" />
+                    <span class="ms-menu__text">@Model.RoleLabel</span>
+                    <span class="ms-menu__note">Current</span>
+                </span>
+                <form method="post" action="~/Account/Logout">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="ms-menu__item" role="menuitem">
+                        <ms-icon name="signout" size="18" />
+                        <span class="ms-menu__text">Sign out</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>

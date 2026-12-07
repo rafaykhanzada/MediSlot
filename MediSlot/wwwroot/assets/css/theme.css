@@ -1,0 +1,550 @@
+/* ==========================================================================
+   MediSlot · theme.css
+   Fonts, design tokens and base styles, taken from the MediSlot design
+   ("Mini design system" + Sidebar/Topbar/Dashboard artboards).
+   Light values are :root; dark values (Dashboard — dark mode) are
+   [data-theme="dark"]. Load order: vendor → theme → components → site.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Fonts — self-hosted copies of the Google Fonts files the design links:
+   Inter 400/500/600/700 (Google Fonts build v20, variable) and
+   Noto Nastaliq Urdu 400/600 (v23). Licences: ../fonts/<family>/OFL.txt
+   -------------------------------------------------------------------------- */
+/* Inter · cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* Inter · cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* Inter · greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-greek-ext.woff2') format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* Inter · greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* Inter · vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* Inter · latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* Inter · latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Inter · cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* Inter · cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* Inter · greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-greek-ext.woff2') format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* Inter · greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* Inter · vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* Inter · latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* Inter · latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Inter · cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* Inter · cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* Inter · greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-greek-ext.woff2') format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* Inter · greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* Inter · vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* Inter · latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* Inter · latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Inter · cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* Inter · cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* Inter · greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-greek-ext.woff2') format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* Inter · greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* Inter · vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* Inter · latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* Inter · latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/inter/inter-v20-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Noto Nastaliq Urdu · arabic */
+@font-face {
+  font-family: 'Noto Nastaliq Urdu';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/noto-nastaliq-urdu/noto-nastaliq-urdu-v23-arabic.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+/* Noto Nastaliq Urdu · latin-ext */
+@font-face {
+  font-family: 'Noto Nastaliq Urdu';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/noto-nastaliq-urdu/noto-nastaliq-urdu-v23-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* Noto Nastaliq Urdu · latin */
+@font-face {
+  font-family: 'Noto Nastaliq Urdu';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/noto-nastaliq-urdu/noto-nastaliq-urdu-v23-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Noto Nastaliq Urdu · arabic */
+@font-face {
+  font-family: 'Noto Nastaliq Urdu';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/noto-nastaliq-urdu/noto-nastaliq-urdu-v23-arabic.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+/* Noto Nastaliq Urdu · latin-ext */
+@font-face {
+  font-family: 'Noto Nastaliq Urdu';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/noto-nastaliq-urdu/noto-nastaliq-urdu-v23-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* Noto Nastaliq Urdu · latin */
+@font-face {
+  font-family: 'Noto Nastaliq Urdu';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/noto-nastaliq-urdu/noto-nastaliq-urdu-v23-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* --------------------------------------------------------------------------
+   Tokens — light (default)
+   -------------------------------------------------------------------------- */
+:root {
+    /* Primary · teal */
+    --ms-teal-50: #F0FDFA;
+    --ms-teal-100: #CCFBF1;
+    --ms-teal-200: #99F6E4;
+    --ms-teal-300: #5EEAD4;
+    --ms-teal-500: #14B8A6;
+    --ms-teal-700: #0F766E;
+    --ms-teal-800: #115E59;
+    --ms-teal-900: #134E4A;
+
+    /* Neutrals · slate */
+    --ms-slate-50: #F8FAFC;
+    --ms-slate-100: #F1F5F9;
+    --ms-slate-200: #E2E8F0;
+    --ms-slate-300: #CBD5E1;
+    --ms-slate-400: #94A3B8;
+    --ms-slate-500: #64748B;
+    --ms-slate-600: #475569;
+    --ms-slate-700: #334155;
+    --ms-slate-900: #0F172A;
+
+    /* Surfaces & text */
+    --ms-page: #F8FAFC;
+    --ms-surface: #FFFFFF;
+    --ms-border: #E2E8F0;
+    --ms-border-strong: #CBD5E1;
+    --ms-border-hover: #94A3B8;
+    --ms-text: #0F172A;
+    --ms-text-label: #334155;
+    --ms-muted: #475569;
+    --ms-disabled-bg: #E2E8F0;
+    --ms-disabled-soft: #F1F5F9;
+    --ms-disabled-fg: #64748B;
+    --ms-highlight: #F0FDFA;
+
+    /* Action */
+    --ms-primary: #0F766E;
+    --ms-primary-hover: #115E59;
+    --ms-on-primary: #FFFFFF;
+    --ms-primary-soft: #F0FDFA;
+    --ms-primary-ring: rgba(15, 118, 110, 0.15);
+    --ms-link: #0F766E;
+    --ms-link-hover: #115E59;
+    --ms-focus: #14B8A6;
+
+    /* Danger / success / info / warning */
+    --ms-danger: #B91C1C;
+    --ms-danger-hover: #991B1B;
+    --ms-danger-focus: #F87171;
+    --ms-danger-soft: #FEF2F2;
+    --ms-danger-softer: #FEE2E2;
+    --ms-danger-border: #FECACA;
+    --ms-danger-disabled-fg: #9F1239;
+    --ms-success: #16A34A;
+    --ms-success-text: #166534;
+    --ms-success-border: #BBF7D0;
+    --ms-info: #2563EB;
+    --ms-info-border: #BFDBFE;
+    --ms-warning: #D97706;
+    --ms-warning-border: #FDE68A;
+    --ms-live: #16A34A;
+    --ms-alert-count: #BE123C;
+
+    /* App chrome (sidebar + top bar) */
+    --ms-chrome-bg: #FFFFFF;
+    --ms-chrome-border: #E2E8F0;
+    --ms-chrome-text: #334155;
+    --ms-chrome-muted: #475569;
+    --ms-chrome-field: #F8FAFC;
+    --ms-logo-bg: #0F766E;
+    --ms-logo-fg: #FFFFFF;
+    --ms-nav-active-bg: #F0FDFA;
+    --ms-nav-active-fg: #0F766E;
+    --ms-nav-count-bg: #FEF3C7;
+    --ms-nav-count-fg: #92400E;
+    --ms-menu-current-bg: #F0FDFA;
+
+    /* Appointment status (tinted pill + dark text) */
+    --ms-st-requested-bg: #FEF3C7;   --ms-st-requested-fg: #92400E;
+    --ms-st-confirmed-bg: #DBEAFE;   --ms-st-confirmed-fg: #1E40AF;
+    --ms-st-checkedin-bg: #EDE9FE;   --ms-st-checkedin-fg: #5B21B6;
+    --ms-st-completed-bg: #DCFCE7;   --ms-st-completed-fg: #166534;
+    --ms-st-cancelled-bg: #F1F5F9;   --ms-st-cancelled-fg: #991B1B;
+    --ms-st-noshow-bg: #FFE4E6;      --ms-st-noshow-fg: #9F1239;
+
+    /* Appointment type (outlined, square-cornered tag) */
+    --ms-ty-opd-bd: #99F6E4;   --ms-ty-opd-bg: #F0FDFA;   --ms-ty-opd-fg: #115E59;
+    --ms-ty-emg-bd: #FECACA;   --ms-ty-emg-bg: #FEF2F2;   --ms-ty-emg-fg: #991B1B;
+    --ms-ty-fu-bd: #C7D2FE;    --ms-ty-fu-bg: #EEF2FF;    --ms-ty-fu-fg: #3730A3;
+
+    /* Avatars */
+    --ms-av-teal-bg: #CCFBF1;    --ms-av-teal-fg: #115E59;
+    --ms-av-blue-bg: #DBEAFE;    --ms-av-blue-fg: #1E40AF;
+    --ms-av-violet-bg: #EDE9FE;  --ms-av-violet-fg: #5B21B6;
+    --ms-av-amber-bg: #FEF3C7;   --ms-av-amber-fg: #92400E;
+    --ms-av-rose-bg: #FFE4E6;    --ms-av-rose-fg: #9F1239;
+    --ms-av-slate-bg: #F1F5F9;   --ms-av-slate-fg: #334155;
+
+    /* Shape */
+    --ms-radius-xs: 6px;
+    --ms-radius-sm: 8px;
+    --ms-radius-md: 10px;
+    --ms-radius-lg: 12px;
+    --ms-radius-xl: 16px;
+    --ms-radius-pill: 999px;
+
+    /* Elevation */
+    --ms-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
+    --ms-shadow-toast: 0 8px 24px rgba(15, 23, 42, 0.10);
+    --ms-shadow-menu: 0 12px 32px rgba(15, 23, 42, 0.16);
+    --ms-shadow-modal: 0 24px 48px rgba(15, 23, 42, 0.25);
+    --ms-overlay: rgba(15, 23, 42, 0.45);
+
+    /* Type */
+    --ms-font: Inter, system-ui, sans-serif;
+    --ms-font-urdu: 'Noto Nastaliq Urdu', serif;
+}
+
+/* --------------------------------------------------------------------------
+   Tokens — dark (from "02b · Dashboard — dark mode")
+   -------------------------------------------------------------------------- */
+[data-theme="dark"] {
+    --ms-page: #0B1120;
+    --ms-surface: #111827;
+    --ms-border: #1F2937;
+    --ms-border-strong: #334155;
+    --ms-text: #E2E8F0;
+    --ms-text-label: #CBD5E1;
+    --ms-muted: #94A3B8;
+    --ms-highlight: rgba(20, 184, 166, 0.08);
+
+    --ms-primary: #14B8A6;
+    --ms-on-primary: #042F2E;
+    --ms-link: #5EEAD4;
+    --ms-link-hover: #99F6E4;
+    --ms-focus: #2DD4BF;
+
+    --ms-chrome-bg: #0F172A;
+    --ms-chrome-border: #1E293B;
+    --ms-chrome-text: #CBD5E1;
+    --ms-chrome-muted: #94A3B8;
+    --ms-chrome-field: #111827;
+    --ms-logo-bg: #14B8A6;
+    --ms-logo-fg: #042F2E;
+    --ms-nav-active-bg: #134E4A;
+    --ms-nav-active-fg: #CCFBF1;
+    --ms-nav-count-bg: #F59E0B;
+    --ms-nav-count-fg: #1C1917;
+    --ms-menu-current-bg: #134E4A;
+
+    --ms-shadow-card: none;
+
+    --ms-st-requested-bg: rgba(245, 158, 11, 0.16);  --ms-st-requested-fg: #FCD34D;
+    --ms-st-confirmed-bg: rgba(59, 130, 246, 0.18);  --ms-st-confirmed-fg: #93C5FD;
+    --ms-st-checkedin-bg: rgba(139, 92, 246, 0.20);  --ms-st-checkedin-fg: #C4B5FD;
+    --ms-st-completed-bg: rgba(34, 197, 94, 0.16);   --ms-st-completed-fg: #86EFAC;
+    --ms-st-cancelled-bg: rgba(148, 163, 184, 0.16); --ms-st-cancelled-fg: #FCA5A5;
+    --ms-st-noshow-bg: rgba(244, 63, 94, 0.18);      --ms-st-noshow-fg: #FDA4AF;
+
+    --ms-ty-opd-bd: #115E59;  --ms-ty-opd-bg: rgba(20, 184, 166, 0.10);  --ms-ty-opd-fg: #5EEAD4;
+    --ms-ty-emg-bd: #7F1D1D;  --ms-ty-emg-bg: rgba(239, 68, 68, 0.12);   --ms-ty-emg-fg: #FCA5A5;
+    --ms-ty-fu-bd: #3730A3;   --ms-ty-fu-bg: rgba(99, 102, 241, 0.14);   --ms-ty-fu-fg: #A5B4FC;
+
+    --ms-av-teal-bg: rgba(20, 184, 166, 0.14);   --ms-av-teal-fg: #5EEAD4;
+    --ms-av-blue-bg: rgba(59, 130, 246, 0.18);   --ms-av-blue-fg: #93C5FD;
+    --ms-av-amber-bg: rgba(245, 158, 11, 0.16);  --ms-av-amber-fg: #FCD34D;
+    --ms-av-rose-bg: rgba(244, 63, 94, 0.18);    --ms-av-rose-fg: #FDA4AF;
+}
+
+/* --------------------------------------------------------------------------
+   Base (the design's per-artboard <helmet> styles)
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: var(--ms-font);
+    color: var(--ms-text);
+    background: var(--ms-page);
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+:focus-visible {
+    outline: 3px solid var(--ms-focus);
+    outline-offset: 2px;
+}
+
+a {
+    color: var(--ms-link);
+}
+
+a:hover {
+    color: var(--ms-link-hover);
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.ms-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.ms-num {
+    font-variant-numeric: tabular-nums;
+}
+
+.ms-urdu {
+    font-family: var(--ms-font-urdu);
+    line-height: 2;
+}

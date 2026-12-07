@@ -1,40 +1,108 @@
 @using Core.Data.DTO
 @model LoginVM
+@inject IConfiguration Configuration
 @{
     ViewData["Title"] = "Sign in";
     Layout = "_AuthLayout";
+    var clinic = Configuration["Clinic:Name"] ?? "City Care Clinic";
+    var city = Configuration["Clinic:City"] ?? "Lahore";
+
+    // Role cards from the design (01 · Login & role selection). They change the form's
+    // wording only; the signed-in user's role always comes from their account.
+    var roles = new[]
+    {
+        new { Id = "admin", Label = "Admin", Desc = "Staff, doctors, specializations & reports", Icon = "shield", Staff = true },
+        new { Id = "receptionist", Label = "Receptionist", Desc = "Register, book, check-in and billing", Icon = "clipboard", Staff = true },
+        new { Id = "doctor", Label = "Doctor", Desc = "Today's queue, visit notes, availability", Icon = "doctor", Staff = true },
+        new { Id = "patient", Label = "Patient", Desc = "Upcoming appointments & reminders", Icon = "user", Staff = false }
+    };
+    const string selected = "receptionist";
+    const string staffIdLabel = "Work email or staff ID";
+    const string staffIdHint = "Use the email your administrator registered.";
 }
 
-<div class="card auth-card">
-    <div class="card-body">
-        <h1 class="h4 mb-1">Welcome back</h1>
-        <p class="text-muted mb-4">Sign in to continue to MediSlot.</p>
+<div class="ms-login">
+    <section class="ms-login__brand">
+        <div class="ms-login__logo">
+            <div class="ms-login__mark"><ms-icon name="calendar-plus" size="22" stroke="2.2" /></div>
+            <div class="ms-login__wordmark">MediSlot</div>
+        </div>
+        <div class="ms-login__pitch">
+            <div class="ms-login__headline">Every appointment, from request to receipt.</div>
+            <p class="ms-login__lede">Register patients, book slots that can never double up, and follow each visit through check-in, consultation and billing.</p>
+            <p lang="ur" dir="rtl" class="ms-login__urdu">آپ کی صحت، ہماری ترجیح</p>
+            <ul class="ms-login__features">
+                <li><ms-icon name="clock" size="20" />Book a standard appointment in under 30 seconds</li>
+                <li><ms-icon name="shield-check" size="20" />Booked slots are locked — no double-booking</li>
+                <li><ms-icon name="bell" size="20" />Automatic reminders for patients and doctors</li>
+            </ul>
+        </div>
+        <div class="ms-login__clinic">@clinic · @city</div>
+    </section>
 
-        @{ await Html.RenderPartialAsync("_Alerts"); }
-
-        <form method="post" asp-controller="Account" asp-action="Login" novalidate>
+    <main class="ms-login__main">
+        <form method="post" asp-controller="Account" asp-action="Login" class="ms-login__panel" data-ms-login novalidate>
             <input type="hidden" asp-for="ReturnUrl" />
 
-            <div class="mb-3">
-                <label class="form-label fw-medium" asp-for="UserName"></label>
-                <input class="form-control" asp-for="UserName" autocomplete="username" autofocus />
-                <span class="text-danger small" asp-validation-for="UserName"></span>
-            </div>
-            <div class="mb-3">
-                <label class="form-label fw-medium" asp-for="Password"></label>
-                <input class="form-control" asp-for="Password" autocomplete="current-password" />
-                <span class="text-danger small" asp-validation-for="Password"></span>
-            </div>
-            <div class="form-check mb-4">
-                <input class="form-check-input" asp-for="RememberMe" />
-                <label class="form-check-label" asp-for="RememberMe"></label>
+            <div class="ms-login__intro">
+                <h1 class="ms-login__title">Sign in to MediSlot</h1>
+                <p class="ms-login__subtitle">Choose how you use the clinic system today.</p>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100">Sign in</button>
+            @{ await Html.RenderPartialAsync("_Alerts"); }
+
+            <fieldset class="ms-roles">
+                <legend class="ms-roles__legend">Sign in as</legend>
+                <div class="ms-roles__grid">
+                    @foreach (var r in roles)
+                    {
+                        <button type="button" class="ms-role" data-ms-role="@r.Id"
+                                aria-pressed="@(r.Id == selected ? "true" : "false")"
+                                data-staff="@(r.Staff ? "true" : "false")"
+                                data-id-label="@(r.Staff ? staffIdLabel : "CNIC or mobile number")"
+                                data-id-hint="@(r.Staff ? staffIdHint : "Format 12345-1234567-1 or +92 3XX XXXXXXX. We send a one-time code by SMS.")"
+                                data-cta="@(r.Staff ? "Sign in as " + r.Label : "Send one-time code")">
+                            <span class="ms-role__icon"><ms-icon name="@r.Icon" size="20" /></span>
+                            <span class="ms-role__text">
+                                <span class="ms-role__label">@r.Label</span>
+                                <span class="ms-role__desc">@r.Desc</span>
+                            </span>
+                            <span class="ms-role__check"><ms-icon name="check" size="12" stroke="3" /></span>
+                        </button>
+                    }
+                </div>
+            </fieldset>
+
+            <div class="ms-login__fields">
+                <div class="ms-field">
+                    <label class="ms-label" asp-for="UserName" data-ms-id-label>@staffIdLabel</label>
+                    <input class="ms-input" asp-for="UserName" autocomplete="username" />
+                    <span class="ms-hint" data-ms-id-hint>@staffIdHint</span>
+                    <span class="ms-error" asp-validation-for="UserName"></span>
+                </div>
+                <div class="ms-field" data-ms-password-field>
+                    <div class="ms-field__row">
+                        <label class="ms-label" asp-for="Password">Password</label>
+                        <a href="#" class="ms-login__forgot" aria-disabled="true" title="Ask the clinic administrator to reset your password">Forgot password?</a>
+                    </div>
+                    <input class="ms-input" asp-for="Password" autocomplete="current-password" />
+                    <span class="ms-error" asp-validation-for="Password"></span>
+                </div>
+                <label class="ms-check">
+                    <input asp-for="RememberMe" />
+                    Keep me signed in on this computer
+                </label>
+            </div>
+
+            <button type="submit" class="ms-btn ms-btn--primary ms-btn--block">
+                <span data-ms-cta>Sign in as Receptionist</span>
+                <ms-icon name="arrow-right" size="18" />
+            </button>
+            <p class="ms-login__help">Trouble signing in? Contact the clinic administrator.</p>
         </form>
-    </div>
+    </main>
 </div>
 
-@section scripts {
+@section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

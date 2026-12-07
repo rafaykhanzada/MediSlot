@@ -1,23 +1,135 @@
-@using System.Security.Claims
+@using System.Globalization
+@using Core.Data.Entities
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<User> UserManager
 @{
     ViewData["Title"] = "Dashboard";
+    var now = DateTime.Now;
+    var account = await UserManager.GetUserAsync(User);
+    var me = ShellUser.From(User, account);
+    var greeting = now.Hour < 12 ? "Good morning" : now.Hour < 17 ? "Good afternoon" : "Good evening";
+    var dateLine = now.ToString("dddd, d MMMM yyyy · h:mm tt", CultureInfo.InvariantCulture);
 }
 
-<div class="pc-content">
-    @{ await Html.RenderPartialAsync("_Breadcrumb"); }
-    @{ await Html.RenderPartialAsync("_Alerts"); }
+<div class="ms-pagehead">
+    <div class="ms-pagehead__text">
+        <span class="ms-pagehead__eyebrow">@dateLine</span>
+        <h1 class="ms-pagehead__title">@greeting, @me.FirstName</h1>
+    </div>
+    <div class="ms-pagehead__actions">
+        <a class="ms-btn ms-btn--secondary" aria-disabled="true" title="Not available yet">
+            <ms-icon name="user-plus" size="18" />
+            New patient
+            <span class="ms-kbd">N</span>
+        </a>
+        <a class="ms-btn ms-btn--primary" aria-disabled="true" title="Not available yet">
+            <ms-icon name="calendar-plus" size="18" />
+            Book appointment
+            <span class="ms-kbd">B</span>
+        </a>
+    </div>
+</div>
 
-    <div class="row g-3">
-        <div class="col-12">
-            <div class="card welcome-card">
-                <div class="card-body d-flex align-items-center gap-3">
-                    <span class="avtar avtar-l bg-primary-subtle text-primary"><i class="ti ti-heartbeat"></i></span>
-                    <div>
-                        <h5 class="mb-1">Welcome, @User.Identity?.Name</h5>
-                        <p class="text-muted mb-0">You are signed in as <strong>@(User.FindFirstValue(ClaimTypes.Role) ?? "User")</strong>.</p>
-                    </div>
-                </div>
+@{ await Html.RenderPartialAsync("_Alerts"); }
+
+<section aria-label="Today at a glance" class="ms-kpis">
+    <div class="ms-kpi">
+        <div class="ms-kpi__head">
+            <span class="ms-kpi__label">Today's appointments</span>
+            <span class="ms-kpi__icon ms-kpi__icon--primary"><ms-icon name="calendar" size="16" /></span>
+        </div>
+        <div class="ms-kpi__value">0</div>
+        <div class="ms-kpi__note">No appointments booked yet</div>
+    </div>
+    <div class="ms-kpi">
+        <div class="ms-kpi__head">
+            <span class="ms-kpi__label">Checked-in · waiting</span>
+            <span class="ms-kpi__icon ms-kpi__icon--checkedin"><ms-icon name="checkin" size="16" /></span>
+        </div>
+        <div class="ms-kpi__value">0</div>
+        <div class="ms-kpi__note">Nobody waiting</div>
+    </div>
+    <div class="ms-kpi">
+        <div class="ms-kpi__head">
+            <span class="ms-kpi__label">Pending confirmations</span>
+            <span class="ms-kpi__icon ms-kpi__icon--requested"><ms-icon name="clock" size="16" /></span>
+        </div>
+        <div class="ms-kpi__value">0</div>
+        <div class="ms-kpi__note">No pending requests</div>
+    </div>
+    <div class="ms-kpi">
+        <div class="ms-kpi__head">
+            <span class="ms-kpi__label">No-shows</span>
+            <span class="ms-kpi__icon ms-kpi__icon--noshow"><ms-icon name="user-x" size="16" /></span>
+        </div>
+        <div class="ms-kpi__value">0</div>
+        <div class="ms-kpi__note">None today</div>
+    </div>
+</section>
+
+<div class="ms-dash-row">
+    <section aria-labelledby="queue-h" class="ms-card ms-dash-queue">
+        <div class="ms-card__head">
+            <div class="ms-card__heading">
+                <h2 id="queue-h" class="ms-card__title">Live appointment queue</h2>
+                <span class="ms-live">Live</span>
+            </div>
+            <div role="group" aria-label="Filter by status" class="ms-pills" data-ms-pressed-group>
+                <button type="button" class="ms-pill" aria-pressed="true">All 0</button>
+                <button type="button" class="ms-pill" aria-pressed="false">Requested 0</button>
+                <button type="button" class="ms-pill" aria-pressed="false">Confirmed 0</button>
+                <button type="button" class="ms-pill" aria-pressed="false">Checked-in 0</button>
             </div>
         </div>
-    </div>
+        <div class="ms-table-wrap">
+            <table class="ms-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Time</th>
+                        <th scope="col">Patient</th>
+                        <th scope="col">Doctor</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="ms-table__end">Next step</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <div class="ms-state">
+            <span class="ms-state__icon"><ms-icon name="calendar" size="22" /></span>
+            <strong class="ms-state__title">No appointments yet today</strong>
+            <span class="ms-state__text">New bookings appear here as they come in.</span>
+            <a class="ms-btn ms-btn--primary ms-btn--sm ms-state__action" aria-disabled="true" title="Not available yet">Book appointment</a>
+        </div>
+        <div class="ms-card__foot">
+            <span>Showing today's appointments</span>
+            <a class="ms-card__link" aria-disabled="true" title="Not available yet">Open full calendar</a>
+        </div>
+    </section>
+
+    <aside class="ms-dash-aside">
+        <section aria-labelledby="rem-h" class="ms-card">
+            <div class="ms-card__head">
+                <h2 id="rem-h" class="ms-card__title">Upcoming reminders</h2>
+                <a class="ms-card__link" aria-disabled="true" title="Not available yet">View all</a>
+            </div>
+            <div class="ms-state">
+                <span class="ms-state__icon"><ms-icon name="bell" size="22" /></span>
+                <strong class="ms-state__title">No reminders scheduled</strong>
+                <span class="ms-state__text">Reminders appear here once appointments are confirmed.</span>
+            </div>
+        </section>
+
+        <section aria-labelledby="duty-h" class="ms-card">
+            <div class="ms-card__head">
+                <h2 id="duty-h" class="ms-card__title">Doctors on duty</h2>
+            </div>
+            <div class="ms-state">
+                <span class="ms-state__icon"><ms-icon name="doctor" size="22" /></span>
+                <strong class="ms-state__title">No doctors on duty</strong>
+                <span class="ms-state__text">Doctors appear here once their schedules are added.</span>
+            </div>
+        </section>
+    </aside>
 </div>

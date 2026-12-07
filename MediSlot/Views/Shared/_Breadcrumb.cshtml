@@ -1,23 +1,16 @@
+@* Page header from the design (optional date/eyebrow line + 28px H1).
+   Kept under its old name so views following BOILERPLATE_GUIDE §5.11 keep working.
+   Set ViewData["Title"] for the heading and, optionally, ViewData["Eyebrow"]. *@
 @{
-    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
-    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
-    var title = ViewData["Title"] as string ?? controller;
-    var isDashboard = controller.Equals("Dashboard", StringComparison.OrdinalIgnoreCase);
-    var isIndex = action.Equals("Index", StringComparison.OrdinalIgnoreCase);
+    var title = ViewData["Title"] as string ?? ViewContext.RouteData.Values["controller"]?.ToString();
+    var eyebrow = ViewData["Eyebrow"] as string;
 }
-<div class="page-header">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="~/Dashboard/Index">Home</a></li>
-            @if (!isDashboard)
-            {
-                <li class="breadcrumb-item"><a href="~/@controller/Index">@controller</a></li>
-            }
-            @if (!isIndex)
-            {
-                <li class="breadcrumb-item active" aria-current="page">@action</li>
-            }
-        </ol>
-    </nav>
-    <h2 class="page-title">@title</h2>
+<div class="ms-pagehead">
+    <div class="ms-pagehead__text">
+        @if (!string.IsNullOrEmpty(eyebrow))
+        {
+            <span class="ms-pagehead__eyebrow">@eyebrow</span>
+        }
+        <h1 class="ms-pagehead__title">@title</h1>
+    </div>
 </div>

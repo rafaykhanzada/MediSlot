@@ -1,0 +1,309 @@
+/* ==========================================================================
+   MediSlot · site.css
+   Page-specific layouts: sign-in (01 · Login), dashboard (02 · Receptionist
+   dashboard) and the stand-alone status pages (404 / 500 / access denied).
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Sign in  (01 · Login & role selection)
+   -------------------------------------------------------------------------- */
+.ms-login {
+    min-height: 100vh;
+    display: flex;
+    flex-wrap: wrap;
+    background: var(--ms-slate-50);
+    color: var(--ms-slate-900);
+}
+
+/* Brand panel */
+.ms-login__brand {
+    flex: 1 1 460px;
+    background: var(--ms-teal-900);
+    color: var(--ms-teal-50);
+    padding: 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 48px;
+}
+
+.ms-login__logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ms-login__mark {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--ms-radius-lg);
+    background: var(--ms-teal-50);
+    color: var(--ms-teal-900);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ms-login__wordmark {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.ms-login__pitch {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 460px;
+}
+
+.ms-login__headline {
+    font-size: 40px;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.ms-login__lede {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--ms-teal-100);
+}
+
+.ms-login__urdu {
+    margin: 0;
+    font-family: var(--ms-font-urdu);
+    font-size: 22px;
+    line-height: 2;
+    color: var(--ms-teal-200);
+    text-align: left;
+}
+
+.ms-login__features {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.ms-login__features li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-size: 15px;
+}
+
+.ms-login__features svg {
+    color: var(--ms-teal-300);
+    flex: none;
+}
+
+.ms-login__clinic {
+    font-size: 13px;
+    color: var(--ms-teal-200);
+}
+
+/* Form side */
+.ms-login__main {
+    flex: 999 1 560px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+}
+
+.ms-login__panel {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    margin: 0;
+}
+
+.ms-login__intro {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ms-login__title {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.ms-login__subtitle {
+    margin: 0;
+    color: var(--ms-slate-600);
+    font-size: 15px;
+}
+
+.ms-login__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.ms-login__forgot {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.ms-login__help {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ms-slate-600);
+    text-align: center;
+}
+
+.ms-login .ms-input {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Role picker */
+.ms-roles {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.ms-roles__legend {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ms-slate-700);
+    margin-bottom: 10px;
+    padding: 0;
+}
+
+.ms-roles__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.ms-role {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 16px;
+    min-height: 92px;
+    border-radius: var(--ms-radius-lg);
+    cursor: pointer;
+    text-align: left;
+    background: #FFFFFF;
+    border: 1px solid var(--ms-slate-200);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.ms-role[aria-pressed="true"] {
+    background: var(--ms-teal-50);
+    border: 2px solid var(--ms-teal-700);
+    box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+}
+
+.ms-role__icon {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--ms-radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ms-slate-100);
+    color: var(--ms-slate-700);
+}
+
+.ms-role[aria-pressed="true"] .ms-role__icon {
+    background: var(--ms-teal-700);
+    color: #FFFFFF;
+}
+
+.ms-role__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+    min-width: 0;
+}
+
+.ms-role__label {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--ms-slate-900);
+}
+
+.ms-role__desc {
+    font-size: 12.5px;
+    color: var(--ms-slate-600);
+    line-height: 1.4;
+}
+
+.ms-role__check {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    background: var(--ms-teal-700);
+    color: #FFFFFF;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+.ms-role[aria-pressed="true"] .ms-role__check {
+    display: flex;
+}
+
+/* --------------------------------------------------------------------------
+   Dashboard  (02 · Receptionist dashboard)
+   -------------------------------------------------------------------------- */
+.ms-dash-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.ms-dash-queue {
+    flex: 999 1 640px;
+    min-width: 0;
+}
+
+.ms-dash-aside {
+    flex: 1 1 320px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* --------------------------------------------------------------------------
+   Status pages (404 / 500 / access denied) — the design's list-state
+   component, centred on the sign-in page background
+   -------------------------------------------------------------------------- */
+.ms-status-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+    background: var(--ms-page);
+}
+
+.ms-status-page__card {
+    width: 100%;
+    max-width: 440px;
+}

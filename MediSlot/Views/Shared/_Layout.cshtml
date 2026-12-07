@@ -1,56 +1,45 @@
-@using System.Security.Claims
+@using Core.Data.Entities
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Mvc.ViewFeatures
+@inject UserManager<User> UserManager
+@inject IFileVersionProvider FileVersion
+@{
+    var account = User.Identity?.IsAuthenticated == true ? await UserManager.GetUserAsync(User) : null;
+    var shell = ShellUser.From(User, account);
+    var sprite = FileVersion.AddFileVersionToPath(Context.Request.PathBase, "/assets/images/icons.svg");
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@(ViewData["Title"] ?? ViewContext.RouteData.Values["controller"]) - MediSlot</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@tabler/icons-webfont@3/dist/tabler-icons.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <title>@(ViewData["Title"] ?? ViewContext.RouteData.Values["controller"]) — MediSlot</title>
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="preload" href="~/assets/fonts/inter/inter-v20-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+    @* vendor → theme → components → site *@
+    <link rel="stylesheet" href="~/assets/css/theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/site.css" asp-append-version="true" />
+    @RenderSection("Styles", required: false)
 </head>
-<body>
-    @{ await Html.RenderPartialAsync("_AlertIcons"); }
-
-    <nav class="pc-sidebar" id="pc-sidebar">
-        <a class="pc-brand" href="~/Dashboard/Index">
-            <span class="pc-brand-mark"><i class="ti ti-stethoscope"></i></span>
-            <span>MediSlot</span>
-        </a>
-        <partial name="_Navigation" />
-    </nav>
-    <div class="pc-backdrop" data-sidebar-toggle></div>
-
-    <header class="pc-header">
-        <button type="button" class="btn btn-icon d-lg-none" data-sidebar-toggle aria-label="Toggle navigation">
-            <i class="ti ti-menu-2"></i>
-        </button>
-        <div class="ms-auto dropdown">
-            <button class="btn btn-user dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <span class="avtar avtar-s bg-primary-subtle text-primary"><i class="ti ti-user"></i></span>
-                <span class="d-none d-sm-inline">@User.Identity?.Name</span>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                <li><span class="dropdown-item-text small text-muted">@(User.FindFirstValue(ClaimTypes.Role) ?? "User")</span></li>
-                <li><hr class="dropdown-divider" /></li>
-                <li>
-                    <form method="post" action="~/Account/Logout" class="m-0">
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="dropdown-item"><i class="ti ti-logout me-2"></i>Sign out</button>
-                    </form>
-                </li>
-            </ul>
+<body data-ms-icons="@sprite">
+    <div class="ms-app">
+        <div class="ms-app__side">
+            <partial name="_Sidebar" model="shell" />
         </div>
-    </header>
+        <div class="ms-app__body">
+            <partial name="_Topbar" model="shell" />
+            <main class="ms-main" id="main">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
 
-    <main class="pc-container">
-        @RenderBody()
-    </main>
-
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("scripts", required: false)
+    @* vendor → theme → site *@
+    <script src="~/assets/vendor/jquery/jquery.min.js" asp-append-version="true"></script>
+    <script src="~/assets/js/theme.js" asp-append-version="true"></script>
+    <script src="~/assets/js/site.js" asp-append-version="true"></script>
+    @RenderSection("Scripts", required: false)
 </body>
 </html>

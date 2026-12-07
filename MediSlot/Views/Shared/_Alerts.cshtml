@@ -1,21 +1,27 @@
 @using MediSlot.Extensions
 @using Core.Contants
 
-@* G15: _Layout does not render this — every view calls Html.RenderPartial("_Alerts") itself. *@
+@* Renders TempData alerts (this.Success / Danger / Warning / Information) as the design's toasts.
+   G15: _Layout does not render this — every view calls it itself. *@
 @{
     var alerts = TempData.DeserializeAlerts(Alert.TempDataKey);
-
-    foreach (var alert in alerts)
+}
+<div class="ms-toasts">
+    @foreach (var alert in alerts)
     {
-        <div class="alert alert-@alert.AlertStyle d-flex align-items-center alert-dismissible fade show" role="alert">
-            <svg class="bi flex-shrink-0 me-2" width="24" height="24">
-                <use xlink:href="#@alert.AlertStyle"></use>
-            </svg>
-            <div>@Html.Raw(alert.Message)</div>
+        var kind = alert.AlertStyle == AlertStyles.Information ? "info" : alert.AlertStyle;
+        var icon = kind switch { "success" => "circle-check", "info" => "info", _ => "alert" };
+        <div class="ms-toast ms-toast--@kind" role="@(kind is "danger" or "warning" ? "alert" : "status")">
+            <span class="ms-toast__icon"><ms-icon name="@icon" size="20" /></span>
+            <div class="ms-toast__body">
+                <strong class="ms-toast__title">@Html.Raw(alert.Message)</strong>
+            </div>
             @if (alert.Dismissable)
             {
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="ms-toast__close" aria-label="Dismiss" data-ms-dismiss>
+                    <ms-icon name="x" size="16" />
+                </button>
             }
         </div>
     }
-}
+</div>
