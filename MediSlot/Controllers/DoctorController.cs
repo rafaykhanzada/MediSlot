@@ -9,9 +9,10 @@ namespace MediSlot.Controllers
 {
     /// <summary>Doctors directory (all staff) and doctor profile editing (admin).</summary>
     [Authorize(Roles = ApplicationRole.Staff)]
-    public class DoctorController(IDoctorService doctorService, ISpecializationService specializationService) : BaseController
+    public class DoctorController(IDoctorService doctorService, ISpecializationService specializationService, IStaffService staffService) : BaseController
     {
         private readonly IDoctorService _doctorService = doctorService;
+        private readonly IStaffService _staffService = staffService;
         private readonly ISpecializationService _specializationService = specializationService;
 
         public async Task<IActionResult> Index(string? spec = null, int? id = null)
@@ -88,6 +89,9 @@ namespace MediSlot.Controllers
                 this.Danger(result.Message!);
                 return View("Form", model);
             }
+            // Keep the linked sign-in account's name / email / mobile in step with the profile.
+            _staffService.UserId = CurrentUserId;
+            await _staffService.SyncDoctorAccount((int)result.Data);
             this.Success(result.Message!);
             return RedirectToAction(nameof(Index), new { id = (int)result.Data });
         }

@@ -76,6 +76,72 @@ namespace MediSlot.Controllers
             return RedirectToAction(nameof(Login));
         }
 
+        /// <summary>Invite link from Admin › Staff: a new staff member chooses their password.</summary>
+        [HttpGet]
+        [AllowAnonymous]
+        public async Task<IActionResult> SetPassword(string? userId, string? token)
+        {
+            var model = new SetPasswordVM { UserId = userId ?? string.Empty, Token = token ?? string.Empty };
+            ViewBag.LinkValid = await LoadInviteAsync(model);
+            return View(model);
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SetPassword(SetPasswordVM model)
+        {
+            try
+            {
+                if (!await LoadInviteAsync(model))
+                {
+                    ViewBag.LinkValid = false;
+                    return View(model);
+                }
+                ViewBag.LinkValid = true;
+                if (!ModelState.IsValid)
+                {
+                    this.Warning(MessageString.ValidationError);
+                    return View(model);
+                }
+
+                var user = (await _userManager.FindByIdAsync(model.UserId))!;
+                var result = await _userManager.ResetPasswordAsync(user, model.Token, model.Password);
+                if (!result.Succeeded)
+                {
+                    foreach (var e in result.Errors) ModelState.AddModelError(nameof(model.Password), e.Description);
+                    this.Danger(string.Join(" ", result.Errors.Select(e => e.Description)));
+                    return View(model);
+                }
+                user.EmailConfirmed = true;
+                user.UpdatedOn = DateTime.Now;
+                await _userManager.UpdateAsync(user);
+
+                this.Success("Your password is set. Sign in to get started.");
+                return RedirectToAction(nameof(Login));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, LogString.Error);
+                this.Danger(MessageString.ServerError);
+                ViewBag.LinkValid = true;
+                return View(model);
+            }
+        }
+
+        /// <summary>True when the link belongs to an active account that has no password yet and the token is still valid.</summary>
+        private async Task<bool> LoadInviteAsync(SetPasswordVM model)
+        {
+            if (string.IsNullOrEmpty(model.UserId) || string.IsNullOrEmpty(model.Token)) return false;
+            var user = await _userManager.FindByIdAsync(model.UserId);
+            if (user == null || !user.IsActive || user.DeletedOn != null || user.PasswordHash != null) return false;
+            var ok = await _userManager.VerifyUserTokenAsync(user, _userManager.Options.Tokens.PasswordResetTokenProvider,
+                                                            UserManager<User>.ResetPasswordTokenPurpose, model.Token);
+            model.Name = user.Name;
+            model.UserName = user.UserName;
+            return ok;
+        }
+
         [HttpGet]
         [AllowAnonymous]
         public IActionResult AccessDenied()

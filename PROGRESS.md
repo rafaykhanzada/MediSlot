@@ -30,10 +30,13 @@ _(written at the end of the run)_
 - [x] Build, run, commit
 
 ### 3. Admin
-- [ ] Staff list (users + roles, active/inactive)
-- [ ] Add / edit staff (role, link doctor profile), deactivate / reactivate
-- [ ] Specializations tab
-- [ ] Build, run, commit
+- [x] Staff list on the existing user/role tables (role tabs with counts, status: Active / On leave / Invited / Inactive), migration `AddStaffDesk`
+- [x] Add staff member (role cards; doctor → creates the doctor profile; receptionist → desk) with an invite link to set a password
+- [x] Edit staff (receptionist/admin; doctors go to their doctor profile, which now syncs the sign-in account), deactivate / reactivate, new invite link
+- [x] Set-password page for invite links (`/account/setpassword`)
+- [x] Specializations card on the same page (shared partial)
+- [x] Seed data (2 receptionists, 1 admin from the design)
+- [x] Build, run, commit
 
 ### 4. Schedules & booking
 - [ ] DoctorSchedule + Appointment models + migration (`AddScheduling`), unique slot index

@@ -28,6 +28,7 @@ namespace Service.Services
             {
                 await SeedPatientsAsync();
                 await SeedDoctorsAsync();
+                await SeedStaffAsync();
             }
             catch (Exception ex)
             {
@@ -185,6 +186,63 @@ namespace Service.Services
             }
             await _db.SaveChangesAsync();
             _logger.LogInformation("Seeded {Count} demo doctors.", SeedDoctors.Length);
+        }
+
+        // ------------------------------------------------------------------ Front desk + admin (Admin artboard)
+        private static readonly (string User, string Name, string Role, string? Desk, string Phone)[] SeedStaff =
+        [
+            ("rabia.saleem", "Rabia Saleem", ApplicationRole.Receptionist, "Counter 1 · Main reception", "+92 321 4567812"),
+            ("asma.javed", "Asma Javed", ApplicationRole.Receptionist, "Counter 2 · OPD", "+92 333 9081726"),
+            ("kashif.mahmood", "Kashif Mahmood", ApplicationRole.Admin, null, "+92 300 8456123")
+        ];
+
+        private async Task SeedStaffAsync()
+        {
+            foreach (var s in SeedStaff)
+            {
+                if (await _userManager.FindByNameAsync(s.User) != null) continue;
+                var user = await EnsureUserAsync(s.User, $"{s.User}@citycare.pk", s.Name, s.Role);
+                if (user == null) continue;
+                user.Desk = s.Desk;
+                user.PhoneNumber = s.Phone;
+                await _userManager.UpdateAsync(user);
+                _logger.LogInformation("Seeded staff account {User}.", s.User);
+            }
+
+            // A doctor who was invited but hasn't set a password yet ("Invited" in the staff list).
+            if (await _userManager.FindByNameAsync("owais.qureshi") == null)
+            {
+                var ent = await _db.Specialization.Where(x => x.Name == "ENT" && x.DeletedOn == null).Select(x => (int?)x.Id).FirstOrDefaultAsync();
+                if (ent == null) return;
+                var owais = new User
+                {
+                    UserName = "owais.qureshi",
+                    Email = "owais.qureshi@citycare.pk",
+                    Name = "Dr. Owais Qureshi",
+                    PhoneNumber = "+92 333 4567890",
+                    CreatedOn = DateTime.Now,
+                    IsActive = true
+                };
+                if (!(await _userManager.CreateAsync(owais)).Succeeded) return;
+                await _userManager.AddToRoleAsync(owais, ApplicationRole.Doctor);
+                var doctor = new Doctor
+                {
+                    FullName = owais.Name,
+                    Email = owais.Email,
+                    Phone = owais.PhoneNumber,
+                    PmdcNumber = "55821-P",
+                    FeeOpd = 2000,
+                    FeeEmergency = 4000,
+                    FeeFollowUp = 1000,
+                    SlotMinutes = 30,
+                    UserId = owais.Id,
+                    CreatedOn = DateTime.Now,
+                    IsActive = true
+                };
+                doctor.Specializations.Add(new DoctorSpecialization { SpecializationId = ent.Value, IsPrimary = true });
+                _db.Doctor.Add(doctor);
+                await _db.SaveChangesAsync();
+            }
         }
 
         /// <summary>Creates (or finds) a login for seeded staff / patients, using the DefaultPass secret.</summary>

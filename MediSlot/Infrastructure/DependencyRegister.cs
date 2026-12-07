@@ -70,6 +70,7 @@ namespace MediSlot.Infrastructure
             services.AddScoped<IDemoDataSeeder, DemoDataSeeder>();
             services.AddScoped<IDoctorService, DoctorService>();
             services.AddScoped<ISpecializationService, SpecializationService>();
+            services.AddScoped<IStaffService, StaffService>();
             // services.AddScoped<I{Feature}Service, {Feature}Service>();
             #endregion
         }

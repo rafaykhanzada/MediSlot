@@ -275,4 +275,59 @@
         if (cnic.value) { checkDup(); }
         update();
     })();
+
+    /* ---------------- Staff form: role cards show the doctor / receptionist extras ---------------- */
+    document.querySelectorAll('[data-ms-staff-form]').forEach(function (form) {
+        function sync() {
+            var picked = form.querySelector('[data-ms-staff-role]:checked');
+            var role = picked ? picked.value : '';
+            form.querySelectorAll('[data-ms-role-extra]').forEach(function (box) {
+                var on = box.getAttribute('data-ms-role-extra') === role;
+                box.hidden = !on;
+                // Hidden extras are not submitted
+                box.querySelectorAll('input, select').forEach(function (el) { el.disabled = !on; });
+            });
+        }
+        form.addEventListener('change', function (e) {
+            if (e.target.matches('[data-ms-staff-role]')) { sync(); }
+        });
+        sync();
+    });
+
+    /* ---------------- Row "more actions" menus: float above the scrolling table ---------------- */
+    function closeFloating() {
+        document.querySelectorAll('[data-ms-rowmenu][aria-expanded="true"]').forEach(function (btn) {
+            btn.setAttribute('aria-expanded', 'false');
+            var m = document.getElementById(btn.getAttribute('aria-controls'));
+            if (m) { m.hidden = true; }
+        });
+    }
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-ms-rowmenu]');
+        if (!btn) { return; }
+        var menu = document.getElementById(btn.getAttribute('aria-controls'));
+        if (!menu || menu.hidden) { return; }
+        // theme.js has opened it; place it under (or above) the button in the viewport
+        menu.classList.add('ms-menu--float');
+        var r = btn.getBoundingClientRect();
+        var w = menu.offsetWidth, h = menu.offsetHeight;
+        var top = r.bottom + 6;
+        if (top + h > window.innerHeight - 8) { top = Math.max(8, r.top - h - 6); }
+        menu.style.top = top + 'px';
+        menu.style.left = Math.max(8, r.right - w) + 'px';
+    });
+    window.addEventListener('scroll', closeFloating, true);
+    window.addEventListener('resize', closeFloating);
+
+    /* ---------------- Copy buttons: [data-ms-copy="input-id"] ---------------- */
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-ms-copy]');
+        if (!btn) { return; }
+        var input = document.getElementById(btn.getAttribute('data-ms-copy'));
+        if (!input) { return; }
+        input.select();
+        var done = function () { if (window.MediSlot && MediSlot.toast) { MediSlot.toast('success', 'Link copied', 'Paste it into a message to the new staff member.'); } };
+        if (navigator.clipboard) { navigator.clipboard.writeText(input.value).then(done, function () { document.execCommand('copy'); done(); }); }
+        else { document.execCommand('copy'); done(); }
+    });
 })();

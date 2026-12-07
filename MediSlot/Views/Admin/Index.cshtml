@@ -1,0 +1,140 @@
+@using Core.Data.DTO
+@model StaffPageVM
+@{
+    ViewData["Title"] = "Staff & settings";
+    ViewData["Nav"] = "staff";
+    var inviteLink = ViewBag.InviteLink as string;
+    var inviteName = ViewBag.InviteName as string;
+    var tabs = new[] { ("all", "All"), ("doctor", "Doctors"), ("receptionist", "Receptionists"), ("admin", "Admins") };
+    var roleQuery = Model.Tab == "all" ? null : Model.Tab;
+    ViewData["Specializations"] = Model.Specializations;
+}
+
+<partial name="_Alerts" />
+
+<div class="ms-pagehead">
+    <div class="ms-pagehead__text ms-pagehead__text--tight">
+        <h1 class="ms-pagehead__title">Staff &amp; settings</h1>
+        <span class="ms-pagehead__sub">Manage who can sign in, what they can do, and the specializations patients can book.</span>
+    </div>
+</div>
+
+<div class="ms-adminrow">
+    <section aria-labelledby="st-h" class="ms-card ms-adminrow__main">
+        <div class="ms-card__head">
+            <h2 id="st-h" class="ms-card__title">Staff</h2>
+            <nav aria-label="Role" class="ms-segmented">
+                @foreach (var (key, label) in tabs)
+                {
+                    <a class="ms-segmented__item" href="/admin/index@(key == "all" ? "" : "?role=" + key)" aria-current="@(Model.Tab == key ? "page" : "false")">@label @(Model.Counts.GetValueOrDefault(key))</a>
+                }
+            </nav>
+        </div>
+        @if (Model.Rows.Count == 0)
+        {
+            <div class="ms-state">
+                <span class="ms-state__icon"><ms-icon name="shield" size="22" /></span>
+                <strong class="ms-state__title">No staff in this role yet</strong>
+                <span class="ms-state__text">Add someone with the form on the right.</span>
+            </div>
+        }
+        else
+        {
+            <div class="ms-table-wrap">
+                <table class="ms-table ms-table--staff">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Role</th>
+                            <th scope="col">Specialization / desk</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="ms-table__right"><span class="ms-sr-only">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < Model.Rows.Count; i++)
+                        {
+                            var p = Model.Rows[i];
+                            var menuId = $"staff-menu-{i}";
+                            <tr>
+                                <td>
+                                    <div class="ms-person">
+                                        <span class="ms-avatar ms-avatar--md @p.Avatar">@Core.Utils.Fmt.Initials(p.Name)</span>
+                                        <div>
+                                            <div class="ms-person__name">@p.Name@(p.IsSelf ? " (you)" : "")</div>
+                                            <div class="ms-person__sub">@p.Email</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="ms-roletag">@p.RoleLabel</span></td>
+                                <td class="ms-table__soft">@p.Area</td>
+                                <td><span class="ms-status ms-status--@p.StatusKey">@p.Status</span></td>
+                                <td class="ms-table__right">
+                                    <div class="ms-rowmenu">
+                                        <button type="button" class="ms-iconbtn" data-ms-menu-button data-ms-rowmenu aria-haspopup="menu" aria-expanded="false" aria-controls="@menuId" aria-label="More actions for @p.Name">
+                                            <ms-icon name="more" size="16" stroke="3" />
+                                        </button>
+                                        <div id="@menuId" class="ms-menu ms-menu--row" role="menu" hidden>
+                                            <a class="ms-menu__item" role="menuitem" href="/admin/edit?id=@p.Id">
+                                                <ms-icon name="edit" size="18" />
+                                                <span class="ms-menu__text">@(p.Role == "doctor" ? "Edit doctor profile" : "Edit details")</span>
+                                            </a>
+                                            @if (p.IsInvited && p.IsActive)
+                                            {
+                                                <form method="post" action="/admin/invitelink">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@p.Id" />
+                                                    <input type="hidden" name="role" value="@roleQuery" />
+                                                    <button type="submit" class="ms-menu__item" role="menuitem">
+                                                        <ms-icon name="link" size="18" />
+                                                        <span class="ms-menu__text">New invite link</span>
+                                                    </button>
+                                                </form>
+                                            }
+                                            @if (!p.IsSelf)
+                                            {
+                                                <form method="post" action="@(p.IsActive ? "/admin/deactivate" : "/admin/reactivate")">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@p.Id" />
+                                                    <input type="hidden" name="role" value="@roleQuery" />
+                                                    <button type="submit" class="ms-menu__item@(p.IsActive ? " ms-menu__item--danger" : "")" role="menuitem">
+                                                        <ms-icon name="@(p.IsActive ? "user-x" : "user-check")" size="18" />
+                                                        <span class="ms-menu__text">@(p.IsActive ? "Deactivate" : "Reactivate")</span>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section aria-labelledby="add-h" class="ms-card ms-adminrow__aside">
+        <div class="ms-card__head">
+            <h2 id="add-h" class="ms-card__title">Add staff member</h2>
+        </div>
+        <form method="post" action="/admin/invite" class="ms-card__form" data-ms-staff-form novalidate>
+            @Html.AntiForgeryToken()
+            <partial name="_StaffFields" model="Model.Form" view-data="ViewData" />
+            @if (!string.IsNullOrEmpty(inviteLink))
+            {
+                <div role="status" class="ms-callout ms-callout--success ms-callout--stack">
+                    <span>Invite created · @inviteName appears in the list as “Invited”. Send them this link to set a password (valid for 24 hours):</span>
+                    <div class="ms-copyfield">
+                        <label for="invite-link" class="ms-sr-only">Invite link for @inviteName</label>
+                        <input id="invite-link" class="ms-input ms-input--h40" value="@inviteLink" readonly />
+                        <button type="button" class="ms-btn ms-btn--outline ms-btn--h40" data-ms-copy="invite-link">Copy</button>
+                    </div>
+                </div>
+            }
+            <button type="submit" class="ms-btn ms-btn--primary ms-btn--block">Create invite</button>
+        </form>
+    </section>
+</div>
+
+<partial name="~/Views/Specialization/_Card.cshtml" model="Model.Specializations" />

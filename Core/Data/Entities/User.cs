@@ -17,5 +17,9 @@ namespace Core.Data.Entities
         public string? DeletedBy { get; set; }
         public bool IsActive { get; set; }
         public string? FcmToken { get; set; }
+
+        /// <summary>Front-desk counter for receptionists ("Counter 1 · Main reception"); free text for admins.</summary>
+        [System.ComponentModel.DataAnnotations.MaxLength(60)]
+        public string? Desk { get; set; }
     }
 }

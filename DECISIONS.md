@@ -6,6 +6,8 @@ Judgement calls made during the autonomous build (2026-12-07). Each entry: what 
 
 _(items that are stubbed or need a human decision)_
 
+- **Staff invites are not emailed.** There is no email sender in the project. "Add staff member" creates the account without a password and shows the admin a one-time set-password link (Identity reset token, valid 24 hours) to copy and send. The button says "Create invite" and the email hint says the admin gets a link, instead of the design's "Send invite" / "An invite … is sent here", so the screen doesn't claim an email went out. To finish: add an `IEmailSender`, email the link from `StaffService.Invite`, and restore the design copy.
+
 ## General
 
 - **Roles.** The design has four roles (Admin, Receptionist, Doctor, Patient). Added `Receptionist`, `Doctor` and `Patient` to `ApplicationRole` alongside the existing `Admin`, `User`, `Guest` (kept so nothing that references them breaks). The sidebar shows the design's item set for each role; `User`/`Guest` get the receptionist set.
@@ -39,3 +41,14 @@ _(items that are stubbed or need a human decision)_
 - **Specializations.** The design shows specializations as a card on the Admin page. The card is a partial, also served on its own at `/specialization/index` (Admin sidebar item "Specializations"). A specialization with doctors can't be removed (button disabled + server check), so bookings never point at a missing specialization.
 - **Specialization pills** on the Doctors page only list specializations that have at least one doctor; the count in the subtitle includes all of them.
 - **Seeded doctor emails** use `@citycare.pk` (the clinic in the design); usernames are `firstname.lastname`.
+
+## 3. Admin
+
+- **Built on the existing Identity tables.** Staff = users in the Admin, Receptionist or Doctor role (`tblUser` + roles); no separate staff table. A user with several roles is listed under the most privileged one. One new column, `tblUser.Desk` (migration `AddStaffDesk`), for the receptionist's desk.
+- **Status** is derived, not stored: Inactive (`IsActive = false`) › Invited (no password yet) › On leave (doctor profile flag) › Active. The design has no "Inactive" state; it was added (grey dot) because the brief asks for deactivate/reactivate.
+- **Deactivate** sets `IsActive = false` (login already refuses inactive users) and changes the security stamp so open sessions end at the next check. A deactivated doctor's profile is also set inactive and disappears from the directory. You can't deactivate yourself or the last active admin, or demote yourself / the last admin.
+- **Role tabs** are links (`/admin/index?role=doctor`), not client-side tabs, so the counts and the list come from the server and the URL is shareable. They use the design's segmented-control look.
+- **Editing.** Receptionists and admins are edited on `/admin/edit` (role can switch between Receptionist and Admin). Doctors are edited on their doctor profile; saving it now copies name/email/mobile to the doctor's sign-in account. Turning a receptionist/admin into a doctor isn't offered (add them as a doctor instead).
+- **Doctor invite** creates both the account and a doctor profile with the chosen specialization, PMDC number and fees (defaults 2,000 / 4,000 / 1,000 as in the design); other profile fields are filled in later on the doctor profile.
+- **User names** come from the email's local part (`owais.qureshi`), with a number added if taken. Staff can sign in with either.
+- **Seeded** Rabia Saleem and Asma Javed (receptionists) and Kashif Mahmood (admin) from the design, plus Dr. Owais Qureshi (ENT) left in the "Invited" state, as in the design's after-invite view.

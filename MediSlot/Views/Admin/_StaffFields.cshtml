@@ -1,0 +1,80 @@
+@using Core.Data.DTO
+@model StaffFormVM
+@{
+    var isEdit = !string.IsNullOrEmpty(Model.Id);
+    var roles = isEdit
+        ? new[] { ("receptionist", "Receptionist", "clipboard"), ("admin", "Admin", "shield") }
+        : new[] { ("doctor", "Doctor", "doctor"), ("receptionist", "Receptionist", "clipboard"), ("admin", "Admin", "shield") };
+    var specs = ViewData["Specializations"] as List<SpecializationVM> ?? [];
+    string? Err(string key) => ViewData.ModelState.TryGetValue(key, out var e) && e.Errors.Count > 0 ? e.Errors[0].ErrorMessage : null;
+    string Cls(string key, string extra = "") => ("ms-input " + extra + (Err(key) is null ? "" : " is-error")).Trim();
+    var desks = StaffRoles.Desks.Contains(Model.Desk ?? "") || string.IsNullOrEmpty(Model.Desk) ? StaffRoles.Desks : [Model.Desk!, .. StaffRoles.Desks];
+}
+<fieldset class="ms-choices">
+    <legend class="ms-choices__legend">Role</legend>
+    <div class="ms-rolepick@(roles.Length == 2 ? " ms-rolepick--2" : "")">
+        @foreach (var (key, label, icon) in roles)
+        {
+            <label class="ms-rolepick__card">
+                <input type="radio" name="Role" value="@key" class="ms-sr-only" checked="@(Model.Role == key)" data-ms-staff-role />
+                <ms-icon name="@icon" size="20" stroke="2" />
+                @label
+            </label>
+        }
+    </div>
+</fieldset>
+
+<div class="ms-field">
+    <label for="sf-name" class="ms-label">Full name <span class="ms-required">*</span></label>
+    <input id="sf-name" name="FullName" value="@Model.FullName" class="@Cls("FullName")" autocomplete="off" required maxlength="100" />
+    @if (Err("FullName") is string nameErr) { <span class="ms-field__msg is-error">@nameErr</span> }
+</div>
+<div class="ms-field">
+    <label for="sf-email" class="ms-label">Work email <span class="ms-required">*</span></label>
+    <input id="sf-email" name="Email" type="email" value="@Model.Email" class="@Cls("Email")" autocomplete="off" required maxlength="256" />
+    <span class="ms-field__msg@(Err("Email") is null ? "" : " is-error")">@(Err("Email") ?? (isEdit ? "Used to sign in." : "Used to sign in. You'll get a link to send them to set a password."))</span>
+</div>
+<div class="ms-field">
+    <label for="sf-phone" class="ms-label">Mobile</label>
+    <input id="sf-phone" name="Phone" value="@Model.Phone" class="@Cls("Phone", "ms-input--num")" inputmode="tel" placeholder="+92 3XX XXXXXXX" data-ms-format="phone" autocomplete="off" />
+    @if (Err("Phone") is string phoneErr) { <span class="ms-field__msg is-error">@phoneErr</span> }
+</div>
+
+@if (!isEdit)
+{
+    <div class="ms-subpanel" data-ms-role-extra="doctor" hidden="@(Model.Role != "doctor")">
+        <div class="ms-field">
+            <label for="sf-spec" class="ms-label">Specialization <span class="ms-required">*</span></label>
+            <select id="sf-spec" name="SpecializationId" class="ms-select ms-select--lg@(Err("SpecializationId") is null ? "" : " is-error")">
+                <option value="">Choose…</option>
+                @foreach (var s in specs)
+                {
+                    <option value="@s.Id" selected="@(Model.SpecializationId == s.Id)">@s.Name</option>
+                }
+            </select>
+            @if (Err("SpecializationId") is string specErr) { <span class="ms-field__msg is-error">@specErr</span> }
+        </div>
+        <div class="ms-field">
+            <label for="sf-pmdc" class="ms-label">PMDC registration no.</label>
+            <input id="sf-pmdc" name="PmdcNumber" value="@Model.PmdcNumber" class="@Cls("PmdcNumber")" placeholder="e.g. 12345-P" autocomplete="off" maxlength="20" />
+        </div>
+        <fieldset class="ms-choices">
+            <legend class="ms-choices__legend">Consultation fees (PKR)</legend>
+            <div class="ms-feeinputs">
+                <label class="ms-feeinput">OPD<input name="FeeOpd" type="number" min="0" step="100" value="@Model.FeeOpd.ToString("0")" class="@Cls("FeeOpd")" /></label>
+                <label class="ms-feeinput ms-feeinput--emg">Emergency<input name="FeeEmergency" type="number" min="0" step="100" value="@Model.FeeEmergency?.ToString("0")" placeholder="Not offered" class="@Cls("FeeEmergency")" /></label>
+                <label class="ms-feeinput ms-feeinput--fu">Follow-up<input name="FeeFollowUp" type="number" min="0" step="100" value="@Model.FeeFollowUp.ToString("0")" class="@Cls("FeeFollowUp")" /></label>
+            </div>
+        </fieldset>
+    </div>
+}
+
+<div class="ms-field" data-ms-role-extra="receptionist" hidden="@(Model.Role != "receptionist")">
+    <label for="sf-desk" class="ms-label">Desk</label>
+    <select id="sf-desk" name="Desk" class="ms-select ms-select--lg">
+        @foreach (var d in desks)
+        {
+            <option selected="@(Model.Desk == d)">@d</option>
+        }
+    </select>
+</div>

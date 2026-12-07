@@ -16,7 +16,7 @@ namespace Service.Services
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly ILogger<DoctorService> _logger = logger;
 
-        private IQueryable<Doctor> Active => _unitOfWork.DoctorRepository.Query().Where(d => d.DeletedOn == null);
+        private IQueryable<Doctor> Active => _unitOfWork.DoctorRepository.Query().Where(d => d.DeletedOn == null && d.IsActive);
 
         /// <summary>Projects doctors to cards with their specializations (primary first).</summary>
         private static IQueryable<DoctorCardVM> Cards(IQueryable<Doctor> query) => query.Select(d => new DoctorCardVM

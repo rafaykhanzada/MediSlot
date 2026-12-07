@@ -2136,3 +2136,163 @@ a.ms-pill {
 
 .ms-input--h40:focus { padding: 0 11px; }
 .ms-input--w200 { width: 200px; }
+
+/* ===================================================================
+   Admin › Staff (segmented role tabs, status dots, role cards)
+   =================================================================== */
+
+/* Segmented control (role tabs on the staff card) */
+.ms-segmented {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    background: var(--ms-disabled-soft);
+    border-radius: var(--ms-radius-md);
+}
+
+.ms-segmented__item {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: var(--ms-radius-sm);
+    display: inline-flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ms-muted);
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.ms-segmented__item:hover { color: var(--ms-text); }
+
+.ms-segmented__item[aria-current="page"] {
+    background: var(--ms-surface);
+    color: var(--ms-text);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+/* Role label in tables */
+.ms-roletag {
+    height: 24px;
+    padding: 0 10px;
+    border-radius: var(--ms-radius-xs);
+    background: var(--ms-disabled-soft);
+    color: var(--ms-text-label);
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+}
+
+/* Status with a coloured dot (Active / On leave / Invited / Inactive) */
+.ms-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ms-status::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: currentColor;
+}
+
+.ms-status--active   { color: #166534; }
+.ms-status--active::before   { background: #16A34A; }
+.ms-status--leave    { color: #92400E; }
+.ms-status--leave::before    { background: #D97706; }
+.ms-status--invited  { color: #1E40AF; }
+.ms-status--invited::before  { background: #2563EB; }
+.ms-status--inactive { color: var(--ms-muted); }
+.ms-status--inactive::before { background: #94A3B8; }
+
+/* Role radio cards (Add staff member) */
+.ms-rolepick {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.ms-rolepick--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.ms-rolepick__card {
+    min-height: 76px;
+    border-radius: var(--ms-radius-md);
+    border: 1px solid var(--ms-border);
+    background: var(--ms-surface);
+    color: var(--ms-text-label);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ms-rolepick__card:hover { border-color: var(--ms-border-hover); }
+
+.ms-rolepick__card:has(input:checked) {
+    border: 2px solid var(--ms-primary);
+    background: var(--ms-primary-soft);
+    color: var(--ms-teal-800);
+}
+
+.ms-rolepick__card:has(input:focus-visible) {
+    outline: 3px solid var(--ms-focus);
+    outline-offset: 2px;
+}
+
+/* Tinted inner panel for conditional fields */
+.ms-subpanel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border-radius: var(--ms-radius-md);
+    background: var(--ms-chrome-field);
+    border: 1px solid var(--ms-border);
+}
+
+.ms-subpanel[hidden],
+.ms-field[hidden] { display: none; }
+
+/* Form inside a card */
+.ms-card__form {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.ms-card--narrow { max-width: 560px; }
+
+/* Read-only value with a copy button */
+.ms-copyfield {
+    display: flex;
+    gap: 8px;
+}
+
+.ms-copyfield .ms-input { flex: 1; min-width: 0; font-size: 12.5px; }
+
+/* Row "more actions" menu (positioned by site.js so the table can scroll) */
+.ms-rowmenu { position: relative; display: inline-block; }
+
+.ms-menu--row {
+    width: 220px;
+    text-align: left;
+    z-index: 40;
+}
+
+.ms-menu--float { position: fixed; top: 0; right: auto; }
+
+.ms-menu__item--danger,
+.ms-menu__item--danger:hover { color: var(--ms-danger); }

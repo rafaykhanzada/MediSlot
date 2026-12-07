@@ -1,0 +1,28 @@
+@using Core.Data.DTO
+@model StaffFormVM
+@{
+    ViewData["Title"] = $"Edit {Model.FullName}";
+    ViewData["Nav"] = "staff";
+    ViewData["MainClass"] = "ms-main--compact";
+}
+
+<partial name="_Alerts" />
+
+<nav aria-label="Breadcrumb" class="ms-crumbs">
+    <a href="/admin/index">Staff &amp; settings</a><span aria-hidden="true">/</span><span>@Model.FullName</span>
+</nav>
+<div class="ms-pagehead__text ms-pagehead__text--tight">
+    <h1 class="ms-pagehead__title">Edit staff member</h1>
+    <span class="ms-pagehead__sub">Fields marked <span class="ms-required">*</span> are required.</span>
+</div>
+
+<section class="ms-card ms-card--narrow">
+    <form method="post" action="/admin/edit?id=@Model.Id" class="ms-card__form" data-ms-staff-form novalidate>
+        @Html.AntiForgeryToken()
+        <partial name="_StaffFields" model="Model" />
+        <div class="ms-formactions">
+            <a class="ms-btn ms-btn--plain" href="/admin/index">Cancel</a>
+            <button type="submit" class="ms-btn ms-btn--primary">Save changes</button>
+        </div>
+    </form>
+</section>
