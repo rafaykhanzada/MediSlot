@@ -1,0 +1,40 @@
+@using Core.Data.DTO
+@model LoginVM
+@{
+    ViewData["Title"] = "Sign in";
+    Layout = "_AuthLayout";
+}
+
+<div class="card auth-card">
+    <div class="card-body">
+        <h1 class="h4 mb-1">Welcome back</h1>
+        <p class="text-muted mb-4">Sign in to continue to MediSlot.</p>
+
+        @{ await Html.RenderPartialAsync("_Alerts"); }
+
+        <form method="post" asp-controller="Account" asp-action="Login" novalidate>
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div class="mb-3">
+                <label class="form-label fw-medium" asp-for="UserName"></label>
+                <input class="form-control" asp-for="UserName" autocomplete="username" autofocus />
+                <span class="text-danger small" asp-validation-for="UserName"></span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-medium" asp-for="Password"></label>
+                <input class="form-control" asp-for="Password" autocomplete="current-password" />
+                <span class="text-danger small" asp-validation-for="Password"></span>
+            </div>
+            <div class="form-check mb-4">
+                <input class="form-check-input" asp-for="RememberMe" />
+                <label class="form-check-label" asp-for="RememberMe"></label>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">Sign in</button>
+        </form>
+    </div>
+</div>
+
+@section scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

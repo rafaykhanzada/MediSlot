@@ -1,0 +1,12 @@
+@{
+    Layout = "_AuthLayout";
+}
+
+<div class="card auth-card text-center">
+    <div class="card-body">
+        <div class="status-code">@ViewBag.StatusCode</div>
+        <h1 class="h4">@ViewBag.Title</h1>
+        <p class="text-muted">@ViewBag.Detail</p>
+        <a href="~/" class="btn btn-primary">Go home</a>
+    </div>
+</div>

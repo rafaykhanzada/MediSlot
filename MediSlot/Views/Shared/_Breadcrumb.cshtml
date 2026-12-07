@@ -1,0 +1,23 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    var title = ViewData["Title"] as string ?? controller;
+    var isDashboard = controller.Equals("Dashboard", StringComparison.OrdinalIgnoreCase);
+    var isIndex = action.Equals("Index", StringComparison.OrdinalIgnoreCase);
+}
+<div class="page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="~/Dashboard/Index">Home</a></li>
+            @if (!isDashboard)
+            {
+                <li class="breadcrumb-item"><a href="~/@controller/Index">@controller</a></li>
+            }
+            @if (!isIndex)
+            {
+                <li class="breadcrumb-item active" aria-current="page">@action</li>
+            }
+        </ol>
+    </nav>
+    <h2 class="page-title">@title</h2>
+</div>
