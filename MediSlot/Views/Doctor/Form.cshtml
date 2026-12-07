@@ -1,0 +1,141 @@
+@using Core.Data.DTO
+@model DoctorVM
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Add doctor" : $"Edit {Model.FullName}";
+    ViewData["Nav"] = "doctors";
+    ViewData["MainClass"] = "ms-main--compact";
+    var specs = (List<SpecializationVM>)ViewBag.Specializations;
+    var action = isNew ? "/doctor/create" : $"/doctor/edit?id={Model.Id}";
+    var cancel = isNew ? "/doctor/index" : $"/doctor/index?id={Model.Id}";
+    string? Err(string key) => ViewData.ModelState.TryGetValue(key, out var e) && e.Errors.Count > 0 ? e.Errors[0].ErrorMessage : null;
+    string Cls(string key) => "ms-input" + (Err(key) is null ? "" : " is-error");
+    string Msg(string key, string hint = "") => Err(key) ?? hint;
+    string MsgCls(string key) => Err(key) is null ? "ms-field__msg" : "ms-field__msg is-error";
+}
+
+<partial name="_Alerts" />
+
+<nav aria-label="Breadcrumb" class="ms-crumbs">
+    <a href="/doctor/index">Doctors</a><span aria-hidden="true">/</span><span>@(isNew ? "Add doctor" : Model.FullName)</span>
+</nav>
+<div class="ms-pagehead__text ms-pagehead__text--tight">
+    <h1 class="ms-pagehead__title">@(isNew ? "Add doctor" : "Edit doctor profile")</h1>
+    <span class="ms-pagehead__sub">Fields marked <span class="ms-required">*</span> are required. Fees are in PKR.</span>
+</div>
+
+<form method="post" action="@action" class="ms-split__main" novalidate>
+    @Html.AntiForgeryToken()
+
+    <fieldset class="ms-fieldset">
+        <legend class="ms-fieldset__legend">Profile</legend>
+        <div class="ms-formgrid">
+            <div class="ms-field">
+                <label for="FullName" class="ms-label">Full name <span class="ms-required">*</span></label>
+                <input id="FullName" name="FullName" value="@Model.FullName" class="@Cls("FullName")" autocomplete="off" />
+                <span class="@MsgCls("FullName")">@Msg("FullName", "Include the title, e.g. Dr. Ayesha Khan")</span>
+            </div>
+            <div class="ms-field">
+                <label for="Email" class="ms-label">Work email</label>
+                <input id="Email" name="Email" type="email" value="@Model.Email" class="@Cls("Email")" autocomplete="off" />
+                <span class="@MsgCls("Email")">@Msg("Email")</span>
+            </div>
+            <div class="ms-field">
+                <label for="Phone" class="ms-label">Mobile</label>
+                <input id="Phone" name="Phone" value="@Model.Phone" class="@Cls("Phone") ms-input--num" inputmode="tel" placeholder="+92 3XX XXXXXXX" data-ms-format="phone" autocomplete="off" />
+                <span class="@MsgCls("Phone")">@Msg("Phone")</span>
+            </div>
+            <div class="ms-field">
+                <label for="PmdcNumber" class="ms-label">PMDC registration no.</label>
+                <input id="PmdcNumber" name="PmdcNumber" value="@Model.PmdcNumber" class="@Cls("PmdcNumber")" placeholder="e.g. 12345-P" autocomplete="off" />
+                <span class="@MsgCls("PmdcNumber")">@Msg("PmdcNumber")</span>
+            </div>
+            <div class="ms-field">
+                <label for="Qualifications" class="ms-label">Qualifications</label>
+                <input id="Qualifications" name="Qualifications" value="@Model.Qualifications" class="@Cls("Qualifications")" placeholder="e.g. MBBS, FCPS" autocomplete="off" />
+                <span class="ms-field__msg"></span>
+            </div>
+            <div class="ms-field">
+                <label for="ExperienceYears" class="ms-label">Experience (years)</label>
+                <input id="ExperienceYears" name="ExperienceYears" type="number" min="0" max="60" value="@Model.ExperienceYears" class="@Cls("ExperienceYears") ms-input--num" />
+                <span class="@MsgCls("ExperienceYears")">@Msg("ExperienceYears")</span>
+            </div>
+            <div class="ms-field">
+                <label for="Room" class="ms-label">Room</label>
+                <input id="Room" name="Room" value="@Model.Room" class="@Cls("Room")" placeholder="e.g. Room 4" autocomplete="off" />
+                <span class="ms-field__msg"></span>
+            </div>
+            <div class="ms-field">
+                <label for="Languages" class="ms-label">Languages</label>
+                <input id="Languages" name="Languages" value="@Model.Languages" class="@Cls("Languages")" placeholder="e.g. Urdu, English, Punjabi" autocomplete="off" />
+                <span class="ms-field__msg"></span>
+            </div>
+        </div>
+    </fieldset>
+
+    <fieldset class="ms-fieldset">
+        <legend class="ms-fieldset__legend">Specializations <span class="ms-required">*</span></legend>
+        <div class="ms-checks">
+            @foreach (var s in specs)
+            {
+                <label><input type="checkbox" name="SpecializationIds" value="@s.Id" checked="@Model.SpecializationIds.Contains(s.Id)" />@s.Name</label>
+            }
+        </div>
+        @if (Err("SpecializationIds") is not null)
+        {
+            <span class="ms-field__msg is-error">@Err("SpecializationIds")</span>
+        }
+        <div class="ms-formgrid">
+            <div class="ms-field">
+                <label for="PrimarySpecializationId" class="ms-label">Shown first</label>
+                <select id="PrimarySpecializationId" name="PrimarySpecializationId" class="ms-select ms-select--lg">
+                    <option value="">First one ticked</option>
+                    @foreach (var s in specs)
+                    {
+                        <option value="@s.Id" selected="@(Model.PrimarySpecializationId == s.Id)">@s.Name</option>
+                    }
+                </select>
+                <span class="ms-field__msg">Used in lists and on the booking screen</span>
+            </div>
+        </div>
+    </fieldset>
+
+    <fieldset class="ms-fieldset">
+        <legend class="ms-fieldset__legend">Fees &amp; availability</legend>
+        <div class="ms-formgrid">
+            <fieldset class="ms-choices">
+                <legend class="ms-choices__legend">Consultation fees (PKR)</legend>
+                <div class="ms-feeinputs">
+                    <label class="ms-feeinput">OPD<input name="FeeOpd" type="number" min="0" step="100" value="@Model.FeeOpd.ToString("0")" class="@Cls("FeeOpd")" /></label>
+                    <label class="ms-feeinput ms-feeinput--emg">Emergency<input name="FeeEmergency" type="number" min="0" step="100" value="@Model.FeeEmergency?.ToString("0")" placeholder="Not offered" class="@Cls("FeeEmergency")" /></label>
+                    <label class="ms-feeinput ms-feeinput--fu">Follow-up<input name="FeeFollowUp" type="number" min="0" step="100" value="@Model.FeeFollowUp.ToString("0")" class="@Cls("FeeFollowUp")" /></label>
+                </div>
+                <span class="ms-field__msg">Leave Emergency empty if the doctor doesn't take emergencies</span>
+            </fieldset>
+            <div class="ms-field">
+                <label for="SlotMinutes" class="ms-label">Slot length</label>
+                <select id="SlotMinutes" name="SlotMinutes" class="ms-select ms-select--lg">
+                    @foreach (var m in new[] { 30, 20, 15 })
+                    {
+                        <option value="@m" selected="@(Model.SlotMinutes == m)">@m min</option>
+                    }
+                </select>
+                <span class="ms-field__msg">Length of one appointment</span>
+            </div>
+            <fieldset class="ms-choices">
+                <legend class="ms-choices__legend">Status</legend>
+                <div class="ms-checks">
+                    <label><input type="checkbox" name="IsOnLeave" value="true" checked="@Model.IsOnLeave" />On leave</label>
+                    <label><input type="checkbox" name="IsOnCall" value="true" checked="@Model.IsOnCall" />On call for emergencies</label>
+                </div>
+                <input type="hidden" name="IsOnLeave" value="false" />
+                <input type="hidden" name="IsOnCall" value="false" />
+            </fieldset>
+        </div>
+    </fieldset>
+
+    <div class="ms-formactions">
+        <a class="ms-btn ms-btn--plain" href="@cancel">Cancel</a>
+        <button type="submit" class="ms-btn ms-btn--primary">@(isNew ? "Add doctor" : "Save changes")</button>
+    </div>
+</form>

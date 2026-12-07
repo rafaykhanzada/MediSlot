@@ -19,15 +19,15 @@ _(written at the end of the run)_
 - [x] Register / edit patient form (server + client validation, CNIC/phone formatting, duplicate check)
 - [x] Patient profile (header, details, clinical flags, tabs) — history / visits / bills tabs fill in as modules 4–6 land
 - [x] Seed data
-- [ ] Build, run, commit
+- [x] Build, run, commit
 
 ### 2. Doctors & Specializations
-- [ ] Models + migration (`AddDoctors`)
-- [ ] Doctors directory (list, filter by specialization, availability today)
-- [ ] Doctor create / edit (specialization relation, fee, slot length, room)
-- [ ] Specializations CRUD
-- [ ] Seed data
-- [ ] Build, run, commit
+- [x] Models + migration (`AddDoctors`), many-to-many doctor ↔ specialization with a primary flag
+- [x] Doctors directory (list, filter by specialization pills, duty badge, profile card, fees) — weekly availability grid lands with schedules in module 4
+- [x] Doctor create / edit (specializations, fees, slot length, room, leave / on-call)
+- [x] Specializations CRUD (`/specialization/index`, shared card partial reused on the Admin page)
+- [x] Seed data (11 specializations, 6 doctors with Doctor-role accounts)
+- [x] Build, run, commit
 
 ### 3. Admin
 - [ ] Staff list (users + roles, active/inactive)

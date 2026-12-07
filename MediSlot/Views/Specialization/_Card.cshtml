@@ -1,0 +1,52 @@
+@using Core.Data.DTO
+@model List<SpecializationVM>
+@{
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<section aria-labelledby="sp-h" class="ms-card" id="specializations">
+    <div class="ms-card__head">
+        <div class="ms-card__titles">
+            <h2 id="sp-h" class="ms-card__title">Specializations</h2>
+            <span class="ms-card__sub">Shown as filters when booking. A specialization with doctors can't be removed.</span>
+        </div>
+        <form method="post" action="/specialization/add" class="ms-inlineform">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <label for="sp-new" class="ms-sr-only">New specialization</label>
+            <input id="sp-new" name="name" class="ms-input ms-input--h40 ms-input--w200" placeholder="e.g. Neurology" maxlength="60" required autocomplete="off" />
+            <button type="submit" class="ms-btn ms-btn--outline ms-btn--h40">Add</button>
+        </form>
+    </div>
+    @if (Model.Count == 0)
+    {
+        <div class="ms-state">
+            <span class="ms-state__icon"><ms-icon name="spec" size="22" /></span>
+            <strong class="ms-state__title">No specializations yet</strong>
+            <span class="ms-state__text">Add the specializations your clinic offers.</span>
+        </div>
+    }
+    else
+    {
+        <ul class="ms-specgrid">
+            @foreach (var sp in Model)
+            {
+                var locked = sp.DoctorCount > 0;
+                <li class="ms-specitem">
+                    <span class="ms-specitem__icon"><ms-icon name="spec" size="18" /></span>
+                    <span class="ms-specitem__text">
+                        <span class="ms-specitem__name">@sp.Name</span>
+                        <span class="ms-specitem__count">@(locked ? $"{sp.DoctorCount} doctor{(sp.DoctorCount > 1 ? "s" : "")}" : "No doctors yet")</span>
+                    </span>
+                    <form method="post" action="/specialization/remove">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@sp.Id" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <button type="submit" class="ms-iconbtn ms-iconbtn--danger" disabled="@locked" aria-label="Remove @sp.Name" title="@(locked ? "Reassign doctors before removing" : "Remove")">
+                            <ms-icon name="x" size="14" stroke="2.2" />
+                        </button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+</section>

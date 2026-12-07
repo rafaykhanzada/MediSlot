@@ -11,8 +11,8 @@
         {
             ("dashboard", "Overview", "dashboard", (string?)"/dashboard/index", 0),
             ("staff", "Staff", "shield", (string?)null, 0),
-            ("doctors", "Doctors", "doctor", (string?)null, 0),
-            ("spec", "Specializations", "spec", (string?)null, 0),
+            ("doctors", "Doctors", "doctor", (string?)"/doctor/index", 0),
+            ("spec", "Specializations", "spec", (string?)"/specialization/index", 0),
             ("calendar", "Calendar", "calendar", (string?)null, 0),
             ("billing", "Billing", "billing", (string?)null, 0)
         };
@@ -25,7 +25,7 @@
             ("calendar", "My schedule", "calendar", (string?)null, 0),
             ("patients", "Patients", "patients", (string?)"/patient/index", 0),
             ("visits", "Visit records", "billing", (string?)null, 0),
-            ("availability", "Availability", "doctor", (string?)null, 0),
+            ("availability", "Availability", "doctor", (string?)"/doctor/mine", 0),
             ("notifications", "Notifications", "bell", (string?)null, Model.Unread)
         };
     }
@@ -37,7 +37,7 @@
             ("calendar", "Calendar", "calendar", (string?)null, 0),
             ("book", "Book appointment", "calendar-plus", (string?)null, 0),
             ("patients", "Patients", "patients", (string?)"/patient/index", 0),
-            ("doctors", "Doctors", "doctor", (string?)null, 0),
+            ("doctors", "Doctors", "doctor", (string?)"/doctor/index", 0),
             ("billing", "Billing", "billing", (string?)null, 0),
             ("notifications", "Notifications", "bell", (string?)null, Model.Unread)
         };

@@ -17,6 +17,9 @@ namespace Core.Data.DataContext
         public DbSet<Role> Role { get; set; }
         public DbSet<User> User { get; set; }
         public DbSet<Patient> Patient { get; set; }
+        public DbSet<Specialization> Specialization { get; set; }
+        public DbSet<Doctor> Doctor { get; set; }
+        public DbSet<DoctorSpecialization> DoctorSpecialization { get; set; }
         // public DbSet<{Entity}> {Entity} { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -37,6 +40,23 @@ namespace Core.Data.DataContext
                 e.HasIndex(x => x.Cnic).IsUnique().HasFilter("[DeletedOn] IS NULL");
                 e.HasIndex(x => x.Phone);
                 e.HasIndex(x => x.FullName);
+            });
+            builder.Entity<Specialization>(e =>
+            {
+                e.ToTable($"tbl{nameof(Specialization)}");
+                e.HasIndex(x => x.Name).IsUnique().HasFilter("[DeletedOn] IS NULL");
+            });
+            builder.Entity<Doctor>(e =>
+            {
+                e.ToTable($"tbl{nameof(Doctor)}");
+                e.HasIndex(x => x.UserId).IsUnique().HasFilter("[UserId] IS NOT NULL");
+            });
+            builder.Entity<DoctorSpecialization>(e =>
+            {
+                e.ToTable($"tbl{nameof(DoctorSpecialization)}");
+                e.HasKey(x => new { x.DoctorId, x.SpecializationId });
+                e.HasOne(x => x.Doctor).WithMany(d => d.Specializations).HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.Specialization).WithMany(s => s.Doctors).HasForeignKey(x => x.SpecializationId).OnDelete(DeleteBehavior.Restrict);
             });
             // builder.Entity<{Entity}>().ToTable($"tbl{nameof({Entity})}");
         }

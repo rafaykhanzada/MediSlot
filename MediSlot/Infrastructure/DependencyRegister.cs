@@ -55,6 +55,8 @@ namespace MediSlot.Infrastructure
             #region Repository
             // G1: registering a repo here is optional — services reach repositories only via IUnitOfWork.
             services.AddScoped<IPatientRepository, PatientRepository>();
+            services.AddScoped<IDoctorRepository, DoctorRepository>();
+            services.AddScoped<ISpecializationRepository, SpecializationRepository>();
             // services.AddScoped<I{Entity}Repository, {Entity}Repository>();
             #endregion
 
@@ -66,6 +68,8 @@ namespace MediSlot.Infrastructure
             services.AddScoped<ISeedService, SeedService>();
             services.AddScoped<IPatientService, PatientService>();
             services.AddScoped<IDemoDataSeeder, DemoDataSeeder>();
+            services.AddScoped<IDoctorService, DoctorService>();
+            services.AddScoped<ISpecializationService, SpecializationService>();
             // services.AddScoped<I{Feature}Service, {Feature}Service>();
             #endregion
         }

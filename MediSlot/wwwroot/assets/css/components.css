@@ -2054,3 +2054,85 @@ a.ms-person__name:hover { color: var(--ms-primary); text-decoration: underline; 
     font-size: 15px;
     line-height: 1;
 }
+
+/* Pills rendered as links (filters that navigate) */
+a.ms-pill {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+.ms-pill--soft { color: var(--ms-text-label); }
+.ms-pill:hover { border-color: var(--ms-border-hover); color: var(--ms-text); }
+
+.ms-pill[aria-current="true"],
+.ms-pill[aria-current="true"]:hover {
+    border-color: var(--ms-primary);
+    background: var(--ms-primary);
+    color: var(--ms-on-primary);
+}
+
+/* Outlined primary button (Specializations "Add") */
+.ms-btn--outline {
+    border: 1px solid var(--ms-primary);
+    background: var(--ms-surface);
+    color: var(--ms-primary);
+}
+
+.ms-btn--outline:hover { background: var(--ms-primary-soft); color: var(--ms-primary-hover); }
+.ms-btn--h40 { height: 40px; padding: 0 14px; }
+
+/* Square icon button (row "more", remove) */
+.ms-iconbtn {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: var(--ms-radius-sm);
+    border: 1px solid var(--ms-border);
+    background: var(--ms-surface);
+    color: var(--ms-text-label);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.ms-iconbtn:hover { border-color: var(--ms-border-strong); color: var(--ms-text); }
+.ms-iconbtn--danger { color: var(--ms-danger); }
+.ms-iconbtn--danger:hover { color: var(--ms-danger-hover); background: var(--ms-danger-soft); }
+.ms-iconbtn:disabled,
+.ms-iconbtn[aria-disabled="true"] { color: var(--ms-border-strong); cursor: not-allowed; background: var(--ms-surface); }
+
+/* Duty badges (doctor availability today) */
+.ms-badge--duty  { background: #DCFCE7; color: #166534; }
+.ms-badge--call  { background: #DBEAFE; color: #1E40AF; }
+.ms-badge--later { background: #F1F5F9; color: #334155; }
+.ms-badge--off   { background: #F1F5F9; color: #475569; }
+.ms-badge--leave { background: #FEF3C7; color: #92400E; }
+
+/* Card header with a two-line title */
+.ms-card__titles {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ms-card__sub { font-size: 13px; color: var(--ms-muted); }
+.ms-card__title--sm { font-size: 16px; }
+
+/* Visually hidden label for compact inline forms */
+.ms-inlineform {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.ms-input--h40 {
+    height: 40px;
+    font-size: 14px;
+    padding: 0 12px;
+}
+
+.ms-input--h40:focus { padding: 0 11px; }
+.ms-input--w200 { width: 200px; }

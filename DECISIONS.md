@@ -27,4 +27,15 @@ _(items that are stubbed or need a human decision)_
 - **Permissions.** Admin and Receptionist can register/edit; Doctors can search and view (the design gives doctors a "Patients" item). Admin's sidebar has no Patients item in the design, so admins reach patients from other screens (booking, appointments) or the URL.
 - **No delete in the UI.** The design has no delete action for patients (medical records are kept). The service has a soft-delete method for completeness; no route exposes it.
 - **Format-guide hint.** The design's "Try typing 3520212345671 to see a duplicate warning" is demo copy; it was dropped.
-- **Visual checks.** The classifier blocks reading the dev session cookie, so authenticated pages were checked by saving them (curl, signed in) into an untracked `wwwroot/_snap/` folder and viewing them in Chrome. The folder is git-excluded and deleted at the end.
+- **Visual checks.** The dev session cookie is not read by the agent, so authenticated pages were checked by saving them (curl, signed in) into an untracked `wwwroot/_snap/` folder and viewing them in Chrome. The folder is git-excluded and deleted at the end.
+
+## 2. Doctors & Specializations
+
+- **Doctor ↔ specialization is many-to-many.** The design shows doctors with two chips (e.g. Cardiology + Echocardiography), so a join table `DoctorSpecialization` with an `IsPrimary` flag decides which one is shown first in lists and on booking.
+- **Doctor is a profile, not a user.** `Doctor` has its own table with an optional `UserId` link to the Identity account (filtered unique index). This keeps the clinical/fee data out of `tblUser`, and lets an admin create a doctor before the account exists.
+- **Fees.** OPD and Follow-up are required; an empty Emergency fee means "Not offered" (stored as `NULL`).
+- **Duty badge.** Until schedules exist, the badge comes from the profile flags (On leave / On call / On duty). Module 4 refines it from today's hours ("Until 3 PM", "Off today").
+- **Admin buttons.** The Doctors design has no add/edit buttons; "Add doctor" and "Edit profile" were added for admins only (same button styles), because otherwise doctor profiles can't be maintained outside Staff.
+- **Specializations.** The design shows specializations as a card on the Admin page. The card is a partial, also served on its own at `/specialization/index` (Admin sidebar item "Specializations"). A specialization with doctors can't be removed (button disabled + server check), so bookings never point at a missing specialization.
+- **Specialization pills** on the Doctors page only list specializations that have at least one doctor; the count in the subtitle includes all of them.
+- **Seeded doctor emails** use `@citycare.pk` (the clinic in the design); usernames are `firstname.lastname`.

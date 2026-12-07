@@ -1,0 +1,17 @@
+@using Core.Data.DTO
+@model List<SpecializationVM>
+@{
+    ViewData["Title"] = "Specializations";
+    ViewData["Nav"] = "spec";
+}
+
+<partial name="_Alerts" />
+
+<div class="ms-pagehead">
+    <div class="ms-pagehead__text ms-pagehead__text--tight">
+        <h1 class="ms-pagehead__title">Specializations</h1>
+        <span class="ms-pagehead__sub">The specializations patients can book. Doctors are assigned from their profile.</span>
+    </div>
+</div>
+
+<partial name="~/Views/Specialization/_Card.cshtml" model="Model" />

@@ -27,6 +27,7 @@ namespace Service.Services
             try
             {
                 await SeedPatientsAsync();
+                await SeedDoctorsAsync();
             }
             catch (Exception ex)
             {
@@ -127,6 +128,63 @@ namespace Service.Services
             _db.Patient.AddRange(list);
             await _db.SaveChangesAsync();
             _logger.LogInformation("Seeded {Count} demo patients.", list.Count);
+        }
+
+        // ------------------------------------------------------------------ Doctors & specializations
+        private static readonly string[] SpecNames = ["Cardiology", "Gynecology", "Pediatrics", "General Medicine", "Orthopedics", "Dermatology", "ENT", "Echocardiography", "Obstetrics", "Emergency", "Cosmetology"];
+
+        private static readonly (string User, string Name, string[] Specs, string Quals, string Room, int Years, string? Langs, decimal Opd, decimal? Emg, decimal Fu, int Slot, bool Leave, bool Call)[] SeedDoctors =
+        [
+            ("ayesha.khan", "Dr. Ayesha Khan", ["Cardiology", "Echocardiography"], "MBBS, FCPS", "Room 4", 12, "Urdu, English, Punjabi", 3000, 5000, 1500, 30, false, false),
+            ("fatima.malik", "Dr. Fatima Malik", ["Gynecology", "Obstetrics"], "MBBS, FCPS", "Room 2", 9, null, 2500, 4500, 1200, 30, false, false),
+            ("usman.tariq", "Dr. Usman Tariq", ["Pediatrics"], "MBBS, DCH", "Room 1", 7, null, 2000, 4000, 1000, 20, false, false),
+            ("bilal.hussain", "Dr. Bilal Hussain", ["General Medicine", "Emergency"], "MBBS", "ER", 5, null, 1500, 3500, 800, 15, false, true),
+            ("hamza.sheikh", "Dr. Hamza Sheikh", ["Orthopedics"], "MBBS, MS Ortho", "Room 3", 11, null, 2500, 4500, 1200, 30, false, false),
+            ("sana.iqbal", "Dr. Sana Iqbal", ["Dermatology", "Cosmetology"], "MBBS, FCPS", "Room 5", 6, null, 2000, null, 1000, 20, true, false)
+        ];
+
+        private async Task SeedDoctorsAsync()
+        {
+            if (!await _db.Specialization.AnyAsync())
+            {
+                // The admin's Specializations card lists these; ENT starts with no doctors, as in the design.
+                foreach (var name in SpecNames)
+                    _db.Specialization.Add(new Specialization { Name = name, CreatedOn = DateTime.Now, IsActive = true });
+                await _db.SaveChangesAsync();
+            }
+            if (await _db.Doctor.AnyAsync()) return;
+
+            var specs = await _db.Specialization.ToDictionaryAsync(s => s.Name, s => s.Id);
+            foreach (var d in SeedDoctors)
+            {
+                var email = $"{d.User}@citycare.pk";
+                var user = await EnsureUserAsync(d.User, email, d.Name, ApplicationRole.Doctor);
+                var doctor = new Doctor
+                {
+                    FullName = d.Name,
+                    Email = email,
+                    Phone = $"+92 300 {_rng.Next(1000000, 9999999)}",
+                    PmdcNumber = $"{_rng.Next(10000, 99999)}-P",
+                    Qualifications = d.Quals,
+                    Room = d.Room,
+                    ExperienceYears = d.Years,
+                    Languages = d.Langs,
+                    FeeOpd = d.Opd,
+                    FeeEmergency = d.Emg,
+                    FeeFollowUp = d.Fu,
+                    SlotMinutes = d.Slot,
+                    IsOnLeave = d.Leave,
+                    IsOnCall = d.Call,
+                    UserId = user?.Id,
+                    CreatedOn = DateTime.Now.AddYears(-1),
+                    IsActive = true
+                };
+                for (var i = 0; i < d.Specs.Length; i++)
+                    doctor.Specializations.Add(new DoctorSpecialization { SpecializationId = specs[d.Specs[i]], IsPrimary = i == 0 });
+                _db.Doctor.Add(doctor);
+            }
+            await _db.SaveChangesAsync();
+            _logger.LogInformation("Seeded {Count} demo doctors.", SeedDoctors.Length);
         }
 
         /// <summary>Creates (or finds) a login for seeded staff / patients, using the DefaultPass secret.</summary>

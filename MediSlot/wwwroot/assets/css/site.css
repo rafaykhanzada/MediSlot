@@ -428,3 +428,193 @@
     font-weight: 600;
     text-decoration: none;
 }
+
+/* --------------------------------------------------------------------------
+   Doctors (Doctors artboard)
+   -------------------------------------------------------------------------- */
+.ms-doclist {
+    flex: 1 1 300px;
+    min-width: 0;
+    background: var(--ms-surface);
+    border: 1px solid var(--ms-border);
+    border-radius: var(--ms-radius-lg);
+    padding: 8px;
+}
+
+.ms-doclist__items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ms-docitem {
+    width: 100%;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 12px;
+    border-radius: var(--ms-radius-md);
+    text-decoration: none;
+    color: var(--ms-text);
+}
+
+.ms-docitem:hover { background: var(--ms-page); color: var(--ms-text); }
+.ms-docitem[aria-current="true"] { background: var(--ms-primary-soft); }
+
+.ms-docitem__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ms-docitem__name { font-weight: 600; font-size: 14.5px; }
+.ms-docitem__spec { font-size: 12.5px; color: var(--ms-muted); }
+
+.ms-docmain {
+    flex: 999 1 640px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.ms-dochead {
+    background: var(--ms-surface);
+    border: 1px solid var(--ms-border);
+    border-radius: var(--ms-radius-lg);
+    padding: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: center;
+    box-shadow: var(--ms-shadow-card);
+}
+
+.ms-avatar--doc {
+    width: 64px;
+    height: 64px;
+    border-radius: 32px;
+    font-size: 22px;
+}
+
+.ms-dochead__main {
+    flex: 1 1 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.ms-dochead__name {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.ms-dochead__meta { font-size: 13.5px; color: var(--ms-muted); }
+
+.ms-specchips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.ms-specchip {
+    height: 28px;
+    padding: 0 12px;
+    border-radius: var(--ms-radius-pill);
+    background: var(--ms-teal-50);
+    border: 1px solid var(--ms-teal-200);
+    color: var(--ms-teal-800);
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ms-fees {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(90px, 1fr));
+    gap: 8px;
+}
+
+.ms-fee {
+    padding: 10px 12px;
+    border-radius: var(--ms-radius-md);
+    border: 1px solid var(--ms-ty-opd-bd);
+    background: var(--ms-ty-opd-bg);
+}
+
+.ms-fee__label { font-size: 11.5px; font-weight: 600; color: var(--ms-ty-opd-fg); }
+.ms-fee__value { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ms-fee--emg { border-color: var(--ms-ty-emg-bd); background: var(--ms-ty-emg-bg); }
+.ms-fee--emg .ms-fee__label { color: var(--ms-ty-emg-fg); }
+.ms-fee--fu { border-color: var(--ms-ty-fu-bd); background: var(--ms-ty-fu-bg); }
+.ms-fee--fu .ms-fee__label { color: var(--ms-ty-fu-fg); }
+
+/* Fee inputs (Admin › Add staff member, doctor form) */
+.ms-feeinputs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.ms-feeinput {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ms-ty-opd-fg);
+}
+
+.ms-feeinput--emg { color: var(--ms-ty-emg-fg); }
+.ms-feeinput--fu { color: var(--ms-ty-fu-fg); }
+
+.ms-feeinput .ms-input {
+    height: 40px;
+    border-radius: var(--ms-radius-sm);
+    padding: 0 10px;
+    font-size: 14px;
+    color: var(--ms-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.ms-feeinput .ms-input:focus { padding: 0 9px; }
+
+/* Specializations card (Admin artboard) */
+.ms-specgrid {
+    list-style: none;
+    margin: 0;
+    padding: 16px 20px 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+}
+
+.ms-specitem {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--ms-radius-md);
+    border: 1px solid var(--ms-border);
+}
+
+.ms-specitem__icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--ms-radius-md);
+    background: var(--ms-primary-soft);
+    color: var(--ms-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.ms-specitem__text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ms-specitem__name { font-weight: 600; font-size: 14px; }
+.ms-specitem__count { font-size: 12.5px; color: var(--ms-muted); }

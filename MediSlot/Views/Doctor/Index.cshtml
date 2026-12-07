@@ -1,0 +1,96 @@
+@using Core.Data.DTO
+@using Core.Utils
+@model DoctorDirectoryVM
+@{
+    ViewData["Title"] = "Doctors";
+    ViewData["Nav"] = User.IsInRole(Core.Constants.ApplicationRole.Doctor) && !User.IsInRole(Core.Constants.ApplicationRole.Admin) ? "availability" : "doctors";
+    ViewData["MainClass"] = "ms-main--compact";
+    var isAdmin = User.IsInRole(Core.Constants.ApplicationRole.Admin);
+    var d = Model.Selected;
+    string Link(string spec, int? id = null) =>
+        "/doctor/index" + (spec == "All" ? (id is null ? "" : $"?id={id}") : $"?spec={Uri.EscapeDataString(spec)}" + (id is null ? "" : $"&id={id}"));
+}
+
+<partial name="_Alerts" />
+
+<div class="ms-pagehead">
+    <div class="ms-pagehead__text ms-pagehead__text--tight">
+        <h1 class="ms-pagehead__title">Doctors</h1>
+        <span class="ms-pagehead__sub">@Model.TotalDoctors doctor@(Model.TotalDoctors == 1 ? "" : "s") · @Model.TotalSpecializations specialization@(Model.TotalSpecializations == 1 ? "" : "s") · @Model.OnDutyNow on duty now</span>
+    </div>
+    <div class="ms-row">
+        <div role="group" aria-label="Filter by specialization" class="ms-pills">
+            @foreach (var s in Model.Specs)
+            {
+                <a class="ms-pill ms-pill--soft" href="@Link(s)" aria-current="@(s == Model.Spec ? "true" : "false")">@s</a>
+            }
+        </div>
+        @if (isAdmin)
+        {
+            <a class="ms-btn ms-btn--primary" href="/doctor/create"><ms-icon name="plus" size="16" stroke="2.2" />Add doctor</a>
+        }
+    </div>
+</div>
+
+@if (Model.Doctors.Count == 0)
+{
+    <section class="ms-card">
+        <div class="ms-state ms-state--lg">
+            <span class="ms-state__icon"><ms-icon name="doctor" size="24" /></span>
+            <strong class="ms-state__title">No doctors @(Model.Spec == "All" ? "yet" : "in " + Model.Spec)</strong>
+            <span class="ms-state__text">Doctors are added by the clinic administrator from Staff &amp; settings.</span>
+        </div>
+    </section>
+}
+else
+{
+    <div class="ms-split">
+        <section aria-label="Doctor list" class="ms-doclist">
+            <ul class="ms-doclist__items">
+                @foreach (var doc in Model.Doctors)
+                {
+                    <li>
+                        <a class="ms-docitem" href="@Link(Model.Spec, doc.Id)" aria-current="@(doc.Id == d?.Id ? "true" : "false")">
+                            <span class="ms-avatar ms-avatar--md @Fmt.Avatar(doc.Id)">@Fmt.Initials(doc.FullName)</span>
+                            <span class="ms-docitem__text"><span class="ms-docitem__name">@doc.FullName</span><span class="ms-docitem__spec">@doc.PrimarySpecialization</span></span>
+                            <span class="ms-badge ms-badge--sm ms-badge--@doc.DutyKind">@doc.Duty</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        @if (d is not null)
+        {
+            <section aria-labelledby="dp-h" class="ms-docmain">
+                <div class="ms-dochead">
+                    <span class="ms-avatar ms-avatar--doc @Fmt.Avatar(d.Id)">@Fmt.Initials(d.FullName)</span>
+                    <div class="ms-dochead__main">
+                        <h2 id="dp-h" class="ms-dochead__name">@d.FullName</h2>
+                        <div class="ms-specchips">
+                            @foreach (var c in d.Specializations)
+                            {
+                                <span class="ms-specchip"><ms-icon name="spec" size="13" stroke="2.4" />@c</span>
+                            }
+                        </div>
+                        <span class="ms-dochead__meta">@d.Meta</span>
+                    </div>
+                    <div class="ms-fees">
+                        <div class="ms-fee"><div class="ms-fee__label">OPD</div><div class="ms-fee__value">@Fmt.Money(d.FeeOpd)</div></div>
+                        <div class="ms-fee ms-fee--emg"><div class="ms-fee__label">Emergency</div><div class="ms-fee__value">@(d.FeeEmergency is > 0 ? Fmt.Money(d.FeeEmergency.Value) : "Not offered")</div></div>
+                        <div class="ms-fee ms-fee--fu"><div class="ms-fee__label">Follow-up</div><div class="ms-fee__value">@Fmt.Money(d.FeeFollowUp)</div></div>
+                    </div>
+                    @if (isAdmin)
+                    {
+                        <a class="ms-btn ms-btn--secondary ms-btn--sm" href="/doctor/edit?id=@d.Id"><ms-icon name="edit" size="16" />Edit profile</a>
+                    }
+                </div>
+
+                @if (Model.Availability is not null)
+                {
+                    <partial name="_Availability" model="Model.Availability" />
+                }
+            </section>
+        }
+    </div>
+}

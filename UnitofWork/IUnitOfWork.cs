@@ -13,6 +13,8 @@ namespace UnitofWork
 
         // G1: every new repository needs a property here + a lazy field in UnitOfWork.
         IPatientRepository PatientRepository { get; }
+        IDoctorRepository DoctorRepository { get; }
+        ISpecializationRepository SpecializationRepository { get; }
         // I{Entity}Repository {Entity}Repository { get; }
     }
 }
