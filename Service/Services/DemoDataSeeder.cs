@@ -11,7 +11,7 @@ namespace Service.Services
     /// <summary>
     /// Development-only sample data so every screen has realistic content.
     /// Each section only runs when its table is empty, so it is safe to run on every start.
-    /// Seeded accounts use the DefaultPass user-secret, like the admin account.
+    /// Seeded accounts use the DefaultPass setting (appsettings.json), like the admin account.
     /// </summary>
     public partial class DemoDataSeeder(ApplicationDbContext db, UserManager<User> userManager, ILogger<DemoDataSeeder> logger) : IDemoDataSeeder
     {
@@ -162,7 +162,7 @@ namespace Service.Services
             var specs = await _db.Specialization.ToDictionaryAsync(s => s.Name, s => s.Id);
             foreach (var d in SeedDoctors)
             {
-                var email = $"{d.User}@citycare.pk";
+                var email = $"{d.User}@aims.edu.pk";
                 var user = await EnsureUserAsync(d.User, email, d.Name, ApplicationRole.Doctor);
                 var doctor = new Doctor
                 {
@@ -205,7 +205,7 @@ namespace Service.Services
             foreach (var s in SeedStaff)
             {
                 if (await _userManager.FindByNameAsync(s.User) != null) continue;
-                var user = await EnsureUserAsync(s.User, $"{s.User}@citycare.pk", s.Name, s.Role);
+                var user = await EnsureUserAsync(s.User, $"{s.User}@aims.edu.pk", s.Name, s.Role);
                 if (user == null) continue;
                 user.Desk = s.Desk;
                 user.PhoneNumber = s.Phone;
@@ -221,7 +221,7 @@ namespace Service.Services
                 var owais = new User
                 {
                     UserName = "owais.qureshi",
-                    Email = "owais.qureshi@citycare.pk",
+                    Email = "owais.qureshi@aims.edu.pk",
                     Name = "Dr. Owais Qureshi",
                     PhoneNumber = "+92 333 4567890",
                     CreatedOn = DateTime.Now,

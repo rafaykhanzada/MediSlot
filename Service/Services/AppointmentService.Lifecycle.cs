@@ -51,7 +51,7 @@ namespace Service.Services
         };
 
         /// <summary>"Cannot complete a Cancelled appointment."</summary>
-        private static string Verb(string to) => to switch
+        public static string Verb(string to) => to switch
         {
             AppointmentStatus.Confirmed => "confirm",
             AppointmentStatus.CheckedIn => "check in",
@@ -64,7 +64,7 @@ namespace Service.Services
         };
 
         /// <summary>"Asma Javed (Counter 2) cancelled this appointment".</summary>
-        private static string Past(string status) => status switch
+        public static string Past(string status) => status switch
         {
             AppointmentStatus.Confirmed => "confirmed",
             AppointmentStatus.CheckedIn => "checked in",

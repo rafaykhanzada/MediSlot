@@ -1,0 +1,18 @@
+@using MediSlot.Docs
+<p class="msd-p">Every visit has one bill. It opens when the patient checks in, and it's final when the visit is completed.</p>
+
+<docs-h2 id="bill">How the bill builds up</docs-h2>
+<ol class="msd-steps">
+    <li class="msd-steps__item"><span class="msd-steps__num">1</span><p class="msd-steps__text"><strong>Check-in</strong> opens the bill with the consultation fee for the visit type, marked as paid at check-in.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">2</span><p class="msd-steps__text">Tests the doctor orders are added as lines. Reception can also tick or untick them on the bill and select <strong>Update bill</strong>.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">3</span><p class="msd-steps__text">Select <strong>Collect</strong> to take the balance. The bill shows Paid and the patient is notified.</p></li>
+</ol>
+
+<docs-h2 id="print">Print or save the invoice</docs-h2>
+<p class="msd-p">Select <strong>Invoice</strong> on the bill or in the billing list. The A4 invoice has the clinic header, patient and doctor, every line, the amount in words, and the follow-up advice. Use <strong>Print</strong>, or <strong>Download PDF</strong> and choose “Save as PDF” in the print dialog.</p>
+
+<docs-h2 id="list">The billing list</docs-h2>
+<p class="msd-p"><strong>Billing</strong> in the sidebar shows what was collected today, what's outstanding and what was billed this month. Filter by paid, partly paid, unpaid or void, and search by invoice number, patient, MR number, CNIC or mobile.</p>
+
+<docs-h2 id="void">Cancellations after check-in</docs-h2>
+<p class="msd-p">If a checked-in appointment is cancelled or marked No-show, its bill is voided and marked “refund due”. Return the fee as your clinic normally does: @Brand.Short doesn't record refund payments yet.</p>

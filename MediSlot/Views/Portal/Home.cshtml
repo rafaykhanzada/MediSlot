@@ -7,8 +7,8 @@
     var n = Model.Next;
     var today = DateTime.Today;
     var ur = Model.Shell.Lang == "ur";
-    var clinic = Configuration["Clinic:Name"] ?? "City Care Clinic";
-    var city = Configuration["Clinic:City"] ?? "Lahore";
+    var clinic = Brand.Name;
+    var city = Brand.City;
     var maps = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString($"{clinic}, {city}");
     string When(DateTime at) => at.Date == today ? $"Today, {Fmt.Time(at)}" : at.Date == today.AddDays(-1) ? $"Yesterday, {Fmt.Time(at)}" : $"{at.ToString("d MMM", Fmt.Culture)}, {Fmt.Time(at)}";
 }

@@ -313,4 +313,4 @@ These exist in the code today. They are documented so they are not copied withou
 
 ### Security
 
-`appsettings.json` / `appsettings.Development.json` are committed with a real SQL connection string (including `sa` password), `DefaultPass`, and `ApplicationSettings:SecretKey`. Consider moving these to user-secrets / environment variables and rotating them.
+`appsettings.json` / `appsettings.Development.json` are committed with a real SQL connection string (including `sa` password), `DefaultPass`, and `ApplicationSettings:SecretKey`. Consider moving these to environment variables and rotating them.

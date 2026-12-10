@@ -1,0 +1,26 @@
+@using MediSlot.Docs
+<p class="msd-p">A doctor's open hours are a weekly pattern: what you set for Monday applies to every Monday. Booking offers slots only inside open hours.</p>
+
+<docs-h2 id="where">Where to change them</docs-h2>
+<ul class="msd-list">
+    <li><strong>Doctors</strong> use <strong>Availability</strong> in the sidebar to change their own hours.</li>
+    <li><strong>Admins</strong> select a doctor on the <strong>Doctors</strong> page; the <strong>Weekly availability</strong> grid is below the profile.</li>
+    <li><strong>Receptionists</strong> can see the grid but not change it.</li>
+</ul>
+
+<docs-h2 id="change">Open or close hours</docs-h2>
+<ol class="msd-steps">
+    <li class="msd-steps__item"><span class="msd-steps__num">1</span><p class="msd-steps__text">Select an hour in the grid to open or close it. The summary under the grid updates the number of open slots as you go.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">2</span><p class="msd-steps__text">Select <strong>Save changes</strong>. Nothing changes until you save.</p></li>
+</ol>
+<p class="msd-p">The 1–3 PM break and Sundays are closed for every doctor and can't be opened.</p>
+
+<docs-h2 id="locked">Hours you can't close</docs-h2>
+<p class="msd-p">An hour with upcoming bookings on that weekday shows how many, such as “2 booked”, and stays open. Selecting it explains why. Reschedule or cancel those appointments first, then close the hour.</p>
+
+<docs-h2 id="slots">Slot length and leave</docs-h2>
+<ul class="msd-list">
+    <li>Each open hour is split into slots of the doctor's slot length: 15, 20 or 30 minutes, set on the doctor's profile.</li>
+    <li>For time away, an admin marks the doctor <strong>On leave</strong> on their profile. They can't be booked until the flag is removed.</li>
+    <li>One-off changes for a single date aren't supported yet: change the week, then change it back.</li>
+</ul>

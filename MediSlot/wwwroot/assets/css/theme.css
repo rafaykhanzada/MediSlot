@@ -382,6 +382,15 @@
     --ms-info-border: #BFDBFE;
     --ms-warning: #D97706;
     --ms-warning-border: #FDE68A;
+
+    /* Toasts: one tinted icon per tone and the time-left bar (Design system › Toasts) */
+    --ms-toast-success-bg: #DCFCE7;  --ms-toast-success-fg: #15803D;  --ms-toast-success-bar: #16A34A;
+    --ms-toast-info-bg: #DBEAFE;     --ms-toast-info-fg: #1D4ED8;     --ms-toast-info-bar: #2563EB;
+    --ms-toast-warning-bg: #FEF3C7;  --ms-toast-warning-fg: #B45309;  --ms-toast-warning-bar: #D97706;
+    --ms-toast-danger-bg: #FEE2E2;   --ms-toast-danger-fg: #B91C1C;   --ms-toast-danger-bar: #DC2626;
+    --ms-toast-track: #F1F5F9;
+    --ms-toast-hover: #F1F5F9;
+    --ms-toast-meta: #64748B;
     --ms-live: #16A34A;
     --ms-alert-count: #BE123C;
 
@@ -430,7 +439,7 @@
 
     /* Elevation */
     --ms-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
-    --ms-shadow-toast: 0 8px 24px rgba(15, 23, 42, 0.10);
+    --ms-shadow-toast: 0 1px 2px rgba(15, 23, 42, 0.06), 0 16px 40px -8px rgba(15, 23, 42, 0.22);
     --ms-shadow-menu: 0 12px 32px rgba(15, 23, 42, 0.16);
     --ms-shadow-modal: 0 24px 48px rgba(15, 23, 42, 0.25);
     --ms-overlay: rgba(15, 23, 42, 0.45);
@@ -489,6 +498,14 @@
     --ms-av-blue-bg: rgba(59, 130, 246, 0.18);   --ms-av-blue-fg: #93C5FD;
     --ms-av-amber-bg: rgba(245, 158, 11, 0.16);  --ms-av-amber-fg: #FCD34D;
     --ms-av-rose-bg: rgba(244, 63, 94, 0.18);    --ms-av-rose-fg: #FDA4AF;
+
+    --ms-toast-success-bg: rgba(34, 197, 94, 0.16);  --ms-toast-success-fg: #86EFAC;  --ms-toast-success-bar: #22C55E;
+    --ms-toast-info-bg: rgba(59, 130, 246, 0.18);    --ms-toast-info-fg: #93C5FD;     --ms-toast-info-bar: #3B82F6;
+    --ms-toast-warning-bg: rgba(245, 158, 11, 0.16); --ms-toast-warning-fg: #FCD34D;  --ms-toast-warning-bar: #F59E0B;
+    --ms-toast-danger-bg: rgba(239, 68, 68, 0.16);   --ms-toast-danger-fg: #FCA5A5;   --ms-toast-danger-bar: #EF4444;
+    --ms-toast-track: #1F2937;
+    --ms-toast-hover: #1F2937;
+    --ms-toast-meta: #94A3B8;
 }
 
 /* --------------------------------------------------------------------------

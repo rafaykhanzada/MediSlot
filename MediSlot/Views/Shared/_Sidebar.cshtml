@@ -44,7 +44,7 @@
     }
     var nav = (ViewData["Nav"] as string ?? ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
     var collapsed = Context.Request.Cookies["ms-sidebar"] == "collapsed";
-    var clinic = Configuration["Clinic:Name"] ?? "City Care Clinic";
+    var clinic = Brand.Name;
     var home = Model.IsDoctor ? "/appointment/queue" : "/dashboard/index";
 }
 <nav aria-label="Main" class="ms-side@(collapsed ? " is-collapsed" : "")">
@@ -52,7 +52,7 @@
         <a href="@home" class="ms-side__brand">
             <span class="ms-side__logo"><ms-icon name="calendar-plus" size="20" stroke="2.2" /></span>
             <span class="ms-side__name">
-                <span class="ms-side__title">MediSlot</span>
+                <span class="ms-side__title">@Brand.Short</span>
                 <span class="ms-side__clinic">@clinic</span>
             </span>
         </a>

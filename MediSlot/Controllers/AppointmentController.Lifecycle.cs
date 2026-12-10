@@ -1,4 +1,6 @@
 using Core.Constants;
+using Core.Contants;
+using Core.Data.Entities;
 using Core.Data.DTO;
 using MediSlot.Extensions;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +22,8 @@ namespace MediSlot.Controllers
         private string Back(string? returnUrl, int id) =>
             !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : $"/appointment/details?id={id}";
 
-        /// <summary>Appointment detail (status stepper, actions, activity log). ?blocked= shows the "reloaded" toast after a refused action.</summary>
+        /// <summary>Appointment detail (status stepper, actions, activity log). ?blocked={attempted status} shows the
+        /// "reloaded" error toast after a refused action.</summary>
         public async Task<IActionResult> Details(int id, string? blocked)
         {
             var vm = await _appointmentService.Detail(id, DateTime.Now);
@@ -30,7 +33,15 @@ namespace MediSlot.Controllers
                 return Redirect("/appointment/calendar");
             }
             if (!string.IsNullOrEmpty(blocked))
-                this.Danger($"Showing the latest status: {AppointmentService.StatusLabel(vm.Status)}. Allowed transitions: {AppointmentService.AllowedText(vm.Status)}.");
+            {
+                var tried = AppointmentStatus.Allowed.ContainsKey(blocked) || blocked == "reschedule" ? blocked : null;
+                var changed = vm.Status == AppointmentStatus.InConsultation ? "is now in consultation" : $"was {AppointmentService.Past(vm.Status)}";
+                this.Toast(AlertStyles.Danger,
+                    tried == null ? $"Showing the latest status: {AppointmentService.StatusLabel(vm.Status)}"
+                                  : $"Cannot {AppointmentService.Verb(tried)} a {AppointmentService.StatusLabel(vm.Status)} appointment",
+                    $"This appointment {changed} on another screen. The page now shows its latest status.",
+                    $"{vm.Code} · {vm.PatientName} · No changes were saved");
+            }
             ViewData["CanFrontDesk"] = IsFrontDesk;
             ViewData["OwnDoctorId"] = await OwnDoctorIdAsync();
             ViewData["Invoice"] = await _billingService.ForAppointment(id);
@@ -46,7 +57,7 @@ namespace MediSlot.Controllers
             var back = Back(model.ReturnUrl, model.Id);
             if (result.Success)
             {
-                this.Success(result.Message ?? "Saved.");
+                await LifecycleToastAsync(model.Id, model.To, result.Message ?? "Saved.");
                 return Redirect(back);
             }
             if (result.Message == AppointmentService.Stale && result.Data is BlockedTransitionVM blocked)
@@ -67,11 +78,33 @@ namespace MediSlot.Controllers
         {
             _appointmentService.UserId = CurrentUserId;
             var result = await _appointmentService.Reschedule(model, await ScopeAsync(), DateTime.Now);
-            if (result.Success) this.Success(result.Message ?? "Saved.");
+            if (result.Success) await LifecycleToastAsync(model.Id, "reschedule", result.Message ?? "Saved.");
             else if (result.Message == AppointmentService.Stale && result.Data is BlockedTransitionVM blocked)
                 return await BlockedView(model.Id, blocked, model.Seen);
             else this.Danger(result.Message ?? MessageString.ServerError);
             return Redirect($"/appointment/details?id={model.Id}");
+        }
+
+        /// <summary>
+        /// Toast after a status change (Appointment artboard): what happened, what it means, "APT-2417 · Ahmed Raza",
+        /// and the next step — the notification panel after confirming, the visit &amp; bill after completing.
+        /// Cancel and No-show use the info tone, as in the design.
+        /// </summary>
+        private async Task LifecycleToastAsync(int id, string to, string message)
+        {
+            var d = await _appointmentService.Detail(id, DateTime.Now);
+            var (title, body) = Alert.Split(message);
+            var actions = new List<AlertAction>();
+            if (to == AppointmentStatus.Confirmed)
+                actions.Add(new AlertAction { Label = "View notifications", Url = "/notification/index", Drawer = "/notification/panel" });
+            if (to == AppointmentStatus.Completed)
+            {
+                var bill = await _billingService.ForAppointment(id);
+                if (bill != null) body = $"Visit record and invoice {bill.Number} are ready to print.";
+                actions.Add(new AlertAction { Label = "Open visit & bill", Url = $"/billing/visit?appointmentId={id}", Primary = true });
+            }
+            var tone = to is AppointmentStatus.Cancelled or AppointmentStatus.NoShow ? AlertStyles.Information : AlertStyles.Success;
+            this.Toast(tone, title, body, d == null ? null : $"{d.Code} · {d.PatientName}", actions.ToArray());
         }
 
         /// <summary>The page as the user last saw it (older status), with the blocked dialog open.</summary>

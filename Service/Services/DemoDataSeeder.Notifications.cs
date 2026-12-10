@@ -34,7 +34,7 @@ namespace Service.Services
                 .ToListAsync();
             if (appts.Count == 0) return;
 
-            var clinic = Config.config?["Clinic:Name"] ?? "City Care Clinic";
+            var clinic = Brand.Short;
             var list = new List<Notification>();
             foreach (var a in appts)
             {

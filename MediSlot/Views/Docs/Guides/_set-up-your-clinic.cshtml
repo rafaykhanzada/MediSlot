@@ -1,0 +1,24 @@
+@using MediSlot.Docs
+<p class="msd-p">Setting up takes four steps, in this order: each one needs the one before it. You need an Admin account; the first one is created when @Brand.Short is installed.</p>
+
+<docs-h2 id="specializations">1. Add specializations</docs-h2>
+<p class="msd-p">Open <strong>Specializations</strong> in the sidebar and add the clinic's specialities, such as Cardiology or Pediatrics. Doctors are filed under them, and the booking wizard filters by them. See <a href="@DocsCatalog.GuideUrl("specializations-and-fees")">Specializations and fees</a>.</p>
+
+<docs-h2 id="doctors">2. Add doctors, rooms and fees</docs-h2>
+<p class="msd-p">There are two ways to add a doctor:</p>
+<ul class="msd-list">
+    <li><strong>Staff › Add staff member</strong>, with the Doctor role, creates the doctor's sign-in account and profile together, with an invite link. Use this when the doctor will use @Brand.Short themselves.</li>
+    <li><strong>Doctors › Add doctor</strong> creates the profile only, for a visiting doctor who won't sign in.</li>
+</ul>
+<p class="msd-p">On the profile, set the room, qualifications, languages, the OPD and follow-up fees, the emergency fee (leave it empty if the doctor doesn't take emergencies) and the slot length: 15, 20 or 30 minutes.</p>
+
+<docs-h2 id="hours">3. Open weekly hours</docs-h2>
+<p class="msd-p">Each doctor's hours are a weekly pattern, opened from their card on the <strong>Doctors</strong> page. The clinic is open Monday to Saturday, 9 AM–1 PM and 3–8 PM; the 1–3 PM break and Sunday are closed for every doctor. See <a href="@DocsCatalog.GuideUrl("weekly-availability")">Open or close a doctor's hours</a>.</p>
+
+<docs-h2 id="staff">4. Invite reception staff</docs-h2>
+<p class="msd-p">Open <strong>Staff</strong> in the sidebar, select <strong>Add staff member</strong> and choose Receptionist. @Brand.Short gives you a one-time link, valid for 24 hours, for them to choose a password. Everyone signs in with their own account, so the activity log shows who did what. See <a href="@DocsCatalog.GuideUrl("staff-and-roles")">Add staff and set roles</a>.</p>
+
+<aside role="note" class="msd-note msd-note--info">
+    <ms-icon name="info" size="20" />
+    <p><strong>Ready to book.</strong> Once a doctor has open hours, their free slots appear in the booking wizard straight away.</p>
+</aside>

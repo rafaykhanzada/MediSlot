@@ -1,0 +1,18 @@
+@using MediSlot.Docs
+<docs-h2 id="specializations">Specializations</docs-h2>
+<p class="msd-p">Admins keep the list under <strong>Specializations</strong> in the sidebar. A doctor can have more than one; the primary one is shown first in lists and in booking. The Doctors page and the booking wizard filter by specialization.</p>
+<p class="msd-p">A specialization that still has doctors can't be removed. Move its doctors to another specialization first.</p>
+
+<docs-h2 id="fees">Fees</docs-h2>
+<p class="msd-p">Each doctor has three fees, set on their profile with <strong>Edit profile</strong>:</p>
+<div class="msd-tablewrap">
+    <table class="msd-table">
+        <thead><tr><th scope="col" class="msd-w20">Type</th><th scope="col" class="msd-w20">Default</th><th scope="col">Notes</th></tr></thead>
+        <tbody>
+            <tr><td class="msd-strong">OPD</td><td>PKR 2,000</td><td>A regular visit.</td></tr>
+            <tr><td class="msd-strong">Emergency</td><td>PKR 4,000</td><td>Leave empty if the doctor doesn't take emergencies; they then can't be booked for one.</td></tr>
+            <tr><td class="msd-strong">Follow-up</td><td>PKR 1,000</td><td>A return visit about the same problem.</td></tr>
+        </tbody>
+    </table>
+</div>
+<p class="msd-p">A changed fee applies to new bookings. Appointments already booked keep the fee shown when they were booked.</p>

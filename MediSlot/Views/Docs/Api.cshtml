@@ -1,0 +1,192 @@
+@using MediSlot.Docs
+@{
+    // Endpoint list of the design's sidebar. Only "Create appointment" has a page; the rest are listed, not linked.
+    var groups = new (string Name, (string Method, string Label, string? Href)[] Items)[]
+    {
+        ("Patients", [("GET", "List patients", null), ("POST", "Create patient", null), ("GET", "Retrieve patient", null)]),
+        ("Appointments", [("GET", "List appointments", null), ("POST", "Create appointment", DocsCatalog.ApiUrl), ("GET", "Retrieve appointment", null), ("POST", "Transition status", null)]),
+        ("Doctors & slots", [("GET", "List doctors", null), ("GET", "Available slots", null), ("PATCH", "Update hours", null)])
+    };
+    var statuses = new[] { ("requested", "requested"), ("confirmed", "confirmed"), ("checked_in", "checkedin"), ("completed", "completed"), ("cancelled", "cancelled"), ("no_show", "noshow") };
+}
+
+<div class="msd-shell">
+    <nav class="msd-side msd-side--api" aria-label="API endpoints">
+        <div class="msd-side__group">
+            <span class="msd-side__heading">Overview</span>
+            <a class="msd-side__link" href="#top">Introduction</a>
+            <a class="msd-side__link" href="#keys">Authentication</a>
+            <a class="msd-side__link" href="#responses">Errors</a>
+            <span class="msd-side__link msd-side__link--off">Pagination</span>
+        </div>
+        @foreach (var grp in groups)
+        {
+            <div class="msd-side__group">
+                <span class="msd-side__heading">@grp.Name</span>
+                @foreach (var (method, label, href) in grp.Items)
+                {
+                    if (href != null)
+                    {
+                        <a class="msd-side__link msd-side__link--ep" href="@href" aria-current="page"><span class="msd-method msd-method--current">@method</span>@label</a>
+                    }
+                    else
+                    {
+                        <span class="msd-side__link msd-side__link--ep msd-side__link--off"><span class="msd-method msd-method--@method.ToLowerInvariant()">@method</span>@label</span>
+                    }
+                }
+            </div>
+        }
+        <div class="msd-side__group">
+            <span class="msd-side__heading">Webhooks</span>
+            <a class="msd-side__link" href="#webhooks">Event types</a>
+            <span class="msd-side__link msd-side__link--off">Verify signatures</span>
+        </div>
+    </nav>
+
+    <main class="msd-page msd-page--api" id="content">
+        <article class="msd-article msd-article--api" id="top">
+            <nav class="msd-crumbs" aria-label="Breadcrumb">
+                <a href="@DocsCatalog.ApiUrl">API reference</a><span aria-hidden="true">/</span><span>Appointments</span><span aria-hidden="true">/</span><span aria-current="page">Create</span>
+            </nav>
+            <h1 class="msd-article__title msd-article__title--36">Create an appointment</h1>
+
+            <div class="msd-endpoint">
+                <span class="msd-method msd-method--lg msd-method--current">POST</span>
+                <code class="msd-endpoint__url" data-docs-copy-source="endpoint">{BASE_URL}/v1/appointments</code>
+                <button type="button" class="ms-btn ms-btn--secondary ms-btn--h36" aria-label="Copy endpoint URL" data-docs-copy="endpoint"><ms-icon name="copy" size="14" /><span data-docs-copy-label>Copy</span></button>
+            </div>
+
+            <p class="msd-p">Books a slot for a patient with a doctor. The appointment starts as <code class="msd-code">requested</code>, or as <code class="msd-code">confirmed</code> when you pass <code class="msd-code">confirm: true</code>. If someone else books the slot first, the request fails with <strong>409</strong> and suggests the nearest free times.</p>
+
+            <aside id="keys" role="note" class="msd-note msd-note--teal">
+                <ms-icon name="shield" size="20" />
+                <p>Needs a staff API key with the <code class="msd-code msd-code--teal">appointments:write</code> scope, sent as <code class="msd-code msd-code--teal">Authorization: Bearer</code>. Admins create keys in Admin › Integrations.</p>
+            </aside>
+
+            <h2 id="body" class="msd-article__h2 msd-article__h2--20">Body parameters</h2>
+            <div class="msd-tablewrap">
+                <table class="msd-table msd-table--api">
+                    <thead><tr><th scope="col" class="msd-w30">Name</th><th scope="col" class="msd-w18">Type</th><th scope="col">Description</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row"><code class="msd-param">patient_id</code><span class="msd-req">Required</span></th><td><code class="msd-type">string</code></td><td>ID of an existing patient, such as <code class="msd-mono">pat_8KQ2M1</code>.</td></tr>
+                        <tr><th scope="row"><code class="msd-param">doctor_id</code><span class="msd-req">Required</span></th><td><code class="msd-type">string</code></td><td>The doctor to book with.</td></tr>
+                        <tr><th scope="row"><code class="msd-param">type</code><span class="msd-req">Required</span></th><td><code class="msd-type">enum</code></td><td>One of <code class="msd-mono">opd</code>, <code class="msd-mono">emergency</code>, <code class="msd-mono">follow_up</code>. Sets the fee.</td></tr>
+                        <tr><th scope="row"><code class="msd-param">slot_start</code><span class="msd-req">Required</span></th><td><code class="msd-type">datetime</code></td><td>ISO 8601 with offset, in clinic time (Asia/Karachi). Must match a free slot from Available slots.</td></tr>
+                        <tr><th scope="row"><code class="msd-param">confirm</code><span class="msd-opt">Optional</span></th><td><code class="msd-type">boolean</code></td><td>Default <code class="msd-mono">false</code>. When <code class="msd-mono">true</code>, skips Requested and sends the confirmation SMS.</td></tr>
+                        <tr><th scope="row"><code class="msd-param">notes</code><span class="msd-opt">Optional</span></th><td><code class="msd-type">string</code></td><td>Reason for the visit, shown to the doctor in the queue.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 id="responses" class="msd-article__h2 msd-article__h2--20">Responses</h2>
+            <div class="msd-tablewrap">
+                <table class="msd-table msd-table--api">
+                    <thead><tr><th scope="col" class="msd-w14">Status</th><th scope="col" class="msd-w30">Error code</th><th scope="col">Meaning</th></tr></thead>
+                    <tbody>
+                        <tr><td><span class="msd-http msd-http--ok">201</span></td><td class="msd-muted">—</td><td>Created. Returns the appointment object.</td></tr>
+                        <tr><td><span class="msd-http msd-http--warn">409</span></td><td><code class="msd-mono">slot_taken</code></td><td>The slot was booked first by someone else. <code class="msd-mono">suggested_slots</code> lists the nearest free times.</td></tr>
+                        <tr><td><span class="msd-http msd-http--warn">422</span></td><td><code class="msd-mono">validation_error</code></td><td>A field is missing or invalid, such as a slot outside the doctor's open hours.</td></tr>
+                        <tr><td><span class="msd-http msd-http--err">401</span></td><td><code class="msd-mono">unauthorized</code></td><td>The API key is missing, revoked or lacks the scope.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 id="status-values" class="msd-article__h2 msd-article__h2--20">Status values</h2>
+            <p class="msd-p msd-p--15">The <code class="msd-code">status</code> field uses these values. What each one means is in the <a href="@DocsCatalog.GuideUrl("appointment-lifecycle")">Appointment lifecycle</a> guide.</p>
+            <div class="msd-flowline msd-flowline--wrap">
+                @foreach (var (value, css) in statuses)
+                {
+                    <span class="ms-badge ms-badge--@css msd-mono">@value</span>
+                }
+            </div>
+        </article>
+
+        <aside class="msd-examples" aria-label="Code examples">
+            <div class="msd-codecard" data-docs-tabs>
+                <div class="msd-codecard__bar">
+                    <div role="tablist" aria-label="Request language" class="msd-codetabs">
+                        <button type="button" role="tab" id="tab-curl" aria-controls="ex-curl" aria-selected="true" class="msd-codetab">cURL</button>
+                        <button type="button" role="tab" id="tab-cs" aria-controls="ex-cs" aria-selected="false" tabindex="-1" class="msd-codetab">C#</button>
+                        <button type="button" role="tab" id="tab-js" aria-controls="ex-js" aria-selected="false" tabindex="-1" class="msd-codetab">JavaScript</button>
+                    </div>
+                    <button type="button" class="msd-codecard__copy" data-docs-copy="request"><ms-icon name="copy" size="13" /><span data-docs-copy-label>Copy</span></button>
+                </div>
+<pre id="ex-curl" role="tabpanel" aria-labelledby="tab-curl" class="msd-pre" data-docs-copy-source="request">curl -X POST "$BASE_URL/v1/appointments" \
+  -H "Authorization: Bearer $MEDISLOT_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "patient_id": "pat_8KQ2M1",
+    "doctor_id": "doc_ayesha_khan",
+    "type": "opd",
+    "slot_start": "2026-12-10T16:30:00+05:00",
+    "confirm": true
+  }'</pre>
+<pre id="ex-cs" role="tabpanel" aria-labelledby="tab-cs" class="msd-pre" hidden>using var http = new HttpClient();
+http.DefaultRequestHeaders.Authorization =
+    new("Bearer", Environment.GetEnvironmentVariable("MEDISLOT_KEY"));
+
+var res = await http.PostAsJsonAsync($"{baseUrl}/v1/appointments", new
+{
+    patient_id = "pat_8KQ2M1",
+    doctor_id  = "doc_ayesha_khan",
+    type       = "opd",
+    slot_start = "2026-12-10T16:30:00+05:00",
+    confirm    = true
+});</pre>
+<pre id="ex-js" role="tabpanel" aria-labelledby="tab-js" class="msd-pre" hidden>const res = await fetch(`${BASE_URL}/v1/appointments`, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${MEDISLOT_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    patient_id: "pat_8KQ2M1",
+    doctor_id: "doc_ayesha_khan",
+    type: "opd",
+    slot_start: "2026-12-10T16:30:00+05:00",
+    confirm: true,
+  }),
+});</pre>
+            </div>
+
+            <div class="msd-codecard msd-codecard--flat" data-docs-tabs>
+                <div class="msd-codecard__bar msd-codecard__bar--label">
+                    <span class="msd-codecard__label">Response</span>
+                    <div role="tablist" aria-label="Response example" class="msd-codetabs">
+                        <button type="button" role="tab" id="tab-201" aria-controls="ex-201" aria-selected="true" class="msd-codetab msd-codetab--mono msd-codetab--ok">201</button>
+                        <button type="button" role="tab" id="tab-409" aria-controls="ex-409" aria-selected="false" tabindex="-1" class="msd-codetab msd-codetab--mono msd-codetab--warn">409</button>
+                    </div>
+                </div>
+<pre id="ex-201" role="tabpanel" aria-labelledby="tab-201" class="msd-pre">{
+  "id": "apt_3F9X2C",
+  "status": "confirmed",
+  "type": "opd",
+  "patient": { "id": "pat_8KQ2M1", "name": "Ahmed Raza" },
+  "doctor": { "id": "doc_ayesha_khan", "name": "Dr. Ayesha Khan" },
+  "slot_start": "2026-12-10T16:30:00+05:00",
+  "slot_end": "2026-12-10T17:00:00+05:00",
+  "fee": { "amount": 3000, "currency": "PKR" },
+  "created_at": "2026-12-10T11:42:07+05:00"
+}</pre>
+<pre id="ex-409" role="tabpanel" aria-labelledby="tab-409" class="msd-pre" hidden>{
+  "error": {
+    "code": "slot_taken",
+    "message": "4:30 PM with Dr. Ayesha Khan was just booked.",
+    "suggested_slots": [
+      "2026-12-10T17:00:00+05:00",
+      "2026-12-10T17:30:00+05:00"
+    ]
+  }
+}</pre>
+            </div>
+
+            <div id="webhooks" class="msd-webhook">
+                <span class="msd-webhook__icon"><ms-icon name="zap" size="16" /></span>
+                <div class="msd-webhook__body">
+                    <span class="msd-webhook__title">Fires a webhook</span>
+                    <span class="msd-sub msd-sub--13"><code class="msd-code">appointment.created</code>, then <code class="msd-code">appointment.confirmed</code> when confirmed.</span>
+                </div>
+            </div>
+        </aside>
+    </main>
+</div>

@@ -1,0 +1,25 @@
+@using MediSlot.Docs
+<p class="msd-p">Doctors land on <strong>Today's queue</strong> when they sign in. It shows who is with you now, who has arrived, and who is still to come today. The number beside it in the sidebar is how many patients are waiting.</p>
+
+<docs-h2 id="sections">What the queue shows</docs-h2>
+<ul class="msd-list">
+    <li>The counts at the top: <strong>Waiting</strong>, <strong>Seen today</strong> and <strong>Still booked</strong>.</li>
+    <li><strong>In consultation</strong>: the patient with you now, with the reason for the visit.</li>
+    <li><strong>Checked-in patients</strong>: everyone who has arrived, in queue-number order, with how long each has waited.</li>
+    <li><strong>Earlier today</strong>: today's completed visits and no-shows.</li>
+</ul>
+<p class="msd-p">Reception and admins see the same screen and pick the doctor from the list at the top.</p>
+
+<docs-h2 id="next">See the next patient</docs-h2>
+<ol class="msd-steps">
+    <li class="msd-steps__item"><span class="msd-steps__num">1</span><p class="msd-steps__text">Select <strong>Next patient</strong>, or <strong>Start visit</strong> on a waiting row. The patient moves to <span class="ms-badge ms-badge--inconsultation">In consultation</span>.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">2</span><p class="msd-steps__text">Select <strong>Write notes &amp; complete</strong> to open the visit record. See <a href="@DocsCatalog.GuideUrl("visit-notes")">Write visit notes</a>.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">3</span><p class="msd-steps__text"><strong>Save &amp; complete visit</strong> finishes the visit and brings you back to the queue.</p></li>
+</ol>
+<aside role="note" class="msd-note msd-note--info">
+    <ms-icon name="info" size="20" />
+    <p><strong>One patient at a time.</strong> You can't start a visit while another is in consultation with you. Complete it first.</p>
+</aside>
+
+<docs-h2 id="left">When a patient has left</docs-h2>
+<p class="msd-p">If you call a waiting patient and they have gone, select <strong>No-show</strong> on their row. Reception is told, and any fee collected at check-in is marked as due back.</p>

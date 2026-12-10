@@ -1,0 +1,126 @@
+@using MediSlot.Docs
+@using MediSlot.TagHelpers
+@model DocsGuideVM
+@{
+    var g = Model.Guide;
+    var feedback = TempData["DocsFeedback"] as string;
+    string RoleTone(string role) => role switch { "Doctor" => "blue", "Admin" => "violet", "Patient" => "amber", _ => "teal" };
+}
+
+<div class="msd-shell">
+    <nav class="msd-side" aria-label="Guides">
+        <div class="msd-side__filter">
+            <label for="dg-filter" class="msd-side__label">Filter guides</label>
+            <input id="dg-filter" class="ms-input ms-input--h40" placeholder="e.g. invoice" autocomplete="off" data-docs-filter />
+        </div>
+        <div class="msd-side__group">
+            <span class="msd-side__heading">Getting started</span>
+            <a class="msd-side__link" href="@DocsCatalog.HomeUrl">Introduction</a>
+            @foreach (var x in DocsCatalog.Guides.Where(x => x.Section == "Getting started"))
+            {
+                <a class="msd-side__link" href="@x.Url" aria-current="@(x == g ? "page" : null)" data-docs-filter-item="@x.NavTitle @x.Keywords">@x.NavTitle</a>
+            }
+        </div>
+        @foreach (var sec in DocsCatalog.Sections.Skip(1))
+        {
+            <div class="msd-side__group">
+                <span class="msd-side__heading">@sec</span>
+                @foreach (var x in DocsCatalog.Guides.Where(x => x.Section == sec))
+                {
+                    <a class="msd-side__link" href="@x.Url" aria-current="@(x == g ? "page" : null)" data-docs-filter-item="@x.NavTitle @x.Keywords">@x.NavTitle</a>
+                }
+            </div>
+        }
+        <div class="msd-side__group">
+            <span class="msd-side__heading">Developers</span>
+            <a class="msd-side__link msd-side__link--split" href="@DocsCatalog.ApiUrl" data-docs-filter-item="api reference developer endpoint">API reference<span aria-hidden="true">→</span></a>
+            <a class="msd-side__link" href="@DocsCatalog.ApiUrl#webhooks" data-docs-filter-item="webhooks events developer">Webhooks</a>
+        </div>
+        <p class="msd-side__none" data-docs-filter-none hidden>No guides match.</p>
+    </nav>
+
+    <div class="msd-page" id="content">
+        <article class="msd-article">
+            <nav class="msd-crumbs" aria-label="Breadcrumb">
+                <a href="@DocsCatalog.HomeUrl">Docs</a><span aria-hidden="true">/</span><span>@g.Section</span><span aria-hidden="true">/</span><span aria-current="page">@g.NavTitle</span>
+            </nav>
+            <h1 class="msd-article__title">@g.Title</h1>
+            <p class="msd-article__lead">@g.Summary</p>
+            <div class="msd-article__meta">
+                <span class="msd-sub msd-sub--13">Updated @g.Updated.ToString("d MMM yyyy") · @g.Minutes min read</span>
+                <span class="msd-article__roles">
+                    @foreach (var role in g.Roles)
+                    {
+                        <span class="msd-roletag msd-roletag--@RoleTone(role)">@role</span>
+                    }
+                </span>
+                <span class="msd-grow"></span>
+                <button type="button" class="ms-btn ms-btn--secondary ms-btn--h36" data-docs-copy-link><ms-icon name="link" size="14" /><span data-docs-copy-label>Copy link</span></button>
+                <button type="button" class="ms-btn ms-btn--secondary ms-btn--h36" data-docs-print><ms-icon name="printer" size="14" />Print</button>
+            </div>
+
+            <partial name="@g.Partial" />
+
+            <section id="feedback" class="msd-feedback" aria-labelledby="dg-fb">
+                <h2 id="dg-fb" class="msd-feedback__title">Was this page helpful?</h2>
+                @if (feedback == null)
+                {
+                    <form method="post" action="/docs/feedback" class="msd-feedback__actions" data-docs-feedback>
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="slug" value="@g.Slug" />
+                        <button type="submit" name="helpful" value="true" class="ms-btn ms-btn--secondary ms-btn--h40"><ms-icon name="thumb-up" size="15" />Yes</button>
+                        <button type="submit" name="helpful" value="false" class="ms-btn ms-btn--secondary ms-btn--h40"><ms-icon name="thumb-down" size="15" />No</button>
+                    </form>
+                }
+                <span role="status" class="msd-feedback__thanks" data-docs-thanks hidden="@(feedback == null)">@(feedback == "no" ? "✓ Thanks — we’ll improve this page." : "✓ Thanks — glad it helped.")</span>
+            </section>
+
+            <nav class="msd-prevnext" aria-label="Previous and next guide">
+                @if (Model.Previous is { } prev)
+                {
+                    <a class="msd-prevnext__link" href="@prev.Url"><span class="msd-prevnext__dir">← Previous</span><span class="msd-prevnext__title">@prev.NavTitle</span></a>
+                }
+                else
+                {
+                    <a class="msd-prevnext__link" href="@DocsCatalog.HomeUrl"><span class="msd-prevnext__dir">← Previous</span><span class="msd-prevnext__title">Introduction</span></a>
+                }
+                @if (Model.Next is { } next)
+                {
+                    <a class="msd-prevnext__link msd-prevnext__link--next" href="@next.Url"><span class="msd-prevnext__dir">Next →</span><span class="msd-prevnext__title">@next.NavTitle</span></a>
+                }
+                else
+                {
+                    <a class="msd-prevnext__link msd-prevnext__link--next" href="@DocsCatalog.ApiUrl"><span class="msd-prevnext__dir">Next →</span><span class="msd-prevnext__title">API reference</span></a>
+                }
+            </nav>
+            @if (!string.IsNullOrWhiteSpace(Model.Support.EditUrl))
+            {
+                <a class="msd-more msd-more--sm" href="@Model.Support.EditUrl" rel="noopener"><ms-icon name="edit" size="14" />Edit this page</a>
+            }
+        </article>
+
+        <aside class="msd-aside" aria-label="On this page">
+            @{ var toc = DocsHeadingTagHelper.Toc(Context); }
+            @if (toc.Count > 0)
+            {
+                <div class="msd-aside__group" data-docs-toc>
+                    <span class="msd-side__heading">On this page</span>
+                    @for (var i = 0; i < toc.Count; i++)
+                    {
+                        <a class="msd-toc__link" href="#@toc[i].Id" aria-current="@(i == 0 ? "location" : null)">@toc[i].Label</a>
+                    }
+                </div>
+            }
+            @if (Model.Related.Count > 0)
+            {
+                <div class="msd-aside__group msd-aside__group--rule">
+                    <span class="msd-side__heading">Related</span>
+                    @foreach (var r in Model.Related)
+                    {
+                        <a class="msd-aside__link" href="@r.Url">@r.NavTitle</a>
+                    }
+                </div>
+            }
+        </aside>
+    </div>
+</div>

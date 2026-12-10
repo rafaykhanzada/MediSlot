@@ -70,8 +70,10 @@
         lastTrigger = null;
     }
 
-    /* ---------------- Toasts ---------------- */
-    var TOAST_ICONS = { success: 'circle-check', danger: 'alert', warning: 'alert', info: 'info' };
+    /* ---------------- Toasts (Design system › Toasts) ---------------- */
+    var TOAST_ICONS = { success: 'check', info: 'mark-info', warning: 'mark-alert', danger: 'mark-alert' };
+    var TOAST_MS = 6000;
+    var TOAST_MAX = 3;
 
     function icon(name, size, stroke) {
         var ns = 'http://www.w3.org/2000/svg';
@@ -91,50 +93,143 @@
         return svg;
     }
 
+    function removeToast(el) {
+        if (el && el.parentNode) { el.parentNode.removeChild(el); }
+    }
+
+    // Newest on top, at most three: older ones beyond that are dropped.
+    function trimToasts(container) {
+        var all = container.querySelectorAll('[data-ms-toast]');
+        for (var i = TOAST_MAX; i < all.length; i++) { removeToast(all[i]); }
+    }
+
+    // Success, info and warning close after 6 s; the time pauses while the pointer or focus is on the toast.
+    // Errors (no data-ms-timed) stay until dismissed.
+    function armToast(el) {
+        if (el.__msArmed || !el.hasAttribute('data-ms-timed')) { return; }
+        el.__msArmed = true;
+        var left = TOAST_MS, started = 0, timer = null;
+        function run() { started = Date.now(); timer = setTimeout(function () { removeToast(el); }, left); }
+        function hold() {
+            if (!timer) { return; }
+            clearTimeout(timer); timer = null;
+            left = Math.max(800, left - (Date.now() - started));
+        }
+        function release() {
+            if (timer || el.matches(':hover') || el.contains(document.activeElement)) { return; }
+            run();
+        }
+        el.addEventListener('mouseenter', hold);
+        el.addEventListener('mouseleave', release);
+        el.addEventListener('focusin', hold);
+        el.addEventListener('focusout', function () { setTimeout(release, 0); });
+        run();
+    }
+
     /**
-     * Show a toast in a .ms-toasts container.
+     * Show a toast in the page's .ms-toasts stack (same markup as _Alerts).
      * @param {'success'|'danger'|'warning'|'info'} kind
-     * @param {string} title
-     * @param {string} [text]
-     * @param {Element} [container] defaults to the first .ms-toasts on the page
+     * @param {string} title  what happened
+     * @param {string} [text] what it means for the patient or the slot
+     * @param {Object|Element} [opts] { meta, actions: [{ label, href, primary, drawer }], container }
+     *                                 (an Element is taken as the container, as before)
      */
-    function toast(kind, title, text, container) {
-        container = container || document.querySelector('.ms-toasts');
-        if (!container) { return null; }
+    function toast(kind, title, text, opts) {
+        if (opts && opts.nodeType === 1) { opts = { container: opts }; }
+        opts = opts || {};
+        var container = opts.container || document.querySelector('[data-ms-toasts]') || document.querySelector('.ms-toasts');
+        if (!container) {
+            container = document.createElement('div');
+            container.className = 'ms-toasts';
+            container.setAttribute('data-ms-toasts', '');
+            document.body.appendChild(container);
+        }
+        var timed = kind !== 'danger';
         var el = document.createElement('div');
         el.className = 'ms-toast ms-toast--' + kind;
-        el.setAttribute('role', kind === 'danger' || kind === 'warning' ? 'alert' : 'status');
+        el.setAttribute('role', timed ? 'status' : 'alert');
+        el.setAttribute('aria-atomic', 'true');
+        el.setAttribute('data-ms-toast', '');
+        if (timed) { el.setAttribute('data-ms-timed', 'true'); }
+
+        var main = document.createElement('div');
+        main.className = 'ms-toast__main';
 
         var ic = document.createElement('span');
         ic.className = 'ms-toast__icon';
-        ic.appendChild(icon(TOAST_ICONS[kind] || 'info', 20, 2));
+        ic.appendChild(icon(TOAST_ICONS[kind] || 'mark-info', 16, 2.4));
 
         var body = document.createElement('div');
         body.className = 'ms-toast__body';
+        var head = document.createElement('div');
+        head.className = 'ms-toast__head';
         var strong = document.createElement('strong');
         strong.className = 'ms-toast__title';
         strong.textContent = title;
-        body.appendChild(strong);
+        var when = document.createElement('span');
+        when.className = 'ms-toast__time';
+        when.textContent = 'Just now';
+        head.appendChild(strong);
+        head.appendChild(when);
+        body.appendChild(head);
         if (text) {
             var span = document.createElement('span');
             span.className = 'ms-toast__text';
             span.textContent = text;
             body.appendChild(span);
         }
+        if (opts.meta) {
+            var meta = document.createElement('span');
+            meta.className = 'ms-toast__meta ms-num';
+            meta.textContent = opts.meta;
+            body.appendChild(meta);
+        }
+        if (opts.actions && opts.actions.length) {
+            var row = document.createElement('div');
+            row.className = 'ms-toast__actions';
+            opts.actions.slice(0, 2).forEach(function (a) {
+                var link = document.createElement('a');
+                link.className = 'ms-toast__btn' + (a.primary ? ' ms-toast__btn--primary' : '');
+                link.href = a.href || '#';
+                link.textContent = a.label;
+                if (a.drawer) { link.setAttribute('data-ms-drawer-open', a.drawer); }
+                row.appendChild(link);
+            });
+            body.appendChild(row);
+        }
 
         var close = document.createElement('button');
         close.type = 'button';
         close.className = 'ms-toast__close';
-        close.setAttribute('aria-label', 'Dismiss');
+        close.setAttribute('aria-label', 'Dismiss notification');
         close.setAttribute('data-ms-dismiss', '');
         close.appendChild(icon('x', 16, 2));
 
-        el.appendChild(ic);
-        el.appendChild(body);
-        el.appendChild(close);
-        container.appendChild(el);
+        main.appendChild(ic);
+        main.appendChild(body);
+        main.appendChild(close);
+        el.appendChild(main);
+        if (timed) {
+            var bar = document.createElement('div');
+            bar.className = 'ms-toast__bar';
+            bar.setAttribute('aria-hidden', 'true');
+            var fill = document.createElement('span');
+            fill.className = 'ms-toast__fill';
+            bar.appendChild(fill);
+            el.appendChild(bar);
+        }
+
+        container.insertBefore(el, container.firstChild);
+        trimToasts(container);
+        armToast(el);
         return el;
     }
+
+    // Toasts the server rendered with the page.
+    document.querySelectorAll('[data-ms-toasts]').forEach(function (c) {
+        trimToasts(c);
+        c.querySelectorAll('[data-ms-toast]').forEach(armToast);
+    });
 
     /* ---------------- Event delegation ---------------- */
     document.addEventListener('click', function (e) {
@@ -152,7 +247,7 @@
         if (!t.closest('.ms-menu')) { closeMenus(null); }
 
         var dismiss = t.closest('[data-ms-dismiss]');
-        if (dismiss) { var toastEl = dismiss.closest('.ms-toast'); if (toastEl) { toastEl.remove(); } return; }
+        if (dismiss) { removeToast(dismiss.closest('.ms-toast')); return; }
 
         var pressed = t.closest('[data-ms-pressed-group] > button');
         if (pressed) {

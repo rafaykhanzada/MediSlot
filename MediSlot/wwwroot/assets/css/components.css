@@ -97,10 +97,14 @@
 .ms-side__title {
     font-weight: 700;
     font-size: 17px;
+    letter-spacing: 0.02em;
 }
 
+/* Full institute name under the wordmark; wraps to two lines in the 248px sidebar, as in the design. */
 .ms-side__clinic {
-    font-size: 12px;
+    max-width: 150px;
+    font-size: 11.5px;
+    line-height: 1.25;
     color: var(--ms-chrome-muted);
 }
 
@@ -1152,74 +1156,188 @@ button.ms-nav__link {
 }
 
 /* --------------------------------------------------------------------------
-   Toasts  (Mini design system › Toasts) — used by _Alerts
+   Toasts  (Design system › Toasts) — _Alerts and MediSlot.toast()
+   Top-right, 16px below the top bar; newest on top, at most 3 (theme.js).
    -------------------------------------------------------------------------- */
 .ms-toasts {
+    position: fixed;
+    top: 16px;
+    right: 32px;
+    z-index: 55; /* below the notification slide-over (60) */
+    width: 420px;
+    max-width: calc(100% - 32px);
     display: flex;
     flex-direction: column;
     gap: 12px;
+    pointer-events: none;
 }
 
-.ms-toasts:not(:has(.ms-toast)) {
-    display: none;
-}
+body:has(.ms-topbar) .ms-toasts { top: 88px; }
+
+.ms-toasts:not(:has(.ms-toast)) { display: none; }
 
 .ms-toast {
+    pointer-events: auto;
+    background: var(--ms-surface);
+    color: var(--ms-text);
+    border: 1px solid var(--ms-border);
+    border-radius: var(--ms-radius-lg);
+    box-shadow: var(--ms-shadow-toast);
+    overflow: hidden;
+    animation: ms-toast-in .22s cubic-bezier(.2, .8, .2, 1);
+}
+
+.ms-toast__main {
     display: flex;
     gap: 12px;
     align-items: flex-start;
-    padding: 14px 16px;
-    border-radius: var(--ms-radius-lg);
-    background: var(--ms-surface);
-    border: 1px solid var(--ms-border);
-    box-shadow: var(--ms-shadow-toast);
+    padding: 14px 10px 14px 16px;
 }
 
 .ms-toast__icon {
     flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
     display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .ms-toast__body {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
+    padding-top: 1px;
+}
+
+.ms-toast__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
 }
 
 .ms-toast__title {
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.ms-toast__time {
+    font-size: 12px;
+    color: var(--ms-toast-meta);
+    white-space: nowrap;
 }
 
 .ms-toast__text {
     font-size: 13px;
+    line-height: 1.5;
     color: var(--ms-muted);
 }
+
+.ms-toast__meta {
+    font-size: 12px;
+    color: var(--ms-toast-meta);
+}
+
+.ms-toast__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.ms-toast__btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--ms-border-strong);
+    background: var(--ms-surface);
+    color: var(--ms-text);
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+.ms-toast__btn:hover { background: var(--ms-toast-hover); color: var(--ms-text); }
+
+.ms-toast__btn--primary,
+.ms-toast__btn--primary:hover {
+    border-color: var(--ms-primary);
+    background: var(--ms-primary);
+    color: var(--ms-on-primary);
+}
+
+.ms-toast__btn--primary:hover { background: var(--ms-primary-hover); border-color: var(--ms-primary-hover); }
 
 .ms-toast__close {
     width: 32px;
     height: 32px;
+    flex: none;
     border: 0;
+    border-radius: 8px;
     background: transparent;
-    color: var(--ms-muted);
-    border-radius: var(--ms-radius-xs);
+    color: var(--ms-toast-meta);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     padding: 0;
-    flex: none;
 }
 
-.ms-toast--success { border-color: var(--ms-success-border); }
-.ms-toast--success .ms-toast__icon { color: var(--ms-success); }
-.ms-toast--danger { border-color: var(--ms-danger-border); }
-.ms-toast--danger .ms-toast__icon { color: var(--ms-danger); }
-.ms-toast--info { border-color: var(--ms-info-border); }
-.ms-toast--info .ms-toast__icon { color: var(--ms-info); }
-.ms-toast--warning { border-color: var(--ms-warning-border); }
-.ms-toast--warning .ms-toast__icon { color: var(--ms-warning); }
+.ms-toast__close:hover { background: var(--ms-toast-hover); color: var(--ms-text); }
+
+/* Time left: drains over 6 s, paused while the pointer or focus is on the toast. */
+.ms-toast__bar {
+    height: 3px;
+    background: var(--ms-toast-track);
+}
+
+.ms-toast__fill {
+    display: block;
+    height: 100%;
+    transform-origin: left center;
+    animation: ms-toast-bar 6s linear forwards;
+}
+
+.ms-toast:hover .ms-toast__fill,
+.ms-toast:focus-within .ms-toast__fill { animation-play-state: paused; }
+
+.ms-toast--success .ms-toast__icon { background: var(--ms-toast-success-bg); color: var(--ms-toast-success-fg); }
+.ms-toast--success .ms-toast__fill { background: var(--ms-toast-success-bar); }
+.ms-toast--info .ms-toast__icon { background: var(--ms-toast-info-bg); color: var(--ms-toast-info-fg); }
+.ms-toast--info .ms-toast__fill { background: var(--ms-toast-info-bar); }
+.ms-toast--warning .ms-toast__icon { background: var(--ms-toast-warning-bg); color: var(--ms-toast-warning-fg); }
+.ms-toast--warning .ms-toast__fill { background: var(--ms-toast-warning-bar); }
+.ms-toast--danger .ms-toast__icon { background: var(--ms-toast-danger-bg); color: var(--ms-toast-danger-fg); }
+
+@keyframes ms-toast-in {
+    from { opacity: 0; transform: translateY(-8px) scale(.98); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes ms-toast-bar {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ms-toast { animation: none; }
+    .ms-toast__fill { animation: none; transform: scaleX(0); }
+}
+
+@media (max-width: 600px) {
+    .ms-toasts { right: 16px; }
+}
+
+@media print {
+    .ms-toasts { display: none; }
+}
 
 /* --------------------------------------------------------------------------
    Modal  (Mini design system › Modal, Appointment detail dialogs)

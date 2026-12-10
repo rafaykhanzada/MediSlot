@@ -1,0 +1,12 @@
+global using System.Net;
+global using Core.Constants;
+global using Core.Data.DataContext;
+global using Core.Data.DTO;
+global using Core.Data.Entities;
+global using Core.Utils;
+global using MediSlot.Tests.Infrastructure;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.Extensions.DependencyInjection;
+global using Service.IServices;
+global using Service.Services;
+global using Xunit;

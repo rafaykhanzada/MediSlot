@@ -1,0 +1,31 @@
+@using MediSlot.Docs
+@model DocsSupportVM
+<section id="help" class="msd-card msd-help" aria-labelledby="dh-help">
+    <div class="msd-help__text">
+        <span class="msd-help__icon"><ms-icon name="help" size="22" /></span>
+        <div>
+            <h2 id="dh-help" class="msd-h3">Can't find what you need?</h2>
+            @if (Model.Any)
+            {
+                <span class="msd-sub msd-sub--14">Our support team answers clinic questions during working hours.</span>
+            }
+            else
+            {
+                <span class="msd-sub msd-sub--14">Ask your @Brand.Short administrator.</span>
+            }
+        </div>
+    </div>
+    @if (Model.Any)
+    {
+        <div class="msd-help__actions">
+            @if (!string.IsNullOrWhiteSpace(Model.EditUrl))
+            {
+                <a class="ms-btn ms-btn--secondary ms-btn--lg" href="@Model.EditUrl" rel="noopener">Suggest an edit</a>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Email))
+            {
+                <a class="ms-btn ms-btn--primary ms-btn--lg" href="mailto:@Model.Email">Contact support</a>
+            }
+        </div>
+    }
+</section>

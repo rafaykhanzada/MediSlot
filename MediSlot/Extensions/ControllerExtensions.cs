@@ -27,17 +27,35 @@ namespace MediSlot.Extensions
             AddAlert(controller, AlertStyles.Danger, message, dismissable);
         }
 
+        /// <summary>A full toast: title, what it means, a reference line ("APT-2417 · Ahmed Raza") and up to two actions.</summary>
+        public static void Toast(this Controller controller, string alertStyle, string title, string? body = null, string? meta = null, params AlertAction[] actions)
+        {
+            Add(controller, new Alert
+            {
+                AlertStyle = alertStyle,
+                Message = body == null ? title : $"{title}. {body}",
+                Title = title,
+                Body = body,
+                Meta = meta,
+                Actions = actions.Take(2).ToList(),
+                Dismissable = true
+            });
+        }
+
         private static void AddAlert(this Controller controller, string alertStyle, string message, bool dismissable)
         {
-            var alerts = controller.TempData.DeserializeAlerts(Alert.TempDataKey);
-
-            alerts.Add(new Alert
+            Add(controller, new Alert
             {
                 AlertStyle = alertStyle,
                 Message = message,
                 Dismissable = dismissable
             });
+        }
 
+        private static void Add(Controller controller, Alert alert)
+        {
+            var alerts = controller.TempData.DeserializeAlerts(Alert.TempDataKey);
+            alerts.Add(alert);
             controller.TempData.SerializeAlerts(Alert.TempDataKey, alerts);
         }
 

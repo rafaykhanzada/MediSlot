@@ -9,19 +9,35 @@ ASP.NET Core 8 MVC on the 5-layer BodyProject architecture:
 ## Prerequisites
 
 - .NET 8 SDK (pinned by `global.json`)
-- SQL Server. The Development connection string uses `Server=.` with Windows auth. Change it in `MediSlot/appsettings.Development.json`, or override it with user-secrets.
+- SQL Server. The Development connection string uses `Server=.` with Windows auth. Change it in `MediSlot/appsettings.Development.json`.
 
 ## First run
 
+Set `DefaultPass` (the seeded accounts' password) and `DefaultAdminEmail` in `MediSlot/appsettings.json` first.
+
 ```bash
 dotnet tool restore                                   # local dotnet-ef 8.0.8
-dotnet user-secrets set "DefaultPass" "<password>" --project MediSlot   # seeded admin password
 dotnet ef database update --project Core --startup-project MediSlot
 dotnet run --project MediSlot
 ```
 
-On startup the app seeds the roles `Admin`, `User` and `Guest`, plus the user **`admin`** (email `admin@medislot.local`) with the password from `DefaultPass`.
+On startup the app seeds the roles `Admin`, `User` and `Guest`, plus the user **`admin`** (email `admin@aims.local`) with the password from `DefaultPass`.
 The password policy needs at least 5 characters, with an uppercase letter, a lowercase letter and a digit.
+
+## Running the tests
+
+```bash
+dotnet test MediSlot.Tests
+```
+
+`MediSlot.Tests` starts the whole app in memory against a new SQL Server database (`MediSlot_Tests_<timestamp>`, on the server in `MediSlot/appsettings*.json`). It applies every migration, lets startup seed the demo data, and runs about 230 tests, one file per module under `MediSlot.Tests/Modules`. The database is dropped afterwards.
+
+- `MEDISLOT_TEST_SQL`: a connection string for a different server (the database name is replaced).
+- `MEDISLOT_KEEP_TEST_DB=1`: keep the test database for inspection.
+
+## Documentation
+
+The in-app docs are at `/docs` (no sign-in needed): guides for each role and the API reference. Each guide is a Razor partial in `MediSlot/Views/Docs/Guides/`, listed in `MediSlot/Docs/DocsCatalog.cs`. Set `Docs:SupportEmail` and `Docs:EditUrl` in configuration to show the support and edit links.
 
 ## Adding a migration
 

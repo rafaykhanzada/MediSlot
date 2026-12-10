@@ -1,0 +1,43 @@
+@using MediSlot.Docs
+<p class="msd-p">@Brand.Short has four roles. Each person signs in with one account, and the sidebar shows only the screens their role can use.</p>
+
+<docs-h2 id="roles">What each role does</docs-h2>
+<div class="msd-tablewrap">
+    <table class="msd-table">
+        <thead><tr><th scope="col" class="msd-w20">Role</th><th scope="col">Uses @Brand.Short to</th><th scope="col" class="msd-w30">Signs in at</th></tr></thead>
+        <tbody>
+            <tr><td class="msd-strong">Receptionist</td><td>Register patients, book, confirm, check in, cancel, reschedule and collect payments.</td><td>The staff sign-in page</td></tr>
+            <tr><td class="msd-strong">Doctor</td><td>Work today's queue, write visit records, keep their own weekly hours, view patients.</td><td>The staff sign-in page</td></tr>
+            <tr><td class="msd-strong">Admin</td><td>Everything reception does, plus staff, doctors, specializations and every doctor's hours.</td><td>The staff sign-in page</td></tr>
+            <tr><td class="msd-strong">Patient</td><td>See their own visits, bills and alerts; book and cancel their own appointments.</td><td>The patient portal, <code class="msd-code">/portal</code></td></tr>
+        </tbody>
+    </table>
+</div>
+
+<docs-h2 id="matrix">Screens by role</docs-h2>
+<div class="msd-tablewrap">
+    <table class="msd-table msd-table--center">
+        <thead><tr><th scope="col">Screen</th><th scope="col">Admin</th><th scope="col">Receptionist</th><th scope="col">Doctor</th></tr></thead>
+        <tbody>
+            <tr><td>Dashboard</td><td>✓</td><td>✓</td><td>Opens their queue</td></tr>
+            <tr><td>Patients: search and profile</td><td>✓</td><td>✓</td><td>✓</td></tr>
+            <tr><td>Patients: register and edit</td><td>✓</td><td>✓</td><td>—</td></tr>
+            <tr><td>Book appointment</td><td>✓</td><td>✓</td><td>—</td></tr>
+            <tr><td>Appointment detail and calendar</td><td>✓</td><td>✓</td><td>✓ (own column)</td></tr>
+            <tr><td>Today's queue</td><td>✓</td><td>✓</td><td>✓</td></tr>
+            <tr><td>Visit record</td><td>✓</td><td>✓ (bill only)</td><td>✓ (own patients)</td></tr>
+            <tr><td>Billing list</td><td>✓</td><td>✓</td><td>Visit records instead</td></tr>
+            <tr><td>Doctors: weekly hours</td><td>Every doctor</td><td>View only</td><td>Their own</td></tr>
+            <tr><td>Doctors: add and edit profiles</td><td>✓</td><td>—</td><td>—</td></tr>
+            <tr><td>Staff and specializations</td><td>✓</td><td>—</td><td>—</td></tr>
+        </tbody>
+    </table>
+</div>
+<p class="msd-p msd-p--15">What each role may do to an appointment is in <a href="@DocsCatalog.GuideUrl("appointment-lifecycle")#transitions">Allowed transitions</a>.</p>
+
+<docs-h2 id="safety">Account safety</docs-h2>
+<ul class="msd-list">
+    <li>Passwords need at least 8 characters, with an uppercase letter, a lowercase letter and a digit.</li>
+    <li>Five wrong passwords in a row lock the account for 5 minutes.</li>
+    <li>A deactivated account can't sign in, and any open session ends.</li>
+</ul>

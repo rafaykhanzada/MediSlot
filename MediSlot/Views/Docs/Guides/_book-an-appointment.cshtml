@@ -1,0 +1,25 @@
+@using MediSlot.Docs
+<p class="msd-p">Select <strong>Book appointment</strong> in the top bar. The wizard has five steps; each step's choices stay in the address bar, so Back and Forward work.</p>
+
+<docs-h2 id="steps">The five steps</docs-h2>
+<ol class="msd-steps">
+    <li class="msd-steps__item"><span class="msd-steps__num">1</span><p class="msd-steps__text"><strong>Patient.</strong> Search by name, CNIC, mobile or MR number. Not registered yet? Register them, and you come back to this step.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">2</span><p class="msd-steps__text"><strong>Type.</strong> OPD, Emergency or Follow-up. The type sets the fee. Keys 1, 2 and 3 pick a type.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">3</span><p class="msd-steps__text"><strong>Doctor.</strong> Filter by specialization. Each card shows the fee and the next free time. Doctors on leave, and doctors without emergency cover for an emergency, can't be picked.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">4</span><p class="msd-steps__text"><strong>Slot.</strong> Pick a day, then a free time in the morning or afternoon. Booked and past times can't be picked.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">5</span><p class="msd-steps__text"><strong>Review &amp; confirm.</strong> Add the reason for the visit, choose the reminders, and select <strong>Confirm booking</strong>.</p></li>
+</ol>
+<p class="msd-p">New bookings start as <span class="ms-badge ms-badge--requested">Requested</span>. Confirm them with the patient as the <a href="@DocsCatalog.GuideUrl("appointment-lifecycle")">lifecycle guide</a> describes.</p>
+
+<docs-h2 id="fees">Fees by type</docs-h2>
+<p class="msd-p">Each doctor has their own fees, set on their profile. For example, Dr. Ayesha Khan charges PKR 3,000 for OPD, PKR 5,000 for an emergency and PKR 1,500 for a follow-up.</p>
+
+<docs-h2 id="conflicts">When a slot was just taken</docs-h2>
+<p class="msd-p">Two desks, or the portal, can pick the same slot at once. @Brand.Short checks the slot again when you confirm, so only one booking succeeds. The other sees <strong>slot just got taken</strong> with the nearest free times to choose from instead.</p>
+<aside role="note" class="msd-note msd-note--warn">
+    <ms-icon name="alert" size="20" />
+    <p><strong>One place at a time.</strong> A patient can't have two appointments that overlap, even with different doctors. The message names the other appointment.</p>
+</aside>
+
+<docs-h2 id="reminders">Reminders</docs-h2>
+<p class="msd-p">Tick <strong>1 hour before</strong> and <strong>day before</strong> on the review step. The day-before reminder goes out at 6 PM the evening before, so it can't be chosen for a same-day booking. See <a href="@DocsCatalog.GuideUrl("notifications")#reminders">Reminders</a>.</p>

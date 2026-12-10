@@ -1,26 +1,57 @@
 @using MediSlot.Extensions
 @using Core.Contants
 
-@* Renders TempData alerts (this.Success / Danger / Warning / Information) as the design's toasts.
+@* TempData alerts (this.Success / Danger / Warning / Information / Toast) as the design's toasts
+   (Design system › Toasts): a neutral card with one tinted icon, title + "Just now", what it means, a
+   reference line and at most two actions. Fixed top-right, newest on top, at most three (theme.js).
+   Success, info and warning close after 6 s (paused on hover/focus); errors stay and use role="alert".
    G15: _Layout does not render this — every view calls it itself. *@
 @{
     var alerts = TempData.DeserializeAlerts(Alert.TempDataKey);
 }
-<div class="ms-toasts">
-    @foreach (var alert in alerts)
+<div class="ms-toasts" data-ms-toasts>
+    @foreach (var alert in Enumerable.Reverse(alerts))
     {
         var kind = alert.AlertStyle == AlertStyles.Information ? "info" : alert.AlertStyle;
-        var icon = kind switch { "success" => "circle-check", "info" => "info", _ => "alert" };
-        <div class="ms-toast ms-toast--@kind" role="@(kind is "danger" or "warning" ? "alert" : "status")">
-            <span class="ms-toast__icon"><ms-icon name="@icon" size="20" /></span>
-            <div class="ms-toast__body">
-                <strong class="ms-toast__title">@alert.Message</strong>
+        var icon = kind switch { "success" => "check", "info" => "mark-info", _ => "mark-alert" };
+        var timed = kind != "danger";
+        var (title, body) = alert.Text();
+        <div class="ms-toast ms-toast--@kind" role="@(timed ? "status" : "alert")" aria-atomic="true" data-ms-toast data-ms-timed="@(timed ? "true" : null)">
+            <div class="ms-toast__main">
+                <span class="ms-toast__icon"><ms-icon name="@icon" size="16" stroke="2.4" /></span>
+                <div class="ms-toast__body">
+                    <div class="ms-toast__head">
+                        <strong class="ms-toast__title">@title</strong>
+                        <span class="ms-toast__time">Just now</span>
+                    </div>
+                    @if (body != null)
+                    {
+                        <span class="ms-toast__text">@body</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(alert.Meta))
+                    {
+                        <span class="ms-toast__meta ms-num">@alert.Meta</span>
+                    }
+                    @if (alert.Actions.Count > 0)
+                    {
+                        <div class="ms-toast__actions">
+                            @foreach (var a in alert.Actions.Take(2))
+                            {
+                                <a href="@a.Url" class="ms-toast__btn@(a.Primary ? " ms-toast__btn--primary" : "")" data-ms-drawer-open="@a.Drawer">@a.Label</a>
+                            }
+                        </div>
+                    }
+                </div>
+                @if (alert.Dismissable || !timed)
+                {
+                    <button type="button" class="ms-toast__close" aria-label="Dismiss notification" data-ms-dismiss>
+                        <ms-icon name="x" size="16" />
+                    </button>
+                }
             </div>
-            @if (alert.Dismissable)
+            @if (timed)
             {
-                <button type="button" class="ms-toast__close" aria-label="Dismiss" data-ms-dismiss>
-                    <ms-icon name="x" size="16" />
-                </button>
+                <div class="ms-toast__bar" aria-hidden="true"><span class="ms-toast__fill"></span></div>
             }
         </div>
     }

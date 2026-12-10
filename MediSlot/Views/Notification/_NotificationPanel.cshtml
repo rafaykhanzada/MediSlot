@@ -2,6 +2,12 @@
 @using Core.Utils
 @using MediSlot.Controllers
 @model NotificationListVM
+@*
+    Notification centre (Notifications artboard): the slide-over panel (Mode = "panel") and the full page.
+    Header with the "N new" count, underline tabs with counts, a toolbar (recipient, Unread only, Mark all
+    as read), then "New" (unread, tinted) and "Earlier" groups. Each row: tinted icon, title + time, body,
+    a meta line (kind · recipient · channel · Delivered/Seen) and its actions.
+*@
 @{
     var panel = ViewData["Mode"] as string == "panel";
     var basePath = panel ? "/notification/panel" : "/notification/index";
@@ -23,47 +29,60 @@
         "paid" => ("billing", "Billing"),
         _ => ("info", "Update")
     };
+    // The row's main action: the bill for completed / paid, the patient for a No-show, the doctor's queue
+    // for a check-in sent to the doctor, otherwise the appointment.
+    (string Label, string Url)? Action(NotificationItemVM n) => n.Icon switch
+    {
+        "done" or "paid" when n.AppointmentId != null => ("View bill", $"/billing/visit?appointmentId={n.AppointmentId}"),
+        "noshow" when n.PatientId != null => ("View patient", $"/patient/profile?id={n.PatientId}"),
+        "checkin" when n.Audience == "doctor" && n.DoctorId != null => ("Open queue", $"/appointment/queue?doctorId={n.DoctorId}"),
+        _ when n.AppointmentId != null => ("View appointment", $"/appointment/details?id={n.AppointmentId}"),
+        _ => null
+    };
     string When(DateTime at) => at.Date == DateTime.Today ? Fmt.Time(at) : Fmt.When(at);
+    var newItems = Model.Items.Where(n => n.Unread).ToList();
+    var oldItems = Model.Items.Where(n => !n.Unread).ToList();
+    var oldLabel = oldItems.All(n => n.At.Date == DateTime.Today) ? "Earlier today" : "Earlier";
+    var groups = new[] { ("New", newItems), (oldLabel, oldItems) };
 }
 <div class="ms-nc@(panel ? " ms-nc--panel" : "")" data-ms-unread="@Model.UnreadCount" data-ms-panel-url="@here">
     <div class="ms-nc__head">
         <div class="ms-nc__row">
-            <div class="ms-nc__titlewrap">
-                <h1 id="nc-h" class="ms-nc__title" tabindex="-1">Notifications</h1>
-                @if (Model.UnreadCount > 0)
-                {
-                    <span class="ms-nc__unread ms-num">@Model.UnreadCount unread</span>
-                }
+            <div class="ms-nc__heading">
+                <div class="ms-nc__titlewrap">
+                    <h1 id="nc-h" class="ms-nc__title" tabindex="-1">Notifications</h1>
+                    @if (Model.UnreadCount > 0)
+                    {
+                        <span class="ms-nc__new ms-num">@Model.UnreadCount new</span>
+                    }
+                </div>
+                <span class="ms-nc__subtitle">Reminders and status changes · Today, @DateTime.Today.ToString("ddd d MMM")</span>
             </div>
-            <div class="ms-nc__tools">
-                <form method="post" action="/notification/readall" data-ms-panel-form="@(panel ? "true" : null)">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="returnUrl" value="@here" />
-                    <button type="submit" class="ms-nc__markall" disabled="@(Model.UnreadCount == 0)">Mark all read</button>
-                </form>
-                @if (panel)
-                {
-                    <button type="button" class="ms-nc__close" data-ms-drawer-close aria-label="Close"><ms-icon name="x" size="20" /></button>
-                }
-            </div>
+            @if (panel)
+            {
+                <button type="button" class="ms-nc__close" data-ms-drawer-close aria-label="Close notifications"><ms-icon name="x" size="18" /></button>
+            }
         </div>
         <nav class="ms-nc__tabs" aria-label="Notification type">
             @foreach (var (key, label) in tabs)
             {
-                <a href="@NotificationController.Link(basePath, f, tab: key)" class="ms-nc__tab ms-num" aria-current="@(f.Tab == key ? "page" : "false")" data-ms-panel-nav="@(panel ? "true" : null)">@label @Model.Counts.GetValueOrDefault(key)</a>
+                <a href="@NotificationController.Link(basePath, f, tab: key)" class="ms-nc__tab" aria-current="@(f.Tab == key ? "page" : "false")" data-ms-panel-nav="@(panel ? "true" : null)">@label<span class="ms-nc__count ms-num">@Model.Counts.GetValueOrDefault(key)</span></a>
             }
         </nav>
-        <div class="ms-nc__filters">
-            @if (Model.ShowAudience)
-            {
-                <div role="group" aria-label="Subscriber" class="ms-nc__subs">
-                    @foreach (var (key, label) in subs)
-                    {
-                        <a href="@NotificationController.Link(basePath, f, who: key)" class="ms-nc__sub" aria-current="@(f.Who == key ? "true" : "false")" data-ms-panel-nav="@(panel ? "true" : null)">@label</a>
-                    }
-                </div>
-            }
-            <form method="get" action="@basePath" class="ms-nc__unreadonly" data-ms-autosubmit data-ms-panel-form="@(panel ? "true" : null)">
+    </div>
+
+    <div class="ms-nc__bar">
+        @if (Model.ShowAudience)
+        {
+            <div role="group" aria-label="Recipient" class="ms-nc__seg">
+                @foreach (var (key, label) in subs)
+                {
+                    <a href="@NotificationController.Link(basePath, f, who: key)" class="ms-nc__segbtn" aria-current="@(f.Who == key ? "true" : "false")" data-ms-panel-nav="@(panel ? "true" : null)">@label</a>
+                }
+            </div>
+        }
+        <div class="ms-nc__barend">
+            <form method="get" action="@basePath" data-ms-autosubmit data-ms-panel-form="@(panel ? "true" : null)">
                 @if (f.Tab != "all")
                 {
                     <input type="hidden" name="tab" value="@f.Tab" />
@@ -72,8 +91,13 @@
                 {
                     <input type="hidden" name="who" value="@f.Who" />
                 }
-                <label class="ms-nc__check"><input type="checkbox" name="unread" value="true" checked="@f.Unread" />Unread only</label>
+                <label class="ms-nc__switch"><input type="checkbox" role="switch" name="unread" value="true" checked="@f.Unread" /><span class="ms-nc__track" aria-hidden="true"></span>Unread only</label>
                 <noscript><button type="submit" class="ms-btn ms-btn--secondary ms-btn--xs">Apply</button></noscript>
+            </form>
+            <form method="post" action="/notification/readall" data-ms-panel-form="@(panel ? "true" : null)">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@here" />
+                <button type="submit" class="ms-nc__markall" disabled="@(Model.UnreadCount == 0)"><ms-icon name="check-double" size="15" stroke="2.2" />Mark all as read</button>
             </form>
         </div>
     </div>
@@ -81,48 +105,58 @@
     <div class="ms-nc__list">
         @if (Model.Items.Count > 0)
         {
-            <ul class="ms-nc__items">
-                @foreach (var n in Model.Items)
-                {
-                    var meta = Meta(n.Icon);
-                    <li class="ms-nc__item@(n.Unread ? " is-unread" : "")">
-                        <form method="post" action="/notification/toggle" data-ms-panel-form="@(panel ? "true" : null)">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="id" value="@n.Id" />
-                            <input type="hidden" name="returnUrl" value="@here" />
-                            <button type="submit" class="ms-nc__btn" aria-label="@(n.Unread ? "Unread. " : "")@n.Title. Activate to mark @(n.Unread ? "read" : "unread")">
-                                <span class="ms-nc__icon ms-nc__icon--@n.Icon"><ms-icon name="@meta.Icon" size="20" /></span>
-                                <span class="ms-nc__body">
-                                    <span class="ms-nc__line">
-                                        <span class="ms-nc__kind ms-nc__kind--@n.Icon">@meta.Kind</span>
-                                        <span class="ms-nc__time ms-num">@When(n.At)</span>
-                                    </span>
-                                    <span class="ms-nc__titletext">@n.Title</span>
-                                    @if (!string.IsNullOrEmpty(n.Body))
+            @foreach (var (heading, items) in groups)
+            {
+                if (items.Count == 0) { continue; }
+                <h2 class="ms-nc__group">@heading</h2>
+                <ul class="ms-nc__items">
+                    @foreach (var n in items)
+                    {
+                        var meta = Meta(n.Icon);
+                        var action = Action(n);
+                        <li class="ms-nc__item@(n.Unread ? " is-unread" : "")">
+                            @if (n.Unread)
+                            {
+                                <span class="ms-nc__dot" aria-hidden="true"></span>
+                            }
+                            <span class="ms-nc__icon ms-nc__icon--@n.Icon"><ms-icon name="@meta.Icon" size="16" stroke="2.2" /></span>
+                            <div class="ms-nc__body">
+                                <div class="ms-nc__line">
+                                    <span class="ms-nc__titletext">@if (n.Unread) {<span class="ms-sr-only">Unread: </span>}@n.Title</span>
+                                    <span class="ms-nc__time ms-num">@When(n.At)</span>
+                                </div>
+                                @if (!string.IsNullOrEmpty(n.Body))
+                                {
+                                    <span class="ms-nc__text">@n.Body</span>
+                                }
+                                <div class="ms-nc__meta">
+                                    <span class="ms-nc__kind ms-nc__kind--@n.Icon">@meta.Kind</span><span aria-hidden="true">·</span>
+                                    <span class="ms-nc__who"><ms-icon name="@(n.Audience == "doctor" ? "doctor" : "user")" size="12" stroke="2.2" />@n.AudienceName</span><span aria-hidden="true">·</span>
+                                    <span>@n.Channel</span><span aria-hidden="true">·</span>
+                                    <span class="ms-nc__delivery"><ms-icon name="check" size="12" stroke="2.6" />@(n.Seen ? "Seen" : "Delivered")</span>
+                                </div>
+                                <div class="ms-nc__actions">
+                                    @if (action is { } a)
                                     {
-                                        <span class="ms-nc__text">@n.Body</span>
+                                        <a href="@a.Url" class="ms-nc__link">@a.Label</a>
                                     }
-                                    <span class="ms-nc__chips">
-                                        <span class="ms-nc__chip"><ms-icon name="@(n.Audience == "doctor" ? "doctor" : "user")" size="12" stroke="2.4" />@n.AudienceName</span>
-                                        <span class="ms-nc__chip">@n.Channel</span>
-                                    </span>
-                                </span>
-                                <span class="ms-nc__dotcol">
-                                    @if (n.Unread)
-                                    {
-                                        <span class="ms-nc__dot"></span>
-                                    }
-                                </span>
-                            </button>
-                        </form>
-                    </li>
-                }
-            </ul>
+                                    <form method="post" action="/notification/toggle" data-ms-panel-form="@(panel ? "true" : null)">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@n.Id" />
+                                        <input type="hidden" name="returnUrl" value="@here" />
+                                        <button type="submit" class="ms-nc__toggle">@(n.Unread ? "Mark as read" : "Mark as unread")</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
         }
         else
         {
             <div class="ms-nc__empty">
-                <span class="ms-nc__emptyicon"><ms-icon name="@(filtered ? "search" : "check")" size="24" stroke="2.2" /></span>
+                <span class="ms-nc__emptyicon"><ms-icon name="@(filtered ? "search" : "bell")" size="24" /></span>
                 @if (filtered)
                 {
                     <strong>Nothing matches these filters</strong>
@@ -137,7 +171,7 @@
         }
     </div>
     <div class="ms-nc__foot">
-        <span>Reminders go out 1 hour and 1 day before.</span>
-        <span>Last @Model.WindowDays days</span>
+        <span class="ms-nc__footnote"><ms-icon name="clock" size="14" />Reminders go out 1 day and 1 hour before · last @Model.WindowDays days shown</span>
+        <a href="/docs/guides/notifications" class="ms-nc__link">How reminders work</a>
     </div>
 </div>

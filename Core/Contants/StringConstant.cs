@@ -55,9 +55,9 @@ namespace Core.Constants
     }
     public static class DefaultString
     {
-        /// <summary>Password for seeded users ("DefaultPass" config key — keep it in user-secrets / env vars).</summary>
+        /// <summary>Password for seeded users ("DefaultPass" in appsettings.json, or the DefaultPass environment variable).</summary>
         public static string Password => Config.config?["DefaultPass"] ?? string.Empty;
         public const string AdminUserName = "admin";
-        public static string AdminEmail => Config.config?["DefaultAdminEmail"] ?? "admin@medislot.local";
+        public static string AdminEmail => Config.config?["DefaultAdminEmail"] ?? "admin@aims.local";
     }
 }

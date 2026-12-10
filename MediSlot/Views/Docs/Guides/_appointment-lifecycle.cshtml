@@ -1,0 +1,106 @@
+@using MediSlot.Docs
+<aside role="note" class="msd-note msd-note--info">
+    <ms-icon name="info" size="20" />
+    <p><strong>Same colours everywhere.</strong> A status looks identical on the dashboard, calendar, doctor's queue and notifications, so a patient's state reads at a glance.</p>
+</aside>
+
+<docs-h2 id="statuses">The statuses</docs-h2>
+<p class="msd-p">Four statuses form the normal path, with an optional <strong>In consultation</strong> step while the doctor sees the patient. Two more end an appointment early. Completed, Cancelled and No-show are final.</p>
+
+<figure class="msd-figure">
+    <div class="msd-flow">
+        <div class="msd-flow__step msd-flow__step--requested">
+            <span class="ms-badge ms-badge--requested">Requested</span>
+            <span class="msd-flow__text">Booked at the desk or from the portal.</span>
+        </div>
+        <span class="msd-flow__arrow" aria-hidden="true"><ms-icon name="arrow-right" size="18" /></span>
+        <div class="msd-flow__step msd-flow__step--confirmed">
+            <span class="ms-badge ms-badge--confirmed">Confirmed</span>
+            <span class="msd-flow__text">Confirmed with the patient. Slot held.</span>
+        </div>
+        <span class="msd-flow__arrow" aria-hidden="true"><ms-icon name="arrow-right" size="18" /></span>
+        <div class="msd-flow__step msd-flow__step--checkedin">
+            <span class="ms-badge ms-badge--checkedin">Checked-in</span>
+            <span class="msd-flow__text">Patient has arrived and is in the queue. The bill opens.</span>
+        </div>
+        <span class="msd-flow__arrow" aria-hidden="true"><ms-icon name="arrow-right" size="18" /></span>
+        <div class="msd-flow__step msd-flow__step--completed">
+            <span class="ms-badge ms-badge--completed">Completed</span>
+            <span class="msd-flow__text">Seen by the doctor. The bill is final.</span>
+        </div>
+    </div>
+    <div class="msd-flow msd-flow--ends">
+        <span class="msd-flow__caption">An appointment can also end as:</span>
+        <div class="msd-flow__end">
+            <span class="ms-badge ms-badge--cancelled">Cancelled</span>
+            <span class="msd-flow__text">By staff, or by the patient before check-in. The slot is released at once.</span>
+        </div>
+        <div class="msd-flow__end">
+            <span class="ms-badge ms-badge--noshow">No-show</span>
+            <span class="msd-flow__text">The patient didn't arrive within 15 minutes, or left before being seen.</span>
+        </div>
+    </div>
+    <figcaption class="msd-figure__cap">Figure 1 · Status flow. Arrows show the forward moves; In consultation sits between Checked-in and Completed.</figcaption>
+</figure>
+
+<docs-h2 id="transitions">Allowed transitions</docs-h2>
+<p class="msd-p">@Brand.Short shows only the actions that are valid for the current status. Anything not in this table is blocked.</p>
+<div class="msd-tablewrap">
+    <table class="msd-table">
+        <thead><tr><th scope="col" class="msd-w20">From</th><th scope="col" class="msd-w20">Action</th><th scope="col" class="msd-w20">To</th><th scope="col">Who can do it</th></tr></thead>
+        <tbody>
+            <tr><td><span class="ms-badge ms-badge--requested">Requested</span></td><td class="msd-strong">Confirm</td><td><span class="ms-badge ms-badge--confirmed">Confirmed</span></td><td>Receptionist, Admin, until the appointment's end time</td></tr>
+            <tr><td><span class="ms-badge ms-badge--requested">Requested</span></td><td class="msd-strong">Cancel</td><td><span class="ms-badge ms-badge--cancelled">Cancelled</span></td><td>Receptionist, Admin, Patient (portal)</td></tr>
+            <tr><td><span class="ms-badge ms-badge--confirmed">Confirmed</span></td><td class="msd-strong">Check in</td><td><span class="ms-badge ms-badge--checkedin">Checked-in</span></td><td>Receptionist, Admin, on the day of the appointment</td></tr>
+            <tr><td><span class="ms-badge ms-badge--confirmed">Confirmed</span></td><td class="msd-strong">Mark No-show</td><td><span class="ms-badge ms-badge--noshow">No-show</span></td><td>Receptionist, Admin, the patient's doctor, once the 15-minute grace period has passed</td></tr>
+            <tr><td><span class="ms-badge ms-badge--confirmed">Confirmed</span></td><td class="msd-strong">Cancel</td><td><span class="ms-badge ms-badge--cancelled">Cancelled</span></td><td>Receptionist, Admin, Patient (portal)</td></tr>
+            <tr><td><span class="ms-badge ms-badge--checkedin">Checked-in</span></td><td class="msd-strong">Start visit</td><td><span class="ms-badge ms-badge--inconsultation">In consultation</span></td><td>The patient's doctor, Receptionist, Admin; one patient per doctor at a time</td></tr>
+            <tr><td><span class="ms-badge ms-badge--checkedin">Checked-in</span> or <span class="ms-badge ms-badge--inconsultation">In consultation</span></td><td class="msd-strong">Complete</td><td><span class="ms-badge ms-badge--completed">Completed</span></td><td>The patient's doctor, Receptionist, Admin</td></tr>
+            <tr><td><span class="ms-badge ms-badge--checkedin">Checked-in</span></td><td class="msd-strong">No-show</td><td><span class="ms-badge ms-badge--noshow">No-show</span></td><td>The patient's doctor, Receptionist, Admin, when the patient has left</td></tr>
+            <tr><td><span class="ms-badge ms-badge--checkedin">Checked-in</span></td><td class="msd-strong">Cancel</td><td><span class="ms-badge ms-badge--cancelled">Cancelled</span></td><td>Receptionist, Admin. The bill is voided and the fee is due back.</td></tr>
+            <tr><td class="msd-muted">Completed, Cancelled, No-show</td><td class="msd-strong">—</td><td class="msd-muted">Final</td><td>No one. Book a new appointment instead.</td></tr>
+        </tbody>
+    </table>
+</div>
+<p class="msd-p">Requested and Confirmed appointments can also be <strong>rescheduled</strong> to another free time with the same doctor. Only reception and admins can reschedule.</p>
+
+<aside role="note" class="msd-note msd-note--warn">
+    <ms-icon name="alert" size="20" />
+    <div class="msd-note__stack">
+        <strong>Final statuses are locked.</strong>
+        <span>If someone tries to complete an appointment that was already cancelled, @Brand.Short stops it and shows:</span>
+        <code class="msd-code msd-code--warn">Cannot complete a Cancelled appointment</code>
+        <span>The same happens when your screen is out of date: if a colleague changed the appointment after you opened it, nothing changes, the <strong>Transition blocked</strong> dialog says who changed it and when, and the attempt is kept in the activity log.</span>
+    </div>
+</aside>
+
+<docs-h2 id="check-in">Check in a patient</docs-h2>
+<ol class="msd-steps">
+    <li class="msd-steps__item"><span class="msd-steps__num">1</span><p class="msd-steps__text">Open the appointment from <strong>Today's appointments</strong> on the dashboard, or search the patient by name, MR number or CNIC.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">2</span><p class="msd-steps__text">Check the patient's identity against the CNIC and mobile number on file.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">3</span><p class="msd-steps__text">Select <strong>Check-in</strong> in the action bar (Figure 2). The dashboard row has the same button.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">4</span><p class="msd-steps__text">The patient gets a queue number in the doctor's <strong>Today's queue</strong>, the doctor gets a notification, and the bill opens with the consultation fee marked as collected.</p></li>
+</ol>
+
+<figure class="msd-figure">
+    <div class="msd-mock">
+        <span class="ms-avatar ms-avatar--md ms-avatar--teal">AR</span>
+        <div class="msd-mock__who"><span class="msd-strong">Ahmed Raza</span><span class="msd-sub msd-sub--13">OPD · Dr. Ayesha Khan · 4:30 PM</span></div>
+        <span class="ms-badge ms-badge--confirmed">Confirmed</span>
+        <div class="msd-mock__actions">
+            <span class="ms-btn ms-btn--secondary ms-btn--h40">Cancel</span>
+            <span class="ms-btn ms-btn--secondary ms-btn--h40">Mark No-show</span>
+            <span class="ms-btn ms-btn--primary ms-btn--h40 msd-mock__mark"><span class="msd-mock__num">3</span>Check-in</span>
+        </div>
+    </div>
+    <figcaption class="msd-figure__cap">Figure 2 · The appointment action bar. Only valid actions for Confirmed are shown.</figcaption>
+</figure>
+
+<docs-h2 id="reminders">What each change triggers</docs-h2>
+<ul class="msd-list">
+    <li><strong>Confirm</strong> notifies the patient and keeps the reminders chosen at booking: one hour before the visit, and the evening before.</li>
+    <li><strong>Check in</strong> puts the patient in the doctor's queue, alerts the doctor and opens the bill.</li>
+    <li><strong>Cancel</strong> releases the slot immediately so it can be booked again. After check-in it also voids the bill.</li>
+    <li><strong>Complete</strong> finalises the bill, including any tests the doctor ordered, and notifies the patient of the total.</li>
+</ul>
+<p class="msd-p msd-p--15">Building an integration? The same transitions are described in the <a href="@DocsCatalog.ApiUrl">API reference</a>.</p>

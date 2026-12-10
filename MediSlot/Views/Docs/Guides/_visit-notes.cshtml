@@ -1,0 +1,30 @@
+@using MediSlot.Docs
+<p class="msd-p">The visit record is written by the patient's doctor, or an admin, while the patient is checked in or in consultation. Open it from <strong>Write notes &amp; complete</strong> in the queue, or <strong>Visit record</strong> on the appointment.</p>
+
+<docs-h2 id="fields">What goes in the record</docs-h2>
+<div class="msd-tablewrap">
+    <table class="msd-table">
+        <thead><tr><th scope="col" class="msd-w30">Section</th><th scope="col">Notes</th></tr></thead>
+        <tbody>
+            <tr><td class="msd-strong">Vitals</td><td>Blood pressure, pulse, oxygen saturation (SpO₂) and weight.</td></tr>
+            <tr><td class="msd-strong">Complaint</td><td>Starts with the reason given at booking.</td></tr>
+            <tr><td class="msd-strong">Diagnosis</td><td>Separate several with semicolons; each becomes its own chip.</td></tr>
+            <tr><td class="msd-strong">Prescription</td><td>One row per medicine, with dose, how often and for how long, plus an Urdu dosing line for the patient.</td></tr>
+            <tr><td class="msd-strong">Follow-up</td><td>Advice in words and a suggested date, such as in 2 weeks.</td></tr>
+            <tr><td class="msd-strong">Tests ordered</td><td>Ticked tests, such as ECG or CBC, are added to the bill.</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<docs-h2 id="saving">Save or complete</docs-h2>
+<ul class="msd-list">
+    <li><strong>Save draft</strong> keeps your notes without changing the appointment.</li>
+    <li><strong>Save &amp; complete visit</strong> saves and moves the appointment to <span class="ms-badge ms-badge--completed">Completed</span>. The bill is finalised with the tests you ordered.</li>
+</ul>
+<aside role="note" class="msd-note msd-note--warn">
+    <ms-icon name="alert" size="20" />
+    <p><strong>Completed records are read-only.</strong> Check the prescription before completing: after that, the record can be read and printed but not edited.</p>
+</aside>
+
+<docs-h2 id="later">Finding past records</docs-h2>
+<p class="msd-p">Doctors see their completed visits under <strong>Visit records</strong>, with diagnoses, follow-up and whether the bill is paid. Everyone with access sees them on the patient's profile, in the Visit records tab.</p>

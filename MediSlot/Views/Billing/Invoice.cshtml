@@ -5,8 +5,8 @@
 @{
     Layout = "_AuthLayout";
     ViewData["Title"] = $"Invoice {Model.Number}";
-    var clinic = Configuration["Clinic:Name"] ?? "City Care Clinic";
-    var city = Configuration["Clinic:City"] ?? "Lahore";
+    var clinic = Brand.Name;
+    var city = Brand.City;
     var address = Configuration["Clinic:Address"];
     var phone = Configuration["Clinic:Phone"];
     var clinicLine = string.Join(" · ", new[] { string.IsNullOrWhiteSpace(address) ? city : $"{address}, {city}", phone }.Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -38,7 +38,7 @@
             <div class="ms-invoice__clinictext">
                 <div class="ms-invoice__clinicname">@clinic</div>
                 <div class="ms-invoice__muted">@clinicLine</div>
-                <div lang="ur" class="ms-invoice__urdu">سٹی کیئر کلینک</div>
+                <div lang="ur" class="ms-invoice__urdu">@Brand.NameUrdu</div>
             </div>
         </div>
         <div class="ms-invoice__id">
@@ -139,5 +139,5 @@
             <span class="ms-num">Printed @DateTime.Now.ToString("d MMM yyyy", Fmt.Culture), @Fmt.Time(DateTime.Now)</span>
         </div>
     </section>
-    <footer class="ms-invoice__footer">Computer-generated invoice · MediSlot · Fees are non-refundable after consultation</footer>
+    <footer class="ms-invoice__footer">Computer-generated invoice · @Brand.Short · Fees are non-refundable after consultation</footer>
 </article>

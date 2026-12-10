@@ -1,0 +1,27 @@
+@using MediSlot.Docs
+<p class="msd-p">The dashboard is reception's home screen. It shows today at a glance and lets you confirm and check in without opening each appointment.</p>
+
+<docs-h2 id="numbers">Today's numbers</docs-h2>
+<div class="msd-tablewrap">
+    <table class="msd-table">
+        <thead><tr><th scope="col" class="msd-w30">Card</th><th scope="col">What it counts</th></tr></thead>
+        <tbody>
+            <tr><td class="msd-strong">Today's appointments</td><td>Every appointment today, with how many are done.</td></tr>
+            <tr><td class="msd-strong">Checked-in · waiting</td><td>Patients who have arrived and haven't been seen, with the longest wait.</td></tr>
+            <tr><td class="msd-strong">Pending confirmations</td><td>Requested appointments still to confirm, with the oldest request.</td></tr>
+            <tr><td class="msd-strong">No-shows</td><td>Today's no-shows, by name.</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<docs-h2 id="live">The live table</docs-h2>
+<p class="msd-p">During clinic hours the table shows appointments from one hour ago to two and a half hours ahead; outside hours it shows the whole day. Filter it by status with the tabs above it.</p>
+<ul class="msd-list">
+    <li><strong>Confirm</strong> appears on Requested rows and <strong>Check-in</strong> on Confirmed rows for today.</li>
+    <li>Select a patient's name to open the appointment with every other action.</li>
+    <li>If a colleague changed a row since the page loaded, your click is refused with a message and the row shows its current status.</li>
+</ul>
+
+<docs-h2 id="side">Reminders and doctors on duty</docs-h2>
+<p class="msd-p">Beside the table, <strong>Reminders</strong> lists the reminders due soon, and <strong>Doctors on duty</strong> shows who is working now, who is on call and who is on leave.</p>
+<p class="msd-p msd-p--15">Doctors don't see this dashboard: signing in takes them straight to <a href="@DocsCatalog.GuideUrl("todays-queue")">Today's queue</a>.</p>

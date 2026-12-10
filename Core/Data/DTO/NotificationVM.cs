@@ -37,5 +37,9 @@ namespace Core.Data.DTO
         public bool Unread { get; set; }
         public int? AppointmentId { get; set; }
         public int? InvoiceId { get; set; }
+        public int? PatientId { get; set; }
+        public int? DoctorId { get; set; }
+        /// <summary>The person it was sent to has opened it ("Seen"); otherwise it is waiting in their list ("Delivered").</summary>
+        public bool Seen { get; set; }
     }
 }

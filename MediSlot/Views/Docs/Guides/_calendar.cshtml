@@ -1,0 +1,15 @@
+@using MediSlot.Docs
+<p class="msd-p">The calendar shows booked appointments by doctor. Open it from <strong>Calendar</strong> in the sidebar and switch between the day and week views.</p>
+
+<docs-h2 id="day">Day view</docs-h2>
+<ul class="msd-list">
+    <li>One column per doctor, from 9 AM to 8 PM, with a line at the current time.</li>
+    <li>Each appointment is a block in its status colour. Select it to open the appointment.</li>
+    <li>Hatched areas are closed: the 1–3 PM clinic break, hours outside the doctor's weekly hours ("Off duty"), and the whole day for a doctor on leave.</li>
+</ul>
+
+<docs-h2 id="week">Week view</docs-h2>
+<p class="msd-p">A row per doctor and a cell per day, Monday to Saturday. Each cell's bar shows how full that day is. Select a cell to open that day.</p>
+
+<docs-h2 id="doctors">For doctors</docs-h2>
+<p class="msd-p">Doctors see only their own column and row, under <strong>My schedule</strong>. To change the hours behind it, see <a href="@DocsCatalog.GuideUrl("weekly-availability")">Weekly availability</a>.</p>

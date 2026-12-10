@@ -1,0 +1,31 @@
+@using MediSlot.Docs
+<aside role="note" class="msd-note msd-note--info">
+    <ms-icon name="info" size="20" />
+    <p><strong>Search first.</strong> Most patients are already registered. Search by name, CNIC, mobile or MR number before you add anyone.</p>
+</aside>
+
+<docs-h2 id="search">Find an existing patient</docs-h2>
+<p class="msd-p">On <strong>Patients</strong>, type in the search box: results update as you type. CNIC and mobile match in any format, with or without dashes, and mobile numbers match whether you type 03… or +92. Filter by sex, last visit or doctor.</p>
+
+<docs-h2 id="register">Register a new patient</docs-h2>
+<ol class="msd-steps">
+    <li class="msd-steps__item"><span class="msd-steps__num">1</span><p class="msd-steps__text">Select <strong>Register new patient</strong>.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">2</span><p class="msd-steps__text">Enter the full name, CNIC, sex and mobile number. These four are required; the rest can be added later.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">3</span><p class="msd-steps__text">If the CNIC is already registered, a warning names the patient it belongs to, with a link to their profile. Open that profile instead of registering twice.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">4</span><p class="msd-steps__text">Add the Urdu name, blood group, allergies, conditions, emergency contact and reminder language if you have them, then select <strong>Save patient</strong>.</p></li>
+</ol>
+
+<docs-h2 id="formats">Numbers @Brand.Short gives and checks</docs-h2>
+<div class="msd-tablewrap">
+    <table class="msd-table">
+        <thead><tr><th scope="col" class="msd-w20">Field</th><th scope="col" class="msd-w30">Stored as</th><th scope="col">Notes</th></tr></thead>
+        <tbody>
+            <tr><td class="msd-strong">MR number</td><td><code class="msd-mono">MR-2026-00412</code></td><td>Given on save: the year and a running number. It never changes.</td></tr>
+            <tr><td class="msd-strong">CNIC</td><td><code class="msd-mono">35202-1234567-1</code></td><td>13 digits, typed with or without dashes. One patient per CNIC.</td></tr>
+            <tr><td class="msd-strong">Mobile</td><td><code class="msd-mono">+92 300 1234567</code></td><td>A Pakistani mobile number, typed as 03… or +92….</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<docs-h2 id="profile">The patient profile</docs-h2>
+<p class="msd-p">The profile shows the next appointment, clinical flags such as allergies, and tabs for history, visit records and bills. From here you can book a follow-up or <a href="@DocsCatalog.GuideUrl("patient-portal")">invite the patient to the portal</a>. Patient records are never deleted.</p>

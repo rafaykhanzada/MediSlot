@@ -1,0 +1,178 @@
+@using MediSlot.Docs
+@model DocsHomeVM
+@{
+    ViewData["Title"] = null;
+    string G(string slug) => DocsCatalog.GuideUrl(slug);
+    var roles = new[]
+    {
+        (Name: "Receptionist", Icon: "desk", Tone: "teal", Text: "Register patients, book slots, check in and bill.",
+            Links: new[] { ("Book an appointment", G("book-an-appointment")), ("Appointment lifecycle", G("appointment-lifecycle")), ("Visit bill & invoice", G("visit-bill-and-invoice")) }),
+        (Name: "Doctor", Icon: "doctor", Tone: "blue", Text: "Work the day's queue and keep your hours current.",
+            Links: new[] { ("Today's queue", G("todays-queue")), ("Weekly availability", G("weekly-availability")), ("Write visit notes", G("visit-notes")) }),
+        (Name: "Admin", Icon: "shield", Tone: "violet", Text: "Set up staff, specializations, fees and doctors' hours.",
+            Links: new[] { ("Set up your clinic", G("set-up-your-clinic")), ("Staff & roles", G("staff-and-roles")), ("Specializations & fees", G("specializations-and-fees")) }),
+        (Name: "Patient portal", Icon: "smartphone", Tone: "amber", Text: "Help patients book and manage visits from their phone.",
+            Links: new[] { ("Portal overview", G("patient-portal")), ("Cancel from the portal", G("patient-portal") + "#cancel"), ("Reminders", G("notifications") + "#reminders") }),
+        (Name: "Developers", Icon: "code", Tone: "slate", Text: $"Connect {Brand.Short} to your HIS, lab or accounts.",
+            Links: new[] { ("API reference", DocsCatalog.ApiUrl), ("Authentication", DocsCatalog.ApiUrl + "#keys"), ("Webhooks", DocsCatalog.ApiUrl + "#webhooks") })
+    };
+    var setup = new[]
+    {
+        ("Add specializations", "The list doctors and the booking filter use.", G("specializations-and-fees")),
+        ("Add doctors, rooms and fees", "OPD, emergency and follow-up fees, and the default slot length.", G("set-up-your-clinic") + "#doctors"),
+        ("Open weekly hours", "The clinic break and Sunday closing apply to every doctor.", G("weekly-availability")),
+        ("Invite reception staff", "Each person signs in with their own role.", G("staff-and-roles"))
+    };
+    var popular = DocsCatalog.Popular.Select(DocsCatalog.Find).OfType<DocGuide>()
+        .Select(g => (Title: g.Title, Meta: $"{g.Section} · {g.Minutes} min read", Url: g.Url))
+        .Append((Title: "Create an appointment via the API", Meta: "API reference · 5 min read", Url: DocsCatalog.ApiUrl)).ToList();
+}
+
+<section class="msd-hero" id="search">
+    <div class="msd-hero__inner">
+        <span class="msd-hero__eyebrow">@Brand.Short documentation</span>
+        <h1 class="msd-hero__title">Run the institute on @Brand.Short, from the first booking to the final bill</h1>
+        <p class="msd-hero__lead">Step-by-step guides for receptionists, doctors and admins, plus the REST API and webhooks for developers connecting @Brand.Short to other systems.</p>
+
+        <form class="msd-search" method="get" action="@DocsCatalog.HomeUrl" role="search" data-docs-search>
+            <label class="msd-search__label" for="dh-q">Search the docs</label>
+            <div class="msd-search__box">
+                <ms-icon name="search" size="20" />
+                <input id="dh-q" name="q" type="search" value="@Model.Query" placeholder="How do I check in a patient?" autocomplete="off" class="msd-search__input" />
+                <a class="msd-search__clear" href="@DocsCatalog.HomeUrl#search" data-docs-clear hidden="@(!Model.HasQuery)">Clear</a>
+            </div>
+            <script type="application/json" data-docs-index>@Html.Raw(System.Text.Json.JsonSerializer.Serialize(DocsCatalog.SearchIndex()))</script>
+        </form>
+
+        <div class="msd-chips">
+            <span class="msd-chips__label">Popular:</span>
+            @foreach (var (label, q) in DocsCatalog.Chips)
+            {
+                <a class="msd-chip" href="@DocsCatalog.HomeUrl?q=@Uri.EscapeDataString(q)#search" data-docs-chip="@q">@label</a>
+            }
+        </div>
+
+        <div class="msd-results" role="region" aria-live="polite" aria-label="Search results" data-docs-results hidden="@(!Model.HasQuery)">
+            <div class="msd-results__line" data-docs-resultline>@(Model.HasQuery ? Model.ResultLine : "")</div>
+            <div data-docs-resultlist>
+                @foreach (var r in Model.Results)
+                {
+                    <a class="msd-result" href="@r.Url">
+                        <span class="msd-result__icon"><ms-icon name="file" size="16" /></span>
+                        <span class="msd-result__text"><span class="msd-result__title">@r.Title</span><span class="msd-result__meta">@r.Section · @r.Minutes min read</span></span>
+                        <ms-icon name="chevron-right" size="16" />
+                    </a>
+                }
+            </div>
+            <template data-docs-result-template>
+                <a class="msd-result" href="#">
+                    <span class="msd-result__icon"><ms-icon name="file" size="16" /></span>
+                    <span class="msd-result__text"><span class="msd-result__title" data-t></span><span class="msd-result__meta" data-m></span></span>
+                    <ms-icon name="chevron-right" size="16" />
+                </a>
+            </template>
+            <div class="msd-results__none" data-docs-none hidden="@(!(Model.HasQuery && Model.Results.Count == 0))">
+                No guides match that yet. Try “booking”, “invoice” or “queue”, or <a href="#help">ask support</a>.
+            </div>
+        </div>
+    </div>
+</section>
+
+<main class="msd-home" id="content">
+    <section class="msd-stack" aria-labelledby="dh-roles">
+        <div class="msd-sechead">
+            <h2 id="dh-roles" class="msd-h2">Start with your role</h2>
+            <p class="msd-sub">Each path covers only the screens that role uses every day.</p>
+        </div>
+        <div class="msd-roles">
+            @foreach (var r in roles)
+            {
+                <div class="msd-card msd-role">
+                    <span class="msd-role__icon msd-tone--@r.Tone"><ms-icon name="@r.Icon" size="20" /></span>
+                    <h3 class="msd-role__name">@r.Name</h3>
+                    <p class="msd-role__text">@r.Text</p>
+                    <ul class="msd-role__links">
+                        @foreach (var (label, url) in r.Links)
+                        {
+                            <li><a href="@url">@label →</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+    </section>
+
+    <div class="msd-twocol">
+        <section class="msd-card" aria-labelledby="dh-pop">
+            <div class="msd-card__head">
+                <h2 id="dh-pop" class="msd-h3">Popular guides</h2>
+            </div>
+            <ol class="msd-popular">
+                @for (var i = 0; i < popular.Count; i++)
+                {
+                    <li>
+                        <a class="msd-popular__link" href="@popular[i].Url">
+                            <span class="msd-popular__num">@((i + 1).ToString("00"))</span>
+                            <span class="msd-result__text"><span class="msd-result__title">@popular[i].Title</span><span class="msd-result__meta">@popular[i].Meta</span></span>
+                            <ms-icon name="chevron-right" size="16" />
+                        </a>
+                    </li>
+                }
+            </ol>
+        </section>
+
+        <div class="msd-stack">
+            <section class="msd-card msd-card--pad msd-stack--14" aria-labelledby="dh-life">
+                <span class="msd-eyebrow">Core concept</span>
+                <h2 id="dh-life" class="msd-h3 msd-h3--lg">The appointment lifecycle</h2>
+                <p class="msd-sub msd-sub--14">Every appointment moves through the same statuses, in the same colours, on every screen.</p>
+                <div class="msd-flowline">
+                    <span class="ms-badge ms-badge--requested">Requested</span><ms-icon name="arrow-right" size="14" />
+                    <span class="ms-badge ms-badge--confirmed">Confirmed</span><ms-icon name="arrow-right" size="14" />
+                    <span class="ms-badge ms-badge--checkedin">Checked-in</span><ms-icon name="arrow-right" size="14" />
+                    <span class="ms-badge ms-badge--completed">Completed</span>
+                </div>
+                <p class="msd-flowline msd-flowline--note">Can end early as <span class="ms-badge ms-badge--cancelled">Cancelled</span> or <span class="ms-badge ms-badge--noshow">No-show</span></p>
+                <a class="msd-more" href="@G("appointment-lifecycle")">Read the lifecycle guide →</a>
+            </section>
+
+            <section class="msd-card msd-card--pad msd-stack--14" aria-labelledby="dh-setup">
+                <h2 id="dh-setup" class="msd-h3 msd-h3--lg">Set up a new clinic</h2>
+                <ol class="msd-steps msd-steps--sm">
+                    @for (var i = 0; i < setup.Length; i++)
+                    {
+                        <li class="msd-steps__item">
+                            <span class="msd-steps__num">@(i + 1)</span>
+                            <span class="msd-steps__body"><a class="msd-steps__link" href="@setup[i].Item3">@setup[i].Item1</a><span class="msd-steps__note">@setup[i].Item2</span></span>
+                        </li>
+                    }
+                </ol>
+            </section>
+        </div>
+    </div>
+
+    <section id="whats-new" class="msd-stack msd-stack--16" aria-labelledby="dh-new">
+        <div class="msd-sechead msd-sechead--row">
+            <h2 id="dh-new" class="msd-h2">What's new</h2>
+        </div>
+        <div class="msd-card msd-changes">
+            @foreach (var c in DocsCatalog.Changes)
+            {
+                <article class="msd-change">
+                    <time class="msd-change__date" datetime="@c.Date.ToString("yyyy-MM-dd")">@c.Date.ToString("d MMM yyyy")</time>
+                    <div class="msd-change__body">
+                        <div class="msd-change__head"><span class="msd-tag msd-tag--@c.Kind.ToLowerInvariant()">@c.Kind</span><h3 class="msd-change__title">@c.Title</h3></div>
+                        <p class="msd-change__text">@c.Text</p>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+
+    <partial name="_Help" model="Model.Support" />
+
+    <footer class="msd-foot">
+        <span>@Brand.Short documentation · @DocsCatalog.Version</span>
+        <span>Updated @DocsCatalog.Changes[0].Date.ToString("d MMM yyyy")</span>
+    </footer>
+</main>

@@ -32,7 +32,7 @@ namespace Service.Services
         private const int MaxItems = 100;
         private const string PatientChannel = "SMS + App";
 
-        private static string Clinic => Config.config?["Clinic:Name"] ?? "City Care Clinic";
+        private static string Clinic => Brand.Short;
 
         // ------------------------------------------------------------------ Reading
 
@@ -105,7 +105,10 @@ namespace Service.Services
                     Channel = n.Channel,
                     Unread = !n.Reads.Any(r => r.UserId == userId),
                     AppointmentId = n.AppointmentId,
-                    InvoiceId = n.InvoiceId
+                    InvoiceId = n.InvoiceId,
+                    PatientId = n.PatientId,
+                    DoctorId = n.DoctorId,
+                    Seen = n.Reads.Any(r => r.UserId == (n.Audience == NotificationAudience.Patient ? n.Patient!.UserId : n.Doctor!.UserId))
                 }).ToListAsync();
             return vm;
         }

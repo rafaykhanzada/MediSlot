@@ -1,4 +1,5 @@
 using Core.Constants;
+using Core.Contants;
 using Core.Data.DTO;
 using Core.Data.Entities;
 using MediSlot.Extensions;
@@ -96,7 +97,12 @@ namespace MediSlot.Controllers
                     this.Danger(done.Data is BlockedTransitionVM b ? b.Message : done.Message ?? MessageString.ServerError);
                     return Redirect($"/billing/visit?appointmentId={model.AppointmentId}");
                 }
-                this.Success("Visit completed · bill generated automatically.");
+                // Already on the visit & bill page, so the next step is printing the invoice.
+                var bill = await _billingService.ForAppointment(model.AppointmentId);
+                this.Toast(AlertStyles.Success, "Visit completed",
+                    bill != null ? $"Visit record and invoice {bill.Number} are ready to print." : "The bill was generated automatically.",
+                    $"{page.Code} · {page.PatientName}",
+                    bill == null ? [] : [new AlertAction { Label = "Print invoice", Url = $"/billing/invoice?id={bill.Id}", Primary = true }]);
             }
             else
             {

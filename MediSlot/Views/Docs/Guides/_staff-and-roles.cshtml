@@ -1,0 +1,30 @@
+@using MediSlot.Docs
+<p class="msd-p">Admins manage everyone who signs in to the staff side under <strong>Staff</strong> in the sidebar. What each role can do is in <a href="@DocsCatalog.GuideUrl("roles-and-permissions")">Roles and permissions</a>.</p>
+
+<docs-h2 id="add">Add a staff member</docs-h2>
+<ol class="msd-steps">
+    <li class="msd-steps__item"><span class="msd-steps__num">1</span><p class="msd-steps__text">Select <strong>Add staff member</strong>, then enter the name, email and role: Admin, Receptionist or Doctor.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">2</span><p class="msd-steps__text">For a doctor, also pick the specialization and enter the PMDC number and fees. The rest of the profile can be filled in later.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">3</span><p class="msd-steps__text">Select <strong>Create invite</strong>. @Brand.Short shows a one-time link, valid for 24 hours. Copy it and send it to the person yourself; @Brand.Short doesn't email it.</p></li>
+    <li class="msd-steps__item"><span class="msd-steps__num">4</span><p class="msd-steps__text">They open the link and choose a password. Until then they show as <strong>Invited</strong>. If the link expires, create a new one from their row.</p></li>
+</ol>
+
+<docs-h2 id="status">Staff status</docs-h2>
+<div class="msd-tablewrap">
+    <table class="msd-table">
+        <thead><tr><th scope="col" class="msd-w20">Status</th><th scope="col">Meaning</th></tr></thead>
+        <tbody>
+            <tr><td class="msd-strong">Active</td><td>Can sign in.</td></tr>
+            <tr><td class="msd-strong">Invited</td><td>Hasn't set a password yet.</td></tr>
+            <tr><td class="msd-strong">On leave</td><td>A doctor marked on leave: can sign in, can't be booked.</td></tr>
+            <tr><td class="msd-strong">Inactive</td><td>Deactivated: can't sign in.</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<docs-h2 id="deactivate">Deactivate someone</docs-h2>
+<p class="msd-p">Select <strong>Deactivate</strong> on the person's row. They are signed out and can't sign in again until you select <strong>Reactivate</strong>. Their past work stays in the records. A deactivated doctor no longer appears in the directory or in booking.</p>
+<aside role="note" class="msd-note msd-note--info">
+    <ms-icon name="info" size="20" />
+    <p><strong>Always one admin.</strong> You can't deactivate or demote yourself, or the last active admin.</p>
+</aside>

@@ -1,0 +1,66 @@
+@using MediSlot.Docs
+@using Microsoft.AspNetCore.Mvc.ViewFeatures
+@inject IFileVersionProvider FileVersion
+@{
+    var sprite = FileVersion.AddFileVersionToPath(Context.Request.PathBase, "/assets/images/icons.svg");
+    var nav = ViewData["DocsNav"] as string ?? "guides";
+    var onApi = nav == "api";
+    var onHome = Context.Request.Path.Equals(DocsCatalog.HomeUrl, StringComparison.OrdinalIgnoreCase);
+    // On the home page the section links are in-page anchors; elsewhere they lead back to the home page.
+    var home = onHome ? "" : DocsCatalog.HomeUrl;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is string t ? t + " — " + Brand.Short + " Docs" : Brand.Short + " Docs")</title>
+    <meta name="description" content="@Brand.Short guides for receptionists, doctors and admins, and the @Brand.Short API reference." />
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="preload" href="~/assets/fonts/inter/inter-v20-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="~/assets/css/theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/docs.css" asp-append-version="true" />
+</head>
+<body class="msd-body @(onHome ? "msd-body--page" : "")" data-ms-icons="@sprite">
+    <a class="msd-skip" href="#content">Skip to content</a>
+    <header class="msd-top">
+        <div class="msd-top__bar">
+            <a class="msd-brand" href="@DocsCatalog.HomeUrl">
+                <span class="msd-brand__logo"><ms-icon name="calendar-plus" size="18" /></span>
+                <span class="msd-brand__name">@Brand.Short</span>
+                <span class="msd-brand__tag">Docs</span>
+            </a>
+            <nav class="msd-sections" aria-label="Documentation sections">
+                <a class="msd-sections__link" href="@DocsCatalog.HomeUrl" aria-current="@(nav == "guides" ? "page" : null)">Guides</a>
+                <a class="msd-sections__link" href="@DocsCatalog.ApiUrl" aria-current="@(onApi ? "page" : null)">API reference</a>
+                <a class="msd-sections__link" href="@home#whats-new">Changelog</a>
+                <a class="msd-sections__link" href="@home#help">Support</a>
+            </nav>
+            <div class="msd-top__end">
+                <a class="msd-searchlink" href="@home#search" data-docs-search-link>
+                    <ms-icon name="search" size="16" />
+                    <span class="msd-searchlink__text">@(onApi ? "Search endpoints…" : "Search docs…")</span>
+                    <kbd class="msd-kbd">Ctrl K</kbd>
+                </a>
+                <select class="msd-version" aria-label="@(onApi ? "API version" : "Documentation version")">
+                    <option>@(onApi ? "API v1" : DocsCatalog.Version + " · latest")</option>
+                </select>
+                @if (onApi)
+                {
+                    <a class="ms-btn ms-btn--primary ms-btn--h40" href="#keys"><ms-icon name="key" size="15" />Get API key</a>
+                }
+                else
+                {
+                    <a class="ms-btn ms-btn--primary ms-btn--h40" href="/">Open @Brand.Short<ms-icon name="arrow-right" size="15" stroke="2.2" /></a>
+                }
+            </div>
+        </div>
+    </header>
+
+    @RenderBody()
+
+    <script src="~/assets/js/theme.js" asp-append-version="true"></script>
+    <script src="~/assets/js/docs.js" asp-append-version="true"></script>
+</body>
+</html>

@@ -4,28 +4,17 @@
 @{
     ViewData["Title"] = "Sign in";
     Layout = "_AuthLayout";
-    var clinic = Configuration["Clinic:Name"] ?? "City Care Clinic";
-    var city = Configuration["Clinic:City"] ?? "Lahore";
+    var clinic = Brand.Name;
+    var city = Brand.City;
 
-    // Role cards from the design (01 · Login & role selection). They change the form's
-    // wording only; the signed-in user's role always comes from their account.
-    var roles = new[]
-    {
-        new { Id = "admin", Label = "Admin", Desc = "Staff, doctors, specializations & reports", Icon = "shield", Staff = true },
-        new { Id = "receptionist", Label = "Receptionist", Desc = "Register, book, check-in and billing", Icon = "clipboard", Staff = true },
-        new { Id = "doctor", Label = "Doctor", Desc = "Today's queue, visit notes, availability", Icon = "doctor", Staff = true },
-        new { Id = "patient", Label = "Patient", Desc = "Upcoming appointments & reminders", Icon = "user", Staff = false }
-    };
-    const string selected = "receptionist";
-    const string staffIdLabel = "Work email or staff ID";
-    const string staffIdHint = "Use the email your administrator registered.";
+    // Staff only: the signed-in user's role comes from their account. Patients use /portal/login.
 }
 
 <div class="ms-login">
     <section class="ms-login__brand">
         <div class="ms-login__logo">
             <div class="ms-login__mark"><ms-icon name="calendar-plus" size="22" stroke="2.2" /></div>
-            <div class="ms-login__wordmark">MediSlot</div>
+            <div class="ms-login__name"><div class="ms-login__wordmark">@Brand.Short</div><div class="ms-login__fullname">@Brand.Name</div></div>
         </div>
         <div class="ms-login__pitch">
             <div class="ms-login__headline">Every appointment, from request to receipt.</div>
@@ -41,46 +30,24 @@
     </section>
 
     <main class="ms-login__main">
-        <form method="post" asp-controller="Account" asp-action="Login" class="ms-login__panel" data-ms-login data-patient-url="/portal/signin" novalidate>
+        <form method="post" asp-controller="Account" asp-action="Login" class="ms-login__panel" novalidate>
             <input type="hidden" asp-for="ReturnUrl" />
 
             <div class="ms-login__intro">
-                <h1 class="ms-login__title">Sign in to MediSlot</h1>
-                <p class="ms-login__subtitle">Choose how you use the clinic system today.</p>
+                <h1 class="ms-login__title">Sign in to @Brand.Short</h1>
+                <p class="ms-login__subtitle">For admins, receptionists and doctors.</p>
             </div>
 
             @{ await Html.RenderPartialAsync("_Alerts"); }
 
-            <fieldset class="ms-roles">
-                <legend class="ms-roles__legend">Sign in as</legend>
-                <div class="ms-roles__grid">
-                    @foreach (var r in roles)
-                    {
-                        <button type="button" class="ms-role" data-ms-role="@r.Id"
-                                aria-pressed="@(r.Id == selected ? "true" : "false")"
-                                data-staff="@(r.Staff ? "true" : "false")"
-                                data-id-label="@(r.Staff ? staffIdLabel : "CNIC or mobile number")"
-                                data-id-hint="@(r.Staff ? staffIdHint : "Format 12345-1234567-1 or +92 3XX XXXXXXX. We send a one-time code by SMS.")"
-                                data-cta="@(r.Staff ? "Sign in as " + r.Label : "Send one-time code")">
-                            <span class="ms-role__icon"><ms-icon name="@r.Icon" size="20" /></span>
-                            <span class="ms-role__text">
-                                <span class="ms-role__label">@r.Label</span>
-                                <span class="ms-role__desc">@r.Desc</span>
-                            </span>
-                            <span class="ms-role__check"><ms-icon name="check" size="12" stroke="3" /></span>
-                        </button>
-                    }
-                </div>
-            </fieldset>
-
             <div class="ms-login__fields">
                 <div class="ms-field">
-                    <label class="ms-label" asp-for="UserName" data-ms-id-label>@staffIdLabel</label>
+                    <label class="ms-label" asp-for="UserName">Work email or staff ID</label>
                     <input class="ms-input" asp-for="UserName" autocomplete="username" />
-                    <span class="ms-hint" data-ms-id-hint>@staffIdHint</span>
+                    <span class="ms-hint">Use the email your administrator registered.</span>
                     <span class="ms-error" asp-validation-for="UserName"></span>
                 </div>
-                <div class="ms-field" data-ms-password-field>
+                <div class="ms-field">
                     <div class="ms-field__row">
                         <label class="ms-label" asp-for="Password">Password</label>
                         <a href="#" class="ms-login__forgot" aria-disabled="true" title="Ask the clinic administrator to reset your password">Forgot password?</a>
@@ -95,10 +62,11 @@
             </div>
 
             <button type="submit" class="ms-btn ms-btn--primary ms-btn--block">
-                <span data-ms-cta>Sign in as Receptionist</span>
+                <span>Sign in</span>
                 <ms-icon name="arrow-right" size="18" />
             </button>
             <p class="ms-login__help">Trouble signing in? Contact the clinic administrator.</p>
+            <p class="ms-login__help">Patient? <a href="/portal/login">Sign in to the patient portal</a></p>
         </form>
     </main>
 </div>

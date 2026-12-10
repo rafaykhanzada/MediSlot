@@ -993,7 +993,7 @@ namespace UnitofWork
 }
 ```
 
-> `SiteUrl` is read with `!` in `DependencyRegister` and `DefaultPass` by `DefaultString.Password` — keep both keys. Keep real values in user-secrets/env vars (`dotnet user-secrets set "ConnectionStrings:DefaultConnection" "…"`).
+> `SiteUrl` is read with `!` in `DependencyRegister` and `DefaultPass` by `DefaultString.Password` — keep both keys. Keep real values in `appsettings*.json` or environment variables (e.g. `ConnectionStrings__DefaultConnection`).
 
 ### `Infrastructure/IdentityRegister.cs` (verbatim)
 
@@ -1905,7 +1905,7 @@ Add to `Views/Shared/_Navigation.cshtml`, following the existing blocks:
 
 - [ ] 5 projects created; references flow `Core ← Repository ← UnitofWork ← Service ← MyApp` (and `MyApp → Core`)
 - [ ] NuGet versions pinned per §1 (EF/Identity all on **8.0.8**)
-- [ ] Connection string, `SiteUrl`, `DefaultPass` set (user-secrets / env vars, not committed)
+- [ ] Connection string, `SiteUrl`, `DefaultPass` set (`appsettings*.json` or environment variables)
 - [ ] `HasId`/`HasIdDate`, `User`, `Role`, `ApplicationDbContext` in place with `tbl*` table mapping
 - [ ] Initial migration created **in `Core`** and applied
 - [ ] `RepositoryBase<T>`, `IRepositoryBase<T>`, `IUnitOfWork`/`UnitOfWork`, `PagedList` copied

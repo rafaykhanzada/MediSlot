@@ -39,42 +39,6 @@
         };
     }
 
-    /* ---------------- Sign in: role picker (01 · Login & role selection) ---------------- */
-    (function () {
-        var form = document.querySelector('[data-ms-login]');
-        if (!form) { return; }
-
-        var cards = form.querySelectorAll('[data-ms-role]');
-        var idLabel = form.querySelector('[data-ms-id-label]');
-        var idHint = form.querySelector('[data-ms-id-hint]');
-        var passwordField = form.querySelector('[data-ms-password-field]');
-        var cta = form.querySelector('[data-ms-cta]');
-        var patientUrl = form.getAttribute('data-patient-url');
-        var isStaff = true;
-
-        function pick(card) {
-            cards.forEach(function (c) { c.setAttribute('aria-pressed', c === card ? 'true' : 'false'); });
-            isStaff = card.getAttribute('data-staff') === 'true';
-            idLabel.textContent = card.getAttribute('data-id-label');
-            idHint.textContent = card.getAttribute('data-id-hint');
-            cta.textContent = card.getAttribute('data-cta');
-            passwordField.hidden = !isStaff;
-        }
-
-        cards.forEach(function (card) {
-            card.addEventListener('click', function () { pick(card); });
-        });
-
-        // Patients sign in with a one-time code on their own page.
-        form.addEventListener('submit', function (e) {
-            if (isStaff) { return; }
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            var id = form.querySelector('[name="UserName"]').value;
-            window.location.href = patientUrl + (id ? '?id=' + encodeURIComponent(id) : '');
-        }, true);
-    })();
-
     /* ---------------- Live filter forms: [data-ms-live] → replaces [data-ms-live-results] ---------------- */
     document.querySelectorAll('form[data-ms-live]').forEach(function (form) {
         var card = form.parentElement;
@@ -513,17 +477,20 @@
     }
 
     if (drawer && drawerBody) {
-        document.querySelectorAll('[data-ms-drawer-open]').forEach(function (opener) {
-            opener.addEventListener('click', function (e) {
-                if (e.ctrlKey || e.metaKey || e.shiftKey) { return; }
-                e.preventDefault();
-                drawerOpener = opener;
-                drawer.hidden = false;
-                document.body.classList.add('ms-noscroll');
-                loadPanel(opener.getAttribute('data-ms-drawer-open')).then(function () {
-                    var h = drawerBody.querySelector('#nc-h');
-                    if (h) { h.focus(); }
-                });
+        // Delegated, so openers added later (a toast's "View notifications") work too.
+        document.addEventListener('click', function (e) {
+            var opener = e.target.closest('[data-ms-drawer-open]');
+            if (!opener || drawer.contains(opener)) { return; }
+            if (e.ctrlKey || e.metaKey || e.shiftKey) { return; }
+            e.preventDefault();
+            var toastEl = opener.closest('.ms-toast');
+            drawerOpener = toastEl ? document.querySelector('.ms-topbar [data-ms-drawer-open]') || opener : opener;
+            if (toastEl && toastEl.parentNode) { toastEl.parentNode.removeChild(toastEl); }
+            drawer.hidden = false;
+            document.body.classList.add('ms-noscroll');
+            loadPanel(opener.getAttribute('data-ms-drawer-open')).then(function () {
+                var h = drawerBody.querySelector('#nc-h');
+                if (h) { h.focus(); }
             });
         });
         drawer.addEventListener('click', function (e) {

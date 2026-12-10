@@ -1,0 +1,36 @@
+@using MediSlot.Docs
+<p class="msd-p">The bell in the top bar opens the notification centre. The number on it is how many you haven't read; each person has their own count.</p>
+
+<docs-h2 id="what">What creates a notification</docs-h2>
+<div class="msd-tablewrap">
+    <table class="msd-table">
+        <thead><tr><th scope="col" class="msd-w30">Event</th><th scope="col">Who is told</th></tr></thead>
+        <tbody>
+            <tr><td class="msd-strong">Booked</td><td>Patient and doctor</td></tr>
+            <tr><td class="msd-strong">Confirmed</td><td>Patient</td></tr>
+            <tr><td class="msd-strong">Checked in</td><td>Doctor, with the queue position</td></tr>
+            <tr><td class="msd-strong">Cancelled</td><td>Patient and doctor</td></tr>
+            <tr><td class="msd-strong">No-show</td><td>Doctor</td></tr>
+            <tr><td class="msd-strong">Rescheduled</td><td>Patient and doctor</td></tr>
+            <tr><td class="msd-strong">Completed</td><td>Patient, with the bill total</td></tr>
+            <tr><td class="msd-strong">Payment received</td><td>Patient</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<docs-h2 id="who">Who sees what</docs-h2>
+<p class="msd-p">Reception and admins see everything, and can filter to patients or doctors. A doctor sees alerts about their own patients. A patient sees their own in the portal's <strong>Alerts</strong> tab.</p>
+
+<docs-h2 id="reading">Reading and filtering</docs-h2>
+<ul class="msd-list">
+    <li>Tabs split reminders from status updates; <strong>Unread only</strong> hides what you've read.</li>
+    <li>Select a row's dot to mark it read or unread. <strong>Mark all read</strong> clears the count.</li>
+    <li>The list covers the last 14 days. <strong>Notifications</strong> in the sidebar opens the same list as a full page.</li>
+</ul>
+
+<docs-h2 id="reminders">Reminders</docs-h2>
+<p class="msd-p">For each appointment with reminders on, @Brand.Short adds a reminder one hour before the visit and, for later days, at 6 PM the evening before. Patients who chose Urdu see an Urdu line under the English text.</p>
+<aside role="note" class="msd-note msd-note--warn">
+    <ms-icon name="alert" size="20" />
+    <p><strong>No text messages yet.</strong> Reminders appear in the notification centre and the patient portal. Sending them by SMS needs an SMS provider, which isn't connected.</p>
+</aside>

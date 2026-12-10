@@ -96,3 +96,21 @@ _Autonomous run started 2026-12-07. See DECISIONS.md for every judgement call._
 - [x] Full build, migrations from scratch on a fresh database (`MediSlot_Fresh`; the dev `MediSlot` database was left as is)
 - [x] Every route returns 200 / screens clicked through (66 routes across four roles; 5 intentional role redirects)
 - [x] Summary written above
+
+### 9. Automated tests (added 2026-12-10)
+- [x] `MediSlot.Tests`: xUnit integration tests that start the app in memory on a throw-away SQL Server database, one file per module (startup, account, patients, doctors, admin, booking, lifecycle, billing, notifications, portal, every screen by role, docs)
+- [x] 242 tests pass (`dotnet test MediSlot.Tests`)
+
+### 10. Documentation (added 2026-12-10)
+- [x] `/docs` home: hero search (server `?q=` plus live filtering), popular chips, role paths, popular guides, lifecycle card, clinic setup steps, What's new, help
+- [x] 15 guides at `/docs/guides/{slug}` with sidebar filter, breadcrumb, role tags, copy link, print, "On this page", related, feedback, previous / next; text checked against the app (see DECISIONS.md §9)
+- [x] API reference at `/docs/api` as designed (code and response tabs, copy buttons). There is no real API yet, see Needs review
+- [x] Dark mode, print styles, keyboard (Ctrl K, tab arrows)
+- [x] Tests: every page, every link and anchor, icons, search, feedback; checked in a browser (light and dark)
+
+### 11. Toasts and notification panel redesign
+- [x] Toasts: tinted icon, title + body + reference line, up to two actions, top-right stack of 3, 6 s timer with pause, errors stay
+- [x] Appointment status toasts with `APT-… · patient`, "View notifications" / "Open visit & bill", stale-page error toast
+- [x] Notification panel: new count, underline tabs, toolbar with switch, New / Earlier groups, Delivered/Seen, row actions
+- [x] Tests: M13 (10 cases); 242 pass
+- [ ] Visual check in a browser (the Chrome extension was not connected)

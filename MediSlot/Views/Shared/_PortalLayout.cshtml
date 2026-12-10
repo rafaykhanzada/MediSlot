@@ -15,7 +15,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#134E4A" />
-    <title>@(ViewData["Title"] ?? "My appointments") — MediSlot</title>
+    <title>@(ViewData["Title"] ?? "My appointments") — @Brand.Short</title>
     <link rel="icon" href="~/favicon.ico" />
     <link rel="preload" href="~/assets/fonts/inter/inter-v20-latin.woff2" as="font" type="font/woff2" crossorigin />
 
@@ -28,7 +28,7 @@
     <div class="ms-portal">
         <header class="ms-portal__head">
             <div class="ms-portal__bar">
-                <span class="ms-portal__brand"><span class="ms-portal__logo"><ms-icon name="calendar-plus" size="16" stroke="2.4" /></span>MediSlot</span>
+                <span class="ms-portal__brand"><span class="ms-portal__logo"><ms-icon name="calendar-plus" size="16" stroke="2.4" /></span>@Brand.Short</span>
                 @if (shell != null)
                 {
                     <a class="ms-portal__lang" href="/portal/lang?lang=@(ur ? "en" : "ur")&amp;returnUrl=@Uri.EscapeDataString(here)" aria-label="Switch language">@(ur ? "English" : "اردو")</a>
@@ -50,7 +50,7 @@
             else
             {
                 <h1 class="ms-portal__hello">@(ViewData["Heading"] ?? "My appointments")</h1>
-                <span class="ms-portal__sub">@(ViewData["Sub"] ?? "City Care Clinic patient portal")</span>
+                <span class="ms-portal__sub">@(ViewData["Sub"] ?? Brand.Short + " patient portal")</span>
             }
         </header>
 

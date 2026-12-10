@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Service", "Service\Service.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediSlot", "MediSlot\MediSlot.csproj", "{A43ABB22-AAD0-47F7-87D4-2FCAFC9AB18A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediSlot.Tests", "MediSlot.Tests\MediSlot.Tests.csproj", "{98D885EA-2860-4588-AC06-9AA4F88906EA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -42,5 +44,9 @@ Global
 		{A43ABB22-AAD0-47F7-87D4-2FCAFC9AB18A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A43ABB22-AAD0-47F7-87D4-2FCAFC9AB18A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A43ABB22-AAD0-47F7-87D4-2FCAFC9AB18A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{98D885EA-2860-4588-AC06-9AA4F88906EA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{98D885EA-2860-4588-AC06-9AA4F88906EA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{98D885EA-2860-4588-AC06-9AA4F88906EA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{98D885EA-2860-4588-AC06-9AA4F88906EA}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

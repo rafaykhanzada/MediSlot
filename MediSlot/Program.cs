@@ -63,3 +63,6 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.Run();
+
+// Lets MediSlot.Tests start the app in memory (WebApplicationFactory<Program>).
+public partial class Program { }

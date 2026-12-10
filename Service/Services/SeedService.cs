@@ -31,8 +31,12 @@ namespace Service.Services
                     });
                 }
 
-                if (await _userManager.FindByNameAsync(DefaultString.AdminUserName) != null)
+                var existing = await _userManager.FindByNameAsync(DefaultString.AdminUserName);
+                if (existing != null)
                 {
+                    // Development only: keep the admin's email and password in step with DefaultAdminEmail /
+                    // DefaultPass, so changing the config takes effect on the next start without reseeding.
+                    if (Config.env == "Development") await SyncDevAdminAsync(existing);
                     _resultModel.Success = true;
                     _resultModel.Message = MessageString.AlreadyExist;
                     return _resultModel;
@@ -41,7 +45,7 @@ namespace Service.Services
                 var password = DefaultString.Password;
                 if (string.IsNullOrWhiteSpace(password))
                 {
-                    _logger.LogWarning("DefaultPass is not configured — admin user not seeded. Set it with: dotnet user-secrets set \"DefaultPass\" \"<password>\" --project MediSlot");
+                    _logger.LogWarning("DefaultPass is not configured — admin user not seeded. Set \"DefaultPass\" in MediSlot/appsettings.json");
                     _resultModel.Message = MessageString.ValidationError;
                     return _resultModel;
                 }
@@ -75,6 +79,36 @@ namespace Service.Services
                 _resultModel.Message = MessageString.ServerError;
             }
             return _resultModel;
+        }
+
+        private async Task SyncDevAdminAsync(User admin)
+        {
+            var email = DefaultString.AdminEmail;
+            if (!string.Equals(admin.Email, email, StringComparison.OrdinalIgnoreCase))
+            {
+                var r = await _userManager.SetEmailAsync(admin, email);
+                if (r.Succeeded)
+                {
+                    admin.EmailConfirmed = true;
+                    await _userManager.UpdateAsync(admin);
+                    _logger.LogInformation("Development: admin email updated to {Email} from DefaultAdminEmail.", email);
+                }
+                else _logger.LogWarning("Development: could not update admin email: {Errors}", string.Join("; ", r.Errors.Select(e => e.Description)));
+            }
+
+            var password = DefaultString.Password;
+            if (!string.IsNullOrWhiteSpace(password) && !await _userManager.CheckPasswordAsync(admin, password))
+            {
+                var token = await _userManager.GeneratePasswordResetTokenAsync(admin);
+                var r = await _userManager.ResetPasswordAsync(admin, token, password);
+                if (r.Succeeded)
+                {
+                    await _userManager.ResetAccessFailedCountAsync(admin);
+                    await _userManager.SetLockoutEndDateAsync(admin, null);
+                    _logger.LogInformation("Development: admin password reset to DefaultPass.");
+                }
+                else _logger.LogWarning("Development: could not reset admin password: {Errors}", string.Join("; ", r.Errors.Select(e => e.Description)));
+            }
         }
     }
 }
