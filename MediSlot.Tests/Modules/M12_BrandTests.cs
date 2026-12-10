@@ -15,7 +15,7 @@ namespace MediSlot.Tests.Modules
             Assert.Equal(Short, Brand.Short);
             Assert.Equal(Full, Brand.Name);
             Assert.Equal("ایڈوانسڈ انسٹی ٹیوٹ آف میڈیکل سائنسز", Brand.NameUrdu);
-            Assert.Equal("Lahore", Brand.City);
+            Assert.Equal("Karachi", Brand.City);
         }
 
         [Fact]
@@ -26,7 +26,7 @@ namespace MediSlot.Tests.Modules
             Assert.Contains($"<div class=\"ms-login__wordmark\">{Short}</div>", html);
             Assert.Contains($"<div class=\"ms-login__fullname\">{Full}</div>", html);
             Assert.Contains($"Sign in to {Short}", html);
-            Assert.Contains($"{Full} · Lahore", html);
+            Assert.Contains($"{Full} · Karachi", html);
             Assert.Contains($"— {Short}</title>", html);
         }
 

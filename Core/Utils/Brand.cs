@@ -9,7 +9,7 @@ namespace Core.Utils
         public static string Short => Get("ShortName", "AIMS");
         public static string Name => Get("Name", "Advanced Institute of Medical Sciences");
         public static string NameUrdu => Get("NameUrdu", "ایڈوانسڈ انسٹی ٹیوٹ آف میڈیکل سائنسز");
-        public static string City => Get("City", "Lahore");
+        public static string City => Get("City", "Karachi");
 
         private static string Get(string key, string fallback)
         {

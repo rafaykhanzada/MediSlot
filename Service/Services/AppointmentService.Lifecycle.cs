@@ -1,6 +1,9 @@
 using Core.Constants;
 using Core.Data.DTO;
 using Core.Data.Entities;
+using Core.Domain.Factories;
+using Core.Domain.People;
+using Core.Domain.States;
 using Core.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -23,19 +26,9 @@ namespace Service.Services
 
         private static readonly string[] Main = [AppointmentStatus.Requested, AppointmentStatus.Confirmed, AppointmentStatus.CheckedIn, AppointmentStatus.Completed];
 
-        private static readonly string[] DoctorMoves = [AppointmentStatus.InConsultation, AppointmentStatus.Completed, AppointmentStatus.NoShow];
 
-        public static string StatusLabel(string? key) => key switch
-        {
-            AppointmentStatus.Requested => "Requested",
-            AppointmentStatus.Confirmed => "Confirmed",
-            AppointmentStatus.CheckedIn => "Checked-in",
-            AppointmentStatus.InConsultation => "In consultation",
-            AppointmentStatus.Completed => "Completed",
-            AppointmentStatus.Cancelled => "Cancelled",
-            AppointmentStatus.NoShow => "No-show",
-            _ => key ?? string.Empty
-        };
+        /// <summary>The state class's label ("Checked-in", "No-show").</summary>
+        public static string StatusLabel(string? key) => AppointmentStates.IsKnown(key) ? AppointmentStates.For(key).Label : key ?? string.Empty;
 
         /// <summary>Button wording for a move ("Complete rejected").</summary>
         private static string ActionLabel(string to) => to switch
@@ -77,8 +70,8 @@ namespace Service.Services
 
         public static string AllowedText(string status)
         {
-            var next = AppointmentStatus.Allowed.GetValueOrDefault(status) ?? [];
-            return next.Length == 0 ? "none" : string.Join(" · ", next.Select(StatusLabel));
+            var next = AppointmentStates.IsKnown(status) ? AppointmentStates.For(status).AllowedNext : [];
+            return next.Count == 0 ? "none" : string.Join(" · ", next.Select(StatusLabel));
         }
 
         // ------------------------------------------------------------------ Detail
@@ -123,7 +116,7 @@ namespace Service.Services
             vm.Cnic = Fmt.Cnic(vm.Cnic);
             vm.Phone = Fmt.Phone(vm.Phone);
             vm.LoadedAt = now;
-            vm.Allowed = [.. AppointmentStatus.Allowed.GetValueOrDefault(vm.Status) ?? []];
+            vm.Allowed = [.. AppointmentStates.For(vm.Status).AllowedNext];
             vm.GracePassed = now >= vm.Start.AddMinutes(15);
             vm.Stepper = Stepper(vm.Status, vm.Events);
             vm.Reminders = Reminders(vm, now);
@@ -220,25 +213,17 @@ namespace Service.Services
                     return _resultModel;
                 }
                 var to = model.To;
-                if (!AppointmentStatus.Allowed.ContainsKey(to))
+                if (!AppointmentStates.IsKnown(to))
                 {
                     _resultModel.Message = "Unknown status.";
                     return _resultModel;
                 }
-                if (scope.DoctorId is int own && !scope.FrontDesk && (appt.DoctorId != own || !DoctorMoves.Contains(to)))
+
+                // POLYMORPHISM: the acting Person (Receptionist / Administrator / Doctor / Patient) decides what it may do.
+                var person = await PersonActingOnAsync(appt, scope);
+                if (person == null || !person.CanPerform(to, appt.State))
                 {
-                    _resultModel.Message = "You can only start, complete or mark No-show for your own patients.";
-                    return _resultModel;
-                }
-                if (scope.PatientId is int me && !scope.FrontDesk && (appt.PatientId != me || to != AppointmentStatus.Cancelled
-                                                                     || appt.Status is not (AppointmentStatus.Requested or AppointmentStatus.Confirmed)))
-                {
-                    _resultModel.Message = "You can cancel your own appointments until you check in. Please call the clinic for anything else.";
-                    return _resultModel;
-                }
-                if (!scope.FrontDesk && scope.DoctorId == null && scope.PatientId == null)
-                {
-                    _resultModel.Message = "You don't have permission to change this appointment.";
+                    _resultModel.Message = person?.PermissionHint ?? RefusalFor(scope);
                     return _resultModel;
                 }
 
@@ -247,7 +232,8 @@ namespace Service.Services
                 if (appt.Status != seen)
                     return await RejectAsync(appt, to, seen, actor);
 
-                if (!AppointmentStatus.CanMove(appt.Status, to))
+                // STATE PATTERN: the current state decides whether the move is legal.
+                if (!appt.State.CanMoveTo(to))
                 {
                     _resultModel.Message = $"Cannot {Verb(to)} a {StatusLabel(appt.Status)} appointment. Allowed transitions from {StatusLabel(appt.Status)}: {AllowedText(appt.Status)}.";
                     return _resultModel;
@@ -262,7 +248,7 @@ namespace Service.Services
 
                 var from = appt.Status;
                 var note = await ApplyAsync(appt, to, model, now);
-                appt.Status = to;
+                appt.MoveTo(to);
                 appt.UpdatedOn = now;
                 appt.UpdatedBy = UserId;
                 appt.Events.Add(new AppointmentEvent { At = now, ToStatus = to, Title = StatusLabel(to), Note = note, ActorId = UserId, Actor = actor });
@@ -292,7 +278,29 @@ namespace Service.Services
             return _resultModel;
         }
 
-        /// <summary>Business rules on top of the transition table. Returns the reason the move is refused, or null.</summary>
+        /// <summary>
+        /// The person acting on this appointment: the front-desk staff member (from UserFactory), the appointment's own
+        /// doctor, or the appointment's own patient. Null when the signed-in user has no part in it.
+        /// </summary>
+        private async Task<Person?> PersonActingOnAsync(Appointment appt, ActorScope scope)
+        {
+            if (scope.FrontDesk)
+            {
+                var user = string.IsNullOrEmpty(UserId) ? null : await _userManager.FindByIdAsync(UserId);
+                return user == null ? null : UserFactory.CreateStaffMember(user, await _userManager.GetRolesAsync(user));
+            }
+            if (scope.DoctorId is int own) return appt.DoctorId == own ? appt.Doctor : null;
+            if (scope.PatientId is int me) return appt.PatientId == me ? appt.Patient : null;
+            return null;
+        }
+
+        /// <summary>The refusal when nobody (or someone else's doctor / patient) acts on the appointment.</summary>
+        private static string RefusalFor(ActorScope scope) =>
+            scope.DoctorId != null ? "You can only start, complete or mark No-show for your own patients."
+            : scope.PatientId != null ? "You can cancel your own appointments until you check in. Please call the clinic for anything else."
+            : "You don't have permission to change this appointment.";
+
+        /// <summary>Business rules on top of the state classes. Returns the reason the move is refused, or null.</summary>
         private async Task<string?> RefusalAsync(Appointment appt, string to, TransitionFormVM model, DateTime now)
         {
             switch (to)

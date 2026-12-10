@@ -1,4 +1,6 @@
 using Core.Data.Entities;
+using Core.Domain.Factories;
+using Core.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -125,28 +127,19 @@ namespace Service.Services
                             var type = _rng.NextDouble() switch { < 0.72 => AppointmentType.Opd, < 0.9 => AppointmentType.FollowUp, _ => AppointmentType.Emergency };
                             if (type == AppointmentType.Emergency && doc.FeeEmergency == null) type = AppointmentType.Opd;
                             if (forced) type = AppointmentType.Opd;
-                            var fee = type switch { AppointmentType.Emergency => doc.FeeEmergency!.Value, AppointmentType.FollowUp => doc.FeeFollowUp, _ => doc.FeeOpd };
+                            var kind = AppointmentFactory.Kind(type);
+                            var fee = kind.FeeFrom(doc.FeeOpd, doc.FeeFollowUp, doc.FeeEmergency)!.Value;
 
                             var portal = !forced && _rng.NextDouble() < 0.15;
                             var created = start.AddDays(-_rng.Next(0, 9)).Date.AddHours(9).AddMinutes(_rng.Next(0, 480));
                             if (created > now) created = now.AddMinutes(-_rng.Next(30, 300));
                             if (created > start) created = start.AddHours(-2);
 
-                            var a = new Appointment
-                            {
-                                PatientId = patientId,
-                                DoctorId = doc.Id,
-                                Start = start,
-                                End = end,
-                                Type = type,
-                                Fee = fee,
-                                Note = _rng.NextDouble() < 0.55 ? VisitReasons[_rng.Next(VisitReasons.Length)] : null,
-                                Source = portal ? "portal" : "desk",
-                                RemindHourBefore = true,
-                                RemindDayBefore = created.Date < start.Date,
-                                CreatedOn = created,
-                                IsActive = true
-                            };
+                            // FACTORY: seeded appointments are created exactly like booked ones.
+                            var a = AppointmentFactory.Create(kind, patientId, doc.Id, SlotTime.Create(start, step), fee,
+                                note: _rng.NextDouble() < 0.55 ? VisitReasons[_rng.Next(VisitReasons.Length)] : null,
+                                remindHourBefore: true, remindDayBefore: created.Date < start.Date,
+                                source: portal ? "portal" : "desk", createdOn: created);
                             var patientName = patients.First(x => x.Id == patientId).FullName;
                             a.Events.Add(new AppointmentEvent
                             {

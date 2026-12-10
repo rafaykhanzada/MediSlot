@@ -1,5 +1,6 @@
 using Core.Constants;
 using Core.Data.Entities;
+using Core.Domain.Factories;
 using Core.Utils;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
@@ -50,15 +51,8 @@ namespace Service.Services
                     return _resultModel;
                 }
 
-                var admin = new User
-                {
-                    UserName = DefaultString.AdminUserName,
-                    Email = DefaultString.AdminEmail,
-                    EmailConfirmed = true,
-                    Name = "Administrator",
-                    CreatedOn = DateTime.Now,
-                    IsActive = true
-                };
+                var admin = UserFactory.CreateAccount(AccountKind.Admin, DefaultString.AdminUserName, "Administrator",
+                    DefaultString.AdminEmail, emailConfirmed: true);
 
                 var created = await _userManager.CreateAsync(admin, password);
                 if (!created.Succeeded)

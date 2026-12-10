@@ -5,6 +5,7 @@ using Core.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Service.IServices;
+using Service.Notifications;
 using UnitofWork;
 
 namespace Service.Services
@@ -17,22 +18,21 @@ namespace Service.Services
     }
 
     /// <summary>
-    /// Notification centre (Notifications artboard). Notifications are written when appointments are booked,
-    /// confirmed, checked in, cancelled, marked No-show, rescheduled or completed, when a bill is paid, and by the
-    /// reminder worker (1 hour before; 6 PM the day before). Read state is per user.
+    /// Notification centre (Notifications artboard): reading, read state and event publishing. Booking, status changes,
+    /// reschedules, payments and reminders (1 hour before; 6 PM the day before; or "Send reminder now") are published
+    /// to the <see cref="IAppointmentEventPublisher"/>; the subscribed notifiers (OBSERVER pattern) write the patient's
+    /// and the doctor's notifications and the console log. Read state is per user.
     /// In-app delivery only: the "SMS" channel label records what would be texted; no SMS gateway exists yet.
     /// </summary>
-    public class NotificationService(IUnitOfWork unitOfWork, ILogger<NotificationService> logger) : INotificationService
+    public class NotificationService(IUnitOfWork unitOfWork, IAppointmentEventPublisher events, ILogger<NotificationService> logger) : INotificationService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
+        private readonly IAppointmentEventPublisher _events = events;
         private readonly ILogger<NotificationService> _logger = logger;
 
         /// <summary>The panel and the unread count look this many days back.</summary>
         public const int WindowDays = 14;
         private const int MaxItems = 100;
-        private const string PatientChannel = "SMS + App";
-
-        private static string Clinic => Brand.Short;
 
         // ------------------------------------------------------------------ Reading
 
@@ -151,36 +151,17 @@ namespace Service.Services
             return ids.Count;
         }
 
-        // ------------------------------------------------------------------ Events
+        // ------------------------------------------------------------------ Events (OBSERVER: published to the subscribed notifiers)
 
-        private sealed class Info
-        {
-            public int Id { get; init; }
-            public DateTime Start { get; init; }
-            public string Type { get; init; } = string.Empty;
-            public string? Note { get; init; }
-            public string? CancelReason { get; init; }
-            public int? QueueNumber { get; init; }
-            public int PatientId { get; init; }
-            public string Patient { get; init; } = string.Empty;
-            public int DoctorId { get; init; }
-            public string Doctor { get; init; } = string.Empty;
-            public string? Spec { get; init; }
-            public string? Room { get; init; }
-            public string? Actor { get; init; }
-
-            public string DoctorShort => string.Join(' ', Doctor.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2));
-            public string When => $"{Start.ToString("ddd d MMM", Fmt.Culture)}, {Fmt.Time(Start)}";
-            public string ActorName => string.IsNullOrEmpty(Actor) ? "the front desk" : Actor.Split(" · ")[0];
-            public string Where => string.Join(", ", new[] { Clinic, Room }.Where(s => !string.IsNullOrEmpty(s)));
-        }
-
-        private Task<Info?> InfoAsync(int appointmentId) =>
-            _unitOfWork.AppointmentRepository.Query().Where(a => a.Id == appointmentId).Select(a => new Info
+        /// <summary>The facts every notifier needs about one appointment.</summary>
+        private Task<AppointmentSnapshot?> SnapshotAsync(int appointmentId) =>
+            _unitOfWork.AppointmentRepository.Query().Where(a => a.Id == appointmentId).Select(a => new AppointmentSnapshot
             {
                 Id = a.Id,
+                Number = a.Number,
                 Start = a.Start,
                 Type = a.Type,
+                Status = a.Status,
                 Note = a.Note,
                 CancelReason = a.CancelReason,
                 QueueNumber = a.QueueNumber,
@@ -193,136 +174,48 @@ namespace Service.Services
                 Actor = a.Events.OrderByDescending(e => e.At).ThenByDescending(e => e.Id).Select(e => e.Actor).FirstOrDefault()
             }).FirstOrDefaultAsync();
 
-        private static Notification ForPatient(Info a, DateTime at, string type, string icon, string title, string? body, string channel = PatientChannel) => new()
-        {
-            At = at, Type = type, Icon = icon, Title = Cut(title, 200), Body = Cut(body, 300),
-            Audience = NotificationAudience.Patient, AudienceName = "Patient · " + a.Patient, Channel = channel,
-            PatientId = a.PatientId, DoctorId = a.DoctorId, AppointmentId = a.Id, CreatedOn = at, IsActive = true
-        };
-
-        private static Notification ForDoctor(Info a, DateTime at, string type, string icon, string title, string? body) => new()
-        {
-            At = at, Type = type, Icon = icon, Title = Cut(title, 200), Body = Cut(body, 300),
-            Audience = NotificationAudience.Doctor, AudienceName = "Doctor · " + a.Doctor, Channel = "App",
-            PatientId = a.PatientId, DoctorId = a.DoctorId, AppointmentId = a.Id, CreatedOn = at, IsActive = true
-        };
-
-        [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(s))]
-        private static string? Cut(string? s, int max) => s == null || s.Length <= max ? s : s[..(max - 1)] + "…";
-
-        private async Task SaveAsync(IEnumerable<Notification> items, string what)
+        /// <summary>Best effort: a failure is logged and never undoes the change that caused the event.</summary>
+        private async Task<int> PublishAsync(int appointmentId, Func<AppointmentSnapshot, Task<AppointmentNews>> news, string what)
         {
             try
             {
-                _unitOfWork.NotificationRepository.InsertAll(items);
-                await _unitOfWork.CompleteAsync();
+                var a = await SnapshotAsync(appointmentId);
+                return a == null ? 0 : await _events.PublishAsync(await news(a));
             }
             catch (Exception ex)
             {
-                // A missing notification must never undo the booking / status change that caused it.
-                _logger.LogError(ex, "Could not write notifications for {What}", what);
-                _unitOfWork.ClearChanges();
+                _logger.LogError(ex, "Notification for {What} failed", what);
+                return 0;
             }
         }
 
-        public async Task AppointmentBookedAsync(int appointmentId)
-        {
-            try
-            {
-                var a = await InfoAsync(appointmentId);
-                if (a == null) return;
-                var now = DateTime.Now;
-                await SaveAsync(
-                [
-                    ForPatient(a, now, NotificationType.Status, "booked", $"Appointment requested with {a.DoctorShort} · {a.When}",
-                        $"{AppointmentType.Label(a.Type)}{(a.Spec == null ? "" : " · " + a.Spec)} · {a.Where}. You'll get a confirmation shortly."),
-                    ForDoctor(a, now, NotificationType.Status, "booked", $"New booking: {a.Patient} ({AppointmentType.Label(a.Type)}) · {a.When}",
-                        $"Booked by {a.ActorName}{(string.IsNullOrEmpty(a.Note) ? "" : " · " + a.Note)}.")
-                ], $"booking {appointmentId}");
-            }
-            catch (Exception ex) { _logger.LogError(ex, "Booking notification failed for {Id}", appointmentId); }
-        }
+        public Task AppointmentBookedAsync(int appointmentId) =>
+            PublishAsync(appointmentId, a => Task.FromResult(new AppointmentNews { Kind = NewsKind.Booked, Appointment = a }), $"booking {appointmentId}");
 
-        public async Task AppointmentStatusChangedAsync(int appointmentId, string from, string to)
-        {
-            try
+        public Task AppointmentStatusChangedAsync(int appointmentId, string from, string to) =>
+            PublishAsync(appointmentId, async a => new AppointmentNews
             {
-                var a = await InfoAsync(appointmentId);
-                if (a == null) return;
-                var now = DateTime.Now;
-                var list = new List<Notification>();
-                var fromLabel = AppointmentService.StatusLabel(from);
-                switch (to)
-                {
-                    case AppointmentStatus.Confirmed:
-                        list.Add(ForPatient(a, now, NotificationType.Status, "confirm", $"Appointment confirmed · {a.DoctorShort}, {a.When}",
-                            $"{a.Where}. Reminders 1 day and 1 hour before."));
-                        break;
-                    case AppointmentStatus.CheckedIn:
-                        list.Add(ForDoctor(a, now, NotificationType.Status, "checkin", $"{a.Patient} checked in · {fromLabel} → Checked-in",
-                            $"Added to {a.Doctor}’s queue{(a.QueueNumber is int q ? $" at position {q}" : "")} · by {a.ActorName}."));
-                        break;
-                    case AppointmentStatus.Cancelled:
-                        var reason = string.IsNullOrEmpty(a.CancelReason) ? "" : $"Reason: {a.CancelReason.TrimEnd('.')}. ";
-                        var refund = from is AppointmentStatus.CheckedIn or AppointmentStatus.InConsultation ? " Fee paid at check-in will be refunded." : "";
-                        list.Add(ForPatient(a, now, NotificationType.Status, "cancel", $"{a.Patient}’s {Fmt.Time(a.Start)} appointment cancelled",
-                            $"{reason}Slot released for {a.Doctor}.{refund}", "SMS"));
-                        list.Add(ForDoctor(a, now, NotificationType.Status, "cancel", $"{a.Patient}’s {Fmt.Time(a.Start)} appointment cancelled",
-                            $"{reason}{a.When} · by {a.ActorName}."));
-                        break;
-                    case AppointmentStatus.NoShow:
-                        list.Add(ForDoctor(a, now, NotificationType.Status, "noshow", $"{a.Patient} marked No-show",
-                            from == AppointmentStatus.CheckedIn
-                                ? $"{Fmt.Time(a.Start)} {AppointmentType.Label(a.Type).ToLowerInvariant()} with {a.Doctor} · called, but the patient had left."
-                                : $"{Fmt.Time(a.Start)} {AppointmentType.Label(a.Type).ToLowerInvariant()} with {a.Doctor} · 15 min grace period passed."));
-                        break;
-                    case AppointmentStatus.Completed:
-                        var bill = await _unitOfWork.InvoiceRepository.Query().Where(i => i.AppointmentId == appointmentId)
-                            .Select(i => new { i.Id, i.Total }).FirstOrDefaultAsync();
-                        var n = ForPatient(a, now, NotificationType.Status, "done",
-                            bill == null ? "Visit completed" : $"Visit completed · bill {Fmt.Money(bill.Total)} generated",
-                            $"{a.Patient} · {a.Doctor}{(a.Spec == null ? "" : $" ({a.Spec})")} {AppointmentType.Label(a.Type).ToLowerInvariant()}.");
-                        n.InvoiceId = bill?.Id;
-                        list.Add(n);
-                        break;
-                }
-                if (list.Count > 0) await SaveAsync(list, $"appointment {appointmentId} → {to}");
-            }
-            catch (Exception ex) { _logger.LogError(ex, "Status notification failed for {Id}", appointmentId); }
-        }
+                Kind = NewsKind.StatusChanged, Appointment = a, From = from, To = to,
+                Bill = to == AppointmentStatus.Completed
+                    ? await _unitOfWork.InvoiceRepository.Query().Where(i => i.AppointmentId == appointmentId)
+                        .Select(i => new BillInfo(i.Id, i.Number, i.Total, false, 0, null)).FirstOrDefaultAsync()
+                    : null
+            }, $"appointment {appointmentId} → {to}");
 
-        public async Task AppointmentRescheduledAsync(int appointmentId, DateTime from)
-        {
-            try
-            {
-                var a = await InfoAsync(appointmentId);
-                if (a == null) return;
-                var now = DateTime.Now;
-                var was = $"{from.ToString("ddd d MMM", Fmt.Culture)}, {Fmt.Time(from)}";
-                await SaveAsync(
-                [
-                    ForPatient(a, now, NotificationType.Status, "resched", $"Appointment moved to {a.When}", $"With {a.Doctor} · was {was}. {a.Where}."),
-                    ForDoctor(a, now, NotificationType.Status, "resched", $"{a.Patient} moved to {a.When}", $"Was {was} · by {a.ActorName}.")
-                ], $"reschedule {appointmentId}");
-            }
-            catch (Exception ex) { _logger.LogError(ex, "Reschedule notification failed for {Id}", appointmentId); }
-        }
+        public Task AppointmentRescheduledAsync(int appointmentId, DateTime from) =>
+            PublishAsync(appointmentId, a => Task.FromResult(new AppointmentNews { Kind = NewsKind.Rescheduled, Appointment = a, PreviousStart = from }),
+                $"reschedule {appointmentId}");
 
         public async Task InvoicePaidAsync(int invoiceId, decimal amount, string method)
         {
             try
             {
                 var inv = await _unitOfWork.InvoiceRepository.Query().Where(i => i.Id == invoiceId)
-                    .Select(i => new { i.Number, i.AppointmentId, i.Status }).FirstOrDefaultAsync();
+                    .Select(i => new { i.Number, i.AppointmentId, i.Status, i.Total }).FirstOrDefaultAsync();
                 if (inv == null) return;
-                var a = await InfoAsync(inv.AppointmentId);
-                if (a == null) return;
-                var now = DateTime.Now;
-                var n = ForPatient(a, now, NotificationType.Status, "paid",
-                    inv.Status == InvoiceStatus.Paid ? $"Payment received · {inv.Number} paid in full" : $"Payment received · {inv.Number}",
-                    $"{Fmt.Money(amount)} by {PaymentMethod.Label(method).ToLowerInvariant()} · {a.Doctor}, {a.Start.ToString("d MMM", Fmt.Culture)}. Thank you.");
-                n.InvoiceId = invoiceId;
-                await SaveAsync([n], $"invoice {invoiceId} payment");
+                var bill = new BillInfo(invoiceId, inv.Number, inv.Total, inv.Status == InvoiceStatus.Paid, amount, method);
+                await PublishAsync(inv.AppointmentId, a => Task.FromResult(new AppointmentNews { Kind = NewsKind.PaymentReceived, Appointment = a, Bill = bill }),
+                    $"invoice {invoiceId} payment");
             }
             catch (Exception ex) { _logger.LogError(ex, "Payment notification failed for {Id}", invoiceId); }
         }
@@ -341,18 +234,13 @@ namespace Service.Services
             {
                 var key = $"rem1h:{s.Id}:{s.Start:yyyyMMddHHmm}";
                 if (await _unitOfWork.NotificationRepository.Query().AnyAsync(n => n.Key == key)) continue;
-                var a = await InfoAsync(s.Id);
-                if (a == null) continue;
-                var after = await _unitOfWork.AppointmentRepository.Query()
-                    .CountAsync(x => x.DoctorId == a.DoctorId && x.DeletedOn == null && x.Start.Date == a.Start.Date && x.Start > a.Start
-                                     && (x.Status == AppointmentStatus.Requested || x.Status == AppointmentStatus.Confirmed || x.Status == AppointmentStatus.CheckedIn));
-                var patient = ForPatient(a, now, NotificationType.Reminder, "reminder", $"Reminder: Appointment with {a.DoctorShort} at {Fmt.Time(a.Start)} in 1 hour",
-                    $"Sent to {a.Patient} · {a.Where}.");
-                patient.Key = key;
-                var doctor = ForDoctor(a, now, NotificationType.Reminder, "reminder", $"Reminder: {a.Patient} ({AppointmentType.Label(a.Type)}) at {Fmt.Time(a.Start)} in 1 hour",
-                    $"{(string.IsNullOrEmpty(a.Note) ? "No booking note" : a.Note)}. {(after == 0 ? "Last booking of the day." : $"{after} more booked after {Fmt.Time(a.Start)}.")}");
-                doctor.Key = key + ":d";
-                if (await TrySaveReminderAsync([patient, doctor])) created += 2;
+                created += await PublishAsync(s.Id, async a => new AppointmentNews
+                {
+                    Kind = NewsKind.ReminderHourBefore, Appointment = a, At = now, Key = key,
+                    BookedAfter = await _unitOfWork.AppointmentRepository.Query()
+                        .CountAsync(x => x.DoctorId == a.DoctorId && x.DeletedOn == null && x.Start.Date == a.Start.Date && x.Start > a.Start
+                                         && (x.Status == AppointmentStatus.Requested || x.Status == AppointmentStatus.Confirmed || x.Status == AppointmentStatus.CheckedIn))
+                }, $"reminder {key}");
             }
 
             // 1 day before: the 6 PM batch for tomorrow's confirmed appointments (confirmed before the batch).
@@ -367,32 +255,32 @@ namespace Service.Services
                 {
                     var key = $"rem1d:{s.Id}:{s.Start:yyyyMMddHHmm}";
                     if (await _unitOfWork.NotificationRepository.Query().AnyAsync(n => n.Key == key)) continue;
-                    var a = await InfoAsync(s.Id);
-                    if (a == null) continue;
-                    var patient = ForPatient(a, now, NotificationType.Reminder, "reminder", $"Reminder: Appointment with {a.DoctorShort} tomorrow at {Fmt.Time(a.Start)}",
-                        $"Sent to {a.Patient} · {a.Where}.");
-                    patient.Key = key;
-                    if (await TrySaveReminderAsync([patient])) created++;
+                    created += await PublishAsync(s.Id, a => Task.FromResult(new AppointmentNews { Kind = NewsKind.ReminderDayBefore, Appointment = a, At = now, Key = key }),
+                        $"reminder {key}");
                 }
             }
             return created;
         }
 
-        private async Task<bool> TrySaveReminderAsync(IEnumerable<Notification> items)
+        public async Task<ResultModel> SendReminderNowAsync(int appointmentId, DateTime now)
         {
-            try
+            var result = new ResultModel();
+            var a = await SnapshotAsync(appointmentId);
+            if (a == null)
             {
-                _unitOfWork.NotificationRepository.InsertAll(items);
-                await _unitOfWork.CompleteAsync();
-                return true;
+                result.Message = MessageString.NotFound;
+                return result;
             }
-            catch (DbUpdateException ex)
+            if (a.Status is not (AppointmentStatus.Requested or AppointmentStatus.Confirmed) || a.Start <= now)
             {
-                // The unique Key index: another run created it first.
-                _logger.LogInformation(ex, "Reminder already created");
-                _unitOfWork.ClearChanges();
-                return false;
+                result.Message = "Reminders are only sent for upcoming appointments that are Requested or Confirmed.";
+                return result;
             }
+            var sent = await _events.PublishAsync(new AppointmentNews { Kind = NewsKind.ReminderNow, Appointment = a, At = now });
+            result.Success = sent > 0;
+            result.Data = sent;
+            result.Message = sent > 0 ? $"Reminder sent to {a.Patient} and {a.Doctor}." : MessageString.ServerError;
+            return result;
         }
     }
 }

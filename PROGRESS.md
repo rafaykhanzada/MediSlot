@@ -99,7 +99,7 @@ _Autonomous run started 2026-12-07. See DECISIONS.md for every judgement call._
 
 ### 9. Automated tests (added 2026-12-10)
 - [x] `MediSlot.Tests`: xUnit integration tests that start the app in memory on a throw-away SQL Server database, one file per module (startup, account, patients, doctors, admin, booking, lifecycle, billing, notifications, portal, every screen by role, docs)
-- [x] 242 tests pass (`dotnet test MediSlot.Tests`)
+- [x] 294 tests pass (`dotnet test MediSlot.Tests`)
 
 ### 10. Documentation (added 2026-12-10)
 - [x] `/docs` home: hero search (server `?q=` plus live filtering), popular chips, role paths, popular guides, lifecycle card, clinic setup steps, What's new, help
@@ -114,3 +114,14 @@ _Autonomous run started 2026-12-07. See DECISIONS.md for every judgement call._
 - [x] Notification panel: new count, underline tabs, toolbar with switch, New / Earlier groups, Delivered/Seen, row actions
 - [x] Tests: M13 (10 cases); 242 pass
 - [ ] Visual check in a browser (the Chrome extension was not connected)
+
+### 12. OOP pillars and design patterns (course brief)
+- [x] Encapsulation: Cnic, PhoneNumber, SlotTime value objects (private fields, validated creation)
+- [x] Inheritance + polymorphism + abstraction: Person → Patient; Staff → Doctor, Receptionist, Administrator; used for lifecycle permissions and the activity log
+- [x] State: one class per status, illegal moves throw; the lifecycle runs through them
+- [x] Observer: publisher + patient / doctor / console-log notifiers; all notifications and reminders go through it
+- [x] Factory: AppointmentFactory (OPD / Follow-up / Emergency) and UserFactory; no stray `new Appointment` / `new User`
+- [x] "Send reminder now" for the demo; console log line for every event
+- [x] Tests: M14 (52 cases, includes the demo flow); 294 pass
+- [x] Documentation PDF: chapter 6 (OOP & patterns, UML), use case diagram with «include»/«extend», state diagram naming the classes, demo script
+- [ ] Hand-drawn use case diagram (students draw it; Figure 1 in the PDF is the reference)

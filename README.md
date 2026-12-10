@@ -30,7 +30,7 @@ The password policy needs at least 5 characters, with an uppercase letter, a low
 dotnet test MediSlot.Tests
 ```
 
-`MediSlot.Tests` starts the whole app in memory against a new SQL Server database (`MediSlot_Tests_<timestamp>`, on the server in `MediSlot/appsettings*.json`). It applies every migration, lets startup seed the demo data, and runs about 230 tests, one file per module under `MediSlot.Tests/Modules`. The database is dropped afterwards.
+`MediSlot.Tests` starts the whole app in memory against a new SQL Server database (`MediSlot_Tests_<timestamp>`, on the server in `MediSlot/appsettings*.json`). It applies every migration, lets startup seed the demo data, and runs about 290 tests, one file per module under `MediSlot.Tests/Modules`. The database is dropped afterwards.
 
 - `MEDISLOT_TEST_SQL`: a connection string for a different server (the database name is replaced).
 - `MEDISLOT_KEEP_TEST_DB=1`: keep the test database for inspection.

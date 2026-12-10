@@ -1,6 +1,7 @@
 using Core.Constants;
 using Core.Data.DTO;
 using Core.Data.Entities;
+using Core.Domain.Factories;
 using Core.Utils;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -179,21 +180,11 @@ namespace Service.Services
                     }
                 }
 
-                var name = model.FullName.Trim();
-                if (model.Role == "doctor" && !name.StartsWith("Dr.", StringComparison.OrdinalIgnoreCase)) name = "Dr. " + name;
-
-                user = new User
-                {
-                    UserName = await FreeUserNameAsync(email),
-                    Email = email,
-                    EmailConfirmed = false,
-                    Name = name,
-                    PhoneNumber = string.IsNullOrWhiteSpace(model.Phone) ? null : Fmt.Phone(model.Phone),
-                    Desk = model.Role == "receptionist" ? NullIfEmpty(model.Desk) : null,
-                    CreatedOn = DateTime.Now,
-                    CreatedBy = UserId,
-                    IsActive = true
-                };
+                // FACTORY: the account kind decides the defaults (doctors get the "Dr." title, only receptionists have a desk).
+                var kind = model.Role switch { "doctor" => AccountKind.Doctor, "admin" => AccountKind.Admin, _ => AccountKind.Receptionist };
+                user = UserFactory.CreateAccount(kind, await FreeUserNameAsync(email), model.FullName, email, model.Phone,
+                    desk: NullIfEmpty(model.Desk), createdBy: UserId);
+                var name = user.Name!;
                 // No password: the person sets one from the invite link.
                 var created = await _userManager.CreateAsync(user);
                 if (!created.Succeeded)

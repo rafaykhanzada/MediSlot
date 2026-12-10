@@ -69,7 +69,7 @@ namespace MediSlot.Tests.Modules
         public async Task Edit_saves_changes_and_keeps_the_MR_number()
         {
             var p = await app.CreatePatientAsync();
-            p.Address = "House 7, Street 3, Gulberg III";
+            p.Address = "House 7, Street 3, Clifton Block 5";
             p.Allergies = "Penicillin";
             await using (var scope = app.Scope())
             {
@@ -151,7 +151,7 @@ namespace MediSlot.Tests.Modules
             var f = app.NewPatientForm(sex: "F", age: 28);
             var res = await s.PostAsync("/patient/create", "/patient/create",
                 ("FullName", f.FullName), ("Cnic", $"{f.Cnic[..5]}-{f.Cnic[5..12]}-{f.Cnic[12..]}"), ("Sex", "F"),
-                ("Phone", f.Phone), ("City", "Lahore"), ("DateOfBirth", f.DateOfBirth!.Value.ToString("yyyy-MM-dd")),
+                ("Phone", f.Phone), ("City", "Karachi"), ("DateOfBirth", f.DateOfBirth!.Value.ToString("yyyy-MM-dd")),
                 ("ReminderLanguage", "ur"), ("RemindBySms", "true"));
             var profile = ResponseAssert.Redirects(res, "/patient/profile");
             Assert.Contains(f.FullName, await s.HtmlAsync(profile));

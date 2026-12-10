@@ -249,6 +249,14 @@
                     </li>
                 }
             </ul>
+            @if (canDesk && Model.Status is AppointmentStatus.Requested or AppointmentStatus.Confirmed && Model.Start > Model.LoadedAt)
+            {
+                <form method="post" action="/appointment/remind" class="ms-sidecard__form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" class="ms-btn ms-btn--secondary ms-btn--h36 ms-btn--block"><ms-icon name="bell" size="16" />Send reminder now</button>
+                </form>
+            }
         </section>
         <section class="ms-sidecard">
             <h2 class="ms-sidecard__title">Billing@(invoice == null ? "" : " · ")@if (invoice != null) {<span class="ms-num">@invoice.Number</span>}</h2>

@@ -1,11 +1,25 @@
 using Core.Data.Common;
+using Core.Domain.People;
+using Core.Domain.States;
 using System.ComponentModel.DataAnnotations;
 
 namespace Core.Data.Entities
 {
-    /// <summary>A registered clinic patient (Patients · PatientForm · PatientProfile artboards).</summary>
-    public class Patient : HasIdDate
+    /// <summary>
+    /// A registered clinic patient (Patients · PatientForm · PatientProfile artboards).
+    /// INHERITANCE: a <see cref="Person"/>; overrides who may change an appointment (only cancel their own, before check-in).
+    /// </summary>
+    public class Patient : Person
     {
+        public override string Name => FullName;
+        public override string RoleName => "Patient";
+
+        public override bool CanPerform(string toStatus, AppointmentState current) =>
+            toStatus == AppointmentStatus.Cancelled && current.Key is AppointmentStatus.Requested or AppointmentStatus.Confirmed;
+
+        public override string PermissionHint =>
+            "You can cancel your own appointments until you check in. Please call the clinic for anything else.";
+
         /// <summary>Medical record number, e.g. MR-2026-00412. Assigned on save, unique.</summary>
         [MaxLength(20)]
         public string MrNumber { get; set; } = string.Empty;

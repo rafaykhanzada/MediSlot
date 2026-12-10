@@ -34,7 +34,7 @@ namespace MediSlot.Controllers
             }
             if (!string.IsNullOrEmpty(blocked))
             {
-                var tried = AppointmentStatus.Allowed.ContainsKey(blocked) || blocked == "reschedule" ? blocked : null;
+                var tried = Core.Domain.States.AppointmentStates.IsKnown(blocked) || blocked == "reschedule" ? blocked : null;
                 var changed = vm.Status == AppointmentStatus.InConsultation ? "is now in consultation" : $"was {AppointmentService.Past(vm.Status)}";
                 this.Toast(AlertStyles.Danger,
                     tried == null ? $"Showing the latest status: {AppointmentService.StatusLabel(vm.Status)}"
@@ -83,6 +83,26 @@ namespace MediSlot.Controllers
                 return await BlockedView(model.Id, blocked, model.Seen);
             else this.Danger(result.Message ?? MessageString.ServerError);
             return Redirect($"/appointment/details?id={model.Id}");
+        }
+
+        /// <summary>
+        /// "Send reminder now": publishes a reminder event; the subscribed notifiers (OBSERVER) write the patient's and
+        /// the doctor's reminders and log it to the console.
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Microsoft.AspNetCore.Authorization.Authorize(Roles = ApplicationRole.FrontDesk)]
+        public async Task<IActionResult> Remind(int id, [FromServices] Service.IServices.INotificationService notifications)
+        {
+            var result = await notifications.SendReminderNowAsync(id, DateTime.Now);
+            if (result.Success)
+            {
+                var d = await _appointmentService.Detail(id, DateTime.Now);
+                this.Toast(AlertStyles.Success, "Reminder sent", result.Message, d == null ? null : $"{d.Code} · {d.PatientName}",
+                    new AlertAction { Label = "View notifications", Url = "/notification/index", Drawer = "/notification/panel" });
+            }
+            else this.Danger(result.Message ?? MessageString.ServerError);
+            return Redirect($"/appointment/details?id={id}");
         }
 
         /// <summary>

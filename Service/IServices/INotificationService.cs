@@ -21,5 +21,8 @@ namespace Service.IServices
 
         /// <summary>Creates the 1-hour and day-before (6 PM batch) reminders that are due. Idempotent.</summary>
         Task<int> SendDueRemindersAsync(DateTime now);
+
+        /// <summary>Sends a reminder to the patient and the doctor right away (front desk, "Send reminder now").</summary>
+        Task<Core.Utils.ResultModel> SendReminderNowAsync(int appointmentId, DateTime now);
     }
 }

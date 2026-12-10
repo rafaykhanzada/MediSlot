@@ -1,6 +1,7 @@
 using Core.Constants;
 using Core.Data.DTO;
 using Core.Data.Entities;
+using Core.Domain.Factories;
 using Core.Utils;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -189,18 +190,8 @@ namespace Service.Services
                 {
                     var userName = patient.MrNumber.ToLowerInvariant();
                     if (await _userManager.FindByNameAsync(userName) != null) userName += "-" + patient.Id;
-                    user = new User
-                    {
-                        UserName = userName,
-                        // Patients sign in with CNIC or mobile; the address is a non-deliverable placeholder Identity needs.
-                        Email = $"{userName}@portal.medislot.invalid",
-                        EmailConfirmed = false,
-                        Name = patient.FullName,
-                        PhoneNumber = patient.Phone,
-                        CreatedOn = DateTime.Now,
-                        CreatedBy = UserId,
-                        IsActive = true
-                    };
+                    // Patients sign in with CNIC or mobile; the factory gives them the placeholder e-mail Identity needs.
+                    user = UserFactory.CreateAccount(AccountKind.Patient, userName, patient.FullName, phone: patient.Phone, createdBy: UserId);
                     var create = await _userManager.CreateAsync(user);
                     if (!create.Succeeded)
                     {

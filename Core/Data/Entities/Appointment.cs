@@ -1,4 +1,6 @@
 using Core.Data.Common;
+using Core.Domain.Factories;
+using Core.Domain.States;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -63,6 +65,18 @@ namespace Core.Data.Entities
 
         public ICollection<AppointmentEvent> Events { get; set; } = [];
 
+        /// <summary>STATE PATTERN: the state object for <see cref="Status"/> (not stored; computed from it).</summary>
+        [NotMapped]
+        public AppointmentState State => AppointmentStates.For(Status);
+
+        /// <summary>The appointment type object for <see cref="Type"/> (FACTORY: AppointmentFactory.Kind).</summary>
+        [NotMapped]
+        public AppointmentKind Kind => AppointmentFactory.Kind(Type);
+
+        /// <summary>Moves to a new status through the current state, which rejects illegal moves.</summary>
+        /// <exception cref="IllegalTransitionException">e.g. completing a Cancelled appointment.</exception>
+        public void MoveTo(string toStatus) => Status = State.MoveTo(toStatus).Key;
+
         [NotMapped]
         public string Code => $"APT-{Number}";
     }
@@ -121,19 +135,8 @@ namespace Core.Data.Entities
         public static readonly string[] Open = [Requested, Confirmed, CheckedIn, InConsultation];
         public static readonly string[] Final = [Completed, Cancelled, NoShow];
 
-        /// <summary>Allowed transitions (Appointment artboard; plus Checked-in → No-show for a patient who left the waiting room).</summary>
-        public static readonly Dictionary<string, string[]> Allowed = new()
-        {
-            [Requested] = [Confirmed, Cancelled],
-            [Confirmed] = [CheckedIn, Cancelled, NoShow],
-            [CheckedIn] = [InConsultation, Completed, Cancelled, NoShow],
-            [InConsultation] = [Completed],
-            [Completed] = [],
-            [Cancelled] = [],
-            [NoShow] = []
-        };
-
-        public static bool CanMove(string from, string to) => Allowed.TryGetValue(from, out var next) && next.Contains(to);
+        // The allowed transitions are defined by the State classes (Core/Domain/States/AppointmentState.cs):
+        // AppointmentStates.For(status).CanMoveTo(to) / .AllowedNext.
     }
 
     public static class AppointmentType
@@ -143,12 +146,8 @@ namespace Core.Data.Entities
         public const string FollowUp = "fu";
         public static readonly string[] All = [Opd, Emergency, FollowUp];
 
-        public static string Label(string? key) => key switch
-        {
-            Emergency => "Emergency",
-            FollowUp => "Follow-up",
-            _ => "OPD"
-        };
+        /// <summary>The type's label from its AppointmentKind class (OPD for anything unknown).</summary>
+        public static string Label(string? key) => AppointmentFactory.IsKnown(key) ? AppointmentFactory.Kind(key).Label : "OPD";
     }
 
     /// <summary>Clinic opening hours: Monday–Saturday, 9 AM–1 PM and 3–8 PM, break 1–3 PM.</summary>

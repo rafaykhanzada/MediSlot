@@ -1,6 +1,8 @@
 using Core.Constants;
 using Core.Data.DTO;
 using Core.Data.Entities;
+using Core.Domain.Factories;
+using Core.Domain.ValueObjects;
 using Core.Utils;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -42,12 +44,9 @@ namespace Service.Services
             new() { Key = AppointmentType.FollowUp, Label = "Follow-up", Short = "Review of a previous visit", Description = "Review within 30 days of a previous visit at a reduced fee.", Icon = "repeat", Shortcut = 3 }
         ];
 
-        public static decimal? FeeFor(DoctorCardVM d, string type) => type switch
-        {
-            AppointmentType.Emergency => d.FeeEmergency,
-            AppointmentType.FollowUp => d.FeeFollowUp,
-            _ => d.FeeOpd
-        };
+        /// <summary>POLYMORPHISM: each appointment type (from the factory) picks its own fee from the doctor's card.</summary>
+        public static decimal? FeeFor(DoctorCardVM d, string type) =>
+            AppointmentFactory.IsKnown(type) ? AppointmentFactory.Kind(type).FeeFrom(d.FeeOpd, d.FeeFollowUp, d.FeeEmergency) : null;
 
         // ------------------------------------------------------------------ Booking wizard
 
@@ -207,7 +206,7 @@ namespace Service.Services
                 var patient = await _unitOfWork.PatientRepository.Query().Where(p => p.Id == model.PatientId && p.DeletedOn == null)
                     .Select(p => new { p.Id, p.FullName }).FirstOrDefaultAsync();
                 var doctor = await _doctorService.GetCard(model.DoctorId);
-                if (patient == null || doctor == null || !AppointmentType.All.Contains(model.Type))
+                if (patient == null || doctor == null || !AppointmentFactory.IsKnown(model.Type))
                 {
                     _resultModel.Message = "Some booking details are missing. Start again from the first step.";
                     return _resultModel;
@@ -238,25 +237,14 @@ namespace Service.Services
                     if (clash != null)
                         return new BookOutcome(0, $"{patient.FullName} already has an appointment at {Fmt.Time(clash.Start)} with {clash.Doctor}.", null);
 
+                    // ENCAPSULATION: SlotTime validates the time (open day and hour, slot boundary, length).
+                    if (!SlotTime.TryCreate(slot.Start, (int)(slot.End - slot.Start).TotalMinutes, out var slotTime, out var slotError))
+                        return new BookOutcome(0, slotError, null);
+
+                    // FACTORY: the appointment and its type come from AppointmentFactory, never from "new" here.
                     var number = (await _unitOfWork.AppointmentRepository.Query().MaxAsync(a => (int?)a.Number) ?? 2000) + 1;
-                    var appt = new Appointment
-                    {
-                        Number = number,
-                        PatientId = patient.Id,
-                        DoctorId = doctor.Id,
-                        Start = slot.Start,
-                        End = slot.End,
-                        Type = model.Type,
-                        Status = AppointmentStatus.Requested,
-                        Fee = fee.Value,
-                        Note = string.IsNullOrWhiteSpace(model.Note) ? null : model.Note.Trim(),
-                        RemindHourBefore = model.RemindHourBefore,
-                        RemindDayBefore = model.RemindDayBefore,
-                        Source = model.Source == "portal" ? "portal" : "desk",
-                        CreatedOn = DateTime.Now,
-                        CreatedBy = UserId,
-                        IsActive = true
-                    };
+                    var appt = AppointmentFactory.Create(AppointmentFactory.Kind(model.Type), patient.Id, doctor.Id, slotTime!, fee.Value,
+                        model.Note, model.RemindHourBefore, model.RemindDayBefore, model.Source, number, DateTime.Now, UserId);
                     var where = model.Source == "portal" ? "Requested from the patient portal" : "Booked at front desk";
                     appt.Events.Add(new AppointmentEvent
                     {
@@ -347,9 +335,8 @@ namespace Service.Services
                 return string.IsNullOrEmpty(spec) ? name : $"{name} · {spec}";
             }
             if (roles.Contains(ApplicationRole.Patient)) return $"{name} · Patient portal";
-            if (roles.Contains(ApplicationRole.Receptionist))
-                return $"{name} · " + (user.Desk == null || user.Desk.Contains("Main reception") ? "Reception" : user.Desk.Split(" · ")[0]);
-            return $"{name} · Admin";
+            // FACTORY + POLYMORPHISM: a Receptionist or Administrator, each naming its own work area.
+            return UserFactory.CreateStaffMember(user, roles).ActivityName;
         }
     }
 }

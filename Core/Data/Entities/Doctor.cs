@@ -1,12 +1,34 @@
 using Core.Data.Common;
+using Core.Domain.People;
+using Core.Domain.States;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Core.Data.Entities
 {
-    /// <summary>A doctor's clinic profile (Doctors artboard). Linked to a staff login in the Doctor role.</summary>
-    public class Doctor : HasIdDate
+    /// <summary>
+    /// A doctor's clinic profile (Doctors artboard). Linked to a staff login in the Doctor role.
+    /// INHERITANCE: a <see cref="Staff"/> member; overrides the display name ("Dr." title), the work area (specialty)
+    /// and the moves a doctor may make (start, complete or mark No-show — for their own patients).
+    /// </summary>
+    public class Doctor : Staff
     {
+        public override string Name => FullName;
+        public override string RoleName => "Doctor";
+
+        public override string DisplayName =>
+            FullName.StartsWith("Dr", StringComparison.OrdinalIgnoreCase) ? FullName : "Dr. " + FullName;
+
+        /// <summary>The primary specialization (when loaded), otherwise the room.</summary>
+        public override string WorkArea =>
+            Specializations.OrderByDescending(s => s.IsPrimary).Select(s => s.Specialization?.Name).FirstOrDefault(n => n != null)
+            ?? Room ?? string.Empty;
+
+        public override bool CanPerform(string toStatus, AppointmentState current) =>
+            toStatus is AppointmentStatus.InConsultation or AppointmentStatus.Completed or AppointmentStatus.NoShow;
+
+        public override string PermissionHint => "You can only start, complete or mark No-show for your own patients.";
+
         /// <summary>Display name including the title, e.g. "Dr. Ayesha Khan".</summary>
         [MaxLength(100)]
         public string FullName { get; set; } = string.Empty;

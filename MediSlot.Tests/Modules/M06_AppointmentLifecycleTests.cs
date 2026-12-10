@@ -39,7 +39,7 @@ namespace MediSlot.Tests.Modules
         {
             var appt = await app.NewAppointmentAsync();
             await app.WalkAsync(appt, AppointmentStatus.Cancelled);
-            foreach (var to in AppointmentStatus.Allowed.Keys)
+            foreach (var to in Core.Domain.States.AppointmentStates.All.Select(s => s.Key))
                 Assert.False((await app.MoveAsync(appt.Id, to, appt.Start)).Success, $"cancelled → {to}");
         }
 

@@ -1,6 +1,7 @@
 using Core.Constants;
 using Core.Data.DataContext;
 using Core.Data.Entities;
+using Core.Domain.Factories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -43,23 +44,23 @@ namespace Service.Services
         // ------------------------------------------------------------------ Patients
         private static readonly (string Name, string Urdu, string Father, string Mr, string Cnic, string Phone, int Age, string Sex, string? Blood, string Area, string? Allergy, string? Condition)[] DesignPatients =
         [
-            ("Ahmed Raza", "احمد رضا", "Ghulam Raza", "MR-2026-00412", "35202-1234567-1", "+92 300 1234567", 42, "M", "B+", "Model Town", "Penicillin", "Hypertension"),
-            ("Zainab Bibi", "زینب بی بی", "Muhammad Akram", "MR-2025-01877", "35201-7654321-2", "+92 333 7788990", 29, "F", "O+", "Johar Town", null, null),
-            ("Muhammad Asif", "محمد آصف", "Asif Iqbal", "MR-2024-00931", "35202-5566778-3", "+92 300 4433221", 7, "M", "A+", "Gulberg III", null, "Asthma"),
+            ("Ahmed Raza", "احمد رضا", "Ghulam Raza", "MR-2026-00412", "35202-1234567-1", "+92 300 1234567", 42, "M", "B+", "Gulshan-e-Iqbal", "Penicillin", "Hypertension"),
+            ("Zainab Bibi", "زینب بی بی", "Muhammad Akram", "MR-2025-01877", "35201-7654321-2", "+92 333 7788990", 29, "F", "O+", "Gulistan-e-Johar", null, null),
+            ("Muhammad Asif", "محمد آصف", "Asif Iqbal", "MR-2024-00931", "35202-5566778-3", "+92 300 4433221", 7, "M", "A+", "Clifton Block 5", null, "Asthma"),
             ("Hira Nawaz", "حرا نواز", "Nawaz Ahmed", "MR-2026-00208", "35401-2233445-4", "+92 302 9988776", 34, "F", "B-", "Township", null, null),
             ("Imran Siddiqui", "عمران صدیقی", "Rafiq Siddiqui", "MR-2023-02219", "35202-8899001-5", "+92 322 1188776", 56, "M", "AB+", "DHA Phase 5", "Sulfa", "Type 2 diabetes"),
             ("Saima Yousaf", "صائمہ یوسف", "Muhammad Yousaf", "MR-2025-00655", "35202-3344556-6", "+92 334 2211009", 31, "F", "O-", "Faisal Town", null, null),
             ("Faisal Mehmood", "فیصل محمود", "Mehmood Akhtar", "MR-2022-01402", "35201-6677889-7", "+92 321 4455667", 47, "M", "A-", "Iqbal Town", null, "Hypertension"),
             ("Usama Farooq", "اسامہ فاروق", "Farooq Ahmad", "MR-2026-00398", "35202-9900112-8", "+92 345 1122334", 23, "M", "B+", "Wapda Town", null, null),
-            ("Nadia Hussain", "نادیہ حسین", "Hussain Shah", "MR-2024-01120", "35202-1122334-0", "+92 300 8877665", 38, "F", "A+", "Cantt", "Aspirin", null),
-            ("Kamran Ali", "کامران علی", "Ali Raza", "MR-2021-00777", "35201-4455667-9", "+92 311 5566778", 61, "M", "O+", "Shadman", null, "Coronary artery disease")
+            ("Nadia Hussain", "نادیہ حسین", "Hussain Shah", "MR-2024-01120", "35202-1122334-0", "+92 300 8877665", 38, "F", "A+", "PECHS", "Aspirin", null),
+            ("Kamran Ali", "کامران علی", "Ali Raza", "MR-2021-00777", "35201-4455667-9", "+92 311 5566778", 61, "M", "O+", "North Nazimabad", null, "Coronary artery disease")
         ];
 
         private static readonly string[] MaleFirst = ["Ali", "Bilal", "Hamza", "Usman", "Hassan", "Zeeshan", "Adnan", "Waqas", "Naveed", "Tariq", "Saad", "Junaid", "Shahid", "Rizwan", "Arslan"];
         private static readonly string[] FemaleFirst = ["Ayesha", "Fatima", "Maryam", "Sana", "Rabia", "Amna", "Mehwish", "Iqra", "Sadia", "Nimra", "Kiran", "Shazia", "Bushra", "Hina", "Asma"];
         private static readonly string[] Last = ["Khan", "Malik", "Butt", "Chaudhry", "Sheikh", "Qureshi", "Javed", "Aslam", "Bashir", "Rehman", "Anwar", "Iqbal", "Mirza", "Abbasi", "Hashmi"];
-        private static readonly string[] Areas = ["Gulberg II", "Model Town", "Johar Town", "Garden Town", "Samanabad", "Allama Iqbal Town", "Bahria Town", "Valencia", "Mughalpura", "Ichhra"];
-        private static readonly string[] Cities = ["Lahore", "Lahore", "Lahore", "Lahore", "Kasur", "Sheikhupura", "Gujranwala"];
+        private static readonly string[] Areas = ["Gulshan-e-Iqbal", "Clifton", "DHA Phase 6", "North Nazimabad", "PECHS", "Gulistan-e-Johar", "Bahadurabad", "Federal B Area", "Nazimabad", "Malir Cantt"];
+        private static readonly string[] Cities = ["Karachi", "Karachi", "Karachi", "Karachi", "Hyderabad", "Thatta", "Jamshoro"];
         private static readonly string[] Bloods = ["A+", "B+", "O+", "AB+", "A-", "B-", "O-", "AB-"];
 
         private async Task SeedPatientsAsync()
@@ -81,7 +82,7 @@ namespace Service.Services
                     DateOfBirth = today.AddYears(-d.Age).AddDays(-_rng.Next(20, 300)),
                     Sex = d.Sex,
                     BloodGroup = d.Blood,
-                    City = "Lahore",
+                    City = "Karachi",
                     Address = $"House {_rng.Next(1, 200)}, Street {_rng.Next(1, 30)}, {d.Area}",
                     EmergencyContactName = d.Sex == "M" ? $"{FemaleFirst[_rng.Next(FemaleFirst.Length)]} {d.Name.Split(' ')[^1]}" : d.Father,
                     EmergencyContactPhone = $"+92 30{_rng.Next(0, 10)} {_rng.Next(1000000, 9999999)}",
@@ -218,15 +219,8 @@ namespace Service.Services
             {
                 var ent = await _db.Specialization.Where(x => x.Name == "ENT" && x.DeletedOn == null).Select(x => (int?)x.Id).FirstOrDefaultAsync();
                 if (ent == null) return;
-                var owais = new User
-                {
-                    UserName = "owais.qureshi",
-                    Email = "owais.qureshi@aims.edu.pk",
-                    Name = "Dr. Owais Qureshi",
-                    PhoneNumber = "+92 333 4567890",
-                    CreatedOn = DateTime.Now,
-                    IsActive = true
-                };
+                var owais = UserFactory.CreateAccount(AccountKind.Doctor, "owais.qureshi", "Dr. Owais Qureshi",
+                    email: "owais.qureshi@aims.edu.pk", phone: "+92 333 4567890");
                 if (!(await _userManager.CreateAsync(owais)).Succeeded) return;
                 await _userManager.AddToRoleAsync(owais, ApplicationRole.Doctor);
                 var doctor = new Doctor
@@ -249,7 +243,15 @@ namespace Service.Services
             }
         }
 
-        /// <summary>Creates (or finds) a login for seeded staff / patients, using the DefaultPass secret.</summary>
+        private static AccountKind KindFor(string role) => role switch
+        {
+            ApplicationRole.Admin => AccountKind.Admin,
+            ApplicationRole.Doctor => AccountKind.Doctor,
+            ApplicationRole.Patient => AccountKind.Patient,
+            _ => AccountKind.Receptionist
+        };
+
+        /// <summary>Creates (or finds) a login for seeded staff / patients, using the DefaultPass setting.</summary>
         private async Task<User?> EnsureUserAsync(string userName, string email, string name, string role)
         {
             var user = await _userManager.FindByNameAsync(userName);
@@ -258,15 +260,7 @@ namespace Service.Services
             var password = DefaultString.Password;
             if (string.IsNullOrWhiteSpace(password)) return null;
 
-            user = new User
-            {
-                UserName = userName,
-                Email = email,
-                EmailConfirmed = true,
-                Name = name,
-                CreatedOn = DateTime.Now,
-                IsActive = true
-            };
+            user = UserFactory.CreateAccount(KindFor(role), userName, name, email, emailConfirmed: true);
             var created = await _userManager.CreateAsync(user, password);
             if (!created.Succeeded)
             {

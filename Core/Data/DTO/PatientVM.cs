@@ -48,7 +48,7 @@ namespace Core.Data.DTO
         public string Phone { get; set; } = string.Empty;
 
         [StringLength(50)]
-        public string? City { get; set; } = "Lahore";
+        public string? City { get; set; } = "Karachi";
 
         [StringLength(200)]
         public string? Address { get; set; }

@@ -11,7 +11,7 @@
     string? Err(string key) => ViewData.ModelState.TryGetValue(key, out var e) && e.Errors.Count > 0 ? e.Errors[0].ErrorMessage : null;
     string MsgClass(string key) => Err(key) is null ? "ms-field__msg" : "ms-field__msg is-error";
     string InputClass(string key, string extra = "") => "ms-input" + (Err(key) is null ? "" : " is-error") + (extra.Length > 0 ? " " + extra : "");
-    var cities = new[] { "Lahore", "Kasur", "Sheikhupura", "Gujranwala" }.ToList();
+    var cities = new[] { "Karachi", "Hyderabad", "Thatta", "Jamshoro" }.ToList();
     if (!string.IsNullOrEmpty(Model.City) && !cities.Contains(Model.City)) cities.Add(Model.City);
     var age = Fmt.Age(Model.DateOfBirth);
 }

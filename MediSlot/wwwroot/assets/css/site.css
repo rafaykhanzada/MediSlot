@@ -1254,6 +1254,7 @@ a.ms-doccard:hover { border-color: var(--ms-border-hover); color: var(--ms-muted
 .ms-sidecard__link { font-size: 13px; font-weight: 600; text-decoration: none; }
 .ms-sidecard__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .ms-sidecard__note { font-size: 12.5px; color: var(--ms-muted); }
+.ms-sidecard__form { margin: 4px 0 0; }
 .ms-remline { display: flex; gap: 10px; font-size: 13.5px; align-items: flex-start; }
 .ms-remline__icon { flex: none; padding-top: 1px; color: var(--ms-muted); }
 .ms-remline__icon--sent { color: #166534; }

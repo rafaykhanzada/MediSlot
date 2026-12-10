@@ -6,6 +6,7 @@ using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 using Service.IServices;
+using Service.Notifications;
 using Service.Services;
 using UnitofWork;
 
@@ -74,6 +75,18 @@ namespace MediSlot.Infrastructure
             services.AddScoped<IScheduleService, ScheduleService>();
             services.AddScoped<IAppointmentService, AppointmentService>();
             services.AddScoped<IBillingService, BillingService>();
+            // OBSERVER: patients, doctors and the console log subscribe to appointment events.
+            services.AddSingleton<PatientNotifier>();
+            services.AddSingleton<DoctorNotifier>();
+            services.AddSingleton<ConsoleLogNotifier>();
+            services.AddScoped<IAppointmentEventPublisher>(sp =>
+            {
+                var publisher = new AppointmentEventPublisher(sp.GetRequiredService<IUnitOfWork>(), sp.GetRequiredService<ILogger<AppointmentEventPublisher>>());
+                publisher.Subscribe(sp.GetRequiredService<PatientNotifier>());
+                publisher.Subscribe(sp.GetRequiredService<DoctorNotifier>());
+                publisher.Subscribe(sp.GetRequiredService<ConsoleLogNotifier>());
+                return publisher;
+            });
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<IPortalService, PortalService>();
             services.AddHostedService<ReminderWorker>();

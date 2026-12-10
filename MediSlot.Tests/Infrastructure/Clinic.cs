@@ -46,7 +46,7 @@ namespace MediSlot.Tests.Infrastructure
                 Phone = $"0300{7000000 + n:0000000}",
                 Sex = sex,
                 DateOfBirth = DateTime.Today.AddYears(-age),
-                City = "Lahore",
+                City = "Karachi",
                 ReminderLanguage = "en",
                 RemindBySms = true,
                 RemindByApp = true

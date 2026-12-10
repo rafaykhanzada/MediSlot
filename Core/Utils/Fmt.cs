@@ -17,23 +17,18 @@ namespace Core.Utils
         public static string Digits(string? value) => string.IsNullOrEmpty(value) ? string.Empty : NonDigit().Replace(value, string.Empty);
 
         /// <summary>Formats 13 digits as 12345-1234567-1. Returns the input trimmed when it isn't 13 digits.</summary>
-        public static string Cnic(string? value)
-        {
-            var d = Digits(value);
-            return d.Length == 13 ? $"{d[..5]}-{d[5..12]}-{d[12]}" : (value ?? string.Empty).Trim();
-        }
+        public static string Cnic(string? value) =>
+            Core.Domain.ValueObjects.Cnic.TryParse(value, out var cnic) ? cnic!.ToString() : (value ?? string.Empty).Trim();
 
-        public static bool IsCnic(string? value) => Digits(value).Length == 13;
+        /// <summary>Validated by the encapsulated <see cref="Core.Domain.ValueObjects.Cnic"/> class.</summary>
+        public static bool IsCnic(string? value) => Core.Domain.ValueObjects.Cnic.IsValid(value);
 
         /// <summary>
         /// Normalises 03001234567, 3001234567, 923001234567 or +92 300 1234567 to "+92 300 1234567".
         /// Returns the input trimmed when it isn't a Pakistani mobile number.
         /// </summary>
-        public static string Phone(string? value)
-        {
-            var d = PhoneDigits(value);
-            return d.Length == 12 && d.StartsWith("923") ? $"+{d[..2]} {d[2..5]} {d[5..]}" : (value ?? string.Empty).Trim();
-        }
+        public static string Phone(string? value) =>
+            Core.Domain.ValueObjects.PhoneNumber.TryParse(value, out var phone) ? phone!.ToString() : (value ?? string.Empty).Trim();
 
         /// <summary>Digits with the 92 country code: "03001234567" → "923001234567".</summary>
         public static string PhoneDigits(string? value)
@@ -44,11 +39,8 @@ namespace Core.Utils
             return d;
         }
 
-        public static bool IsMobile(string? value)
-        {
-            var d = PhoneDigits(value);
-            return d.Length == 12 && d.StartsWith("923");
-        }
+        /// <summary>Validated by the encapsulated <see cref="Core.Domain.ValueObjects.PhoneNumber"/> class.</summary>
+        public static bool IsMobile(string? value) => Core.Domain.ValueObjects.PhoneNumber.IsValid(value);
 
         public static string Money(decimal amount) => "PKR " + amount.ToString("#,0", Culture);
 
