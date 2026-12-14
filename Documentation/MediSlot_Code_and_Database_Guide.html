@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MediSlot · Code &amp; Database Guide</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --ink: #0F172A; --muted: #475569; --soft: #64748B; --line: #E2E8F0; --bg: #F8FAFC;
+    --teal: #0F766E; --teal-soft: #CCFBF1; --teal-bg: #F0FDFA;
+    --blue: #2563EB; --blue-bg: #EFF6FF; --violet: #7C3AED; --violet-bg: #F5F3FF;
+    --amber: #B45309; --amber-bg: #FFFBEB; --rose: #BE123C; --rose-bg: #FFF1F2; --slate-bg: #F1F5F9;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Inter, system-ui, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; padding: 15mm 14mm 14mm; position: relative; overflow: hidden; page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .foot { position: absolute; left: 14mm; right: 14mm; bottom: 7mm; display: flex; justify-content: space-between; font-size: 8pt; color: var(--soft); border-top: 1px solid var(--line); padding-top: 2mm; }
+  h1 { font-size: 26pt; line-height: 1.1; margin: 0 0 3mm; letter-spacing: -0.5px; }
+  h2 { font-size: 17pt; margin: 0 0 1.5mm; letter-spacing: -0.3px; }
+  h2 .n { display: inline-flex; width: 9mm; height: 9mm; border-radius: 50%; background: var(--teal); color: #fff; font-size: 12pt; align-items: center; justify-content: center; margin-right: 2.5mm; vertical-align: 1px; }
+  h3 { font-size: 11.5pt; margin: 5mm 0 2mm; }
+  p { margin: 0 0 2.5mm; }
+  .lead { color: var(--muted); font-size: 11pt; margin-bottom: 5mm; }
+  code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9pt; }
+  code { background: var(--slate-bg); padding: 0 1.2mm; border-radius: 1mm; }
+  pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.4pt; line-height: 1.45; background: #0F172A; color: #E2E8F0; border-radius: 2.5mm; padding: 3mm 3.5mm; margin: 1.5mm 0 0; white-space: pre-wrap; }
+  pre .c { color: #94A3B8; } pre .k { color: #7DD3FC; } pre .s { color: #FCD34D; } pre .t { color: #86EFAC; }
+  .tag { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: 0.3mm 1.6mm; border-radius: 1mm; letter-spacing: .3px; vertical-align: 1px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+  .card { border: 1px solid var(--line); border-radius: 3mm; padding: 3.5mm; background: #fff; }
+  .card h4 { margin: 0 0 1mm; font-size: 10.5pt; }
+  .card p { margin: 0; color: var(--muted); font-size: 9.2pt; }
+  .tip { border-radius: 3mm; padding: 3mm 4mm; background: var(--teal-bg); border: 1px solid var(--teal-soft); font-size: 9.5pt; margin-top: 4mm; }
+  .tip b:first-child { color: var(--teal); }
+  .warn { background: var(--amber-bg); border-color: #FDE68A; } .warn b:first-child { color: var(--amber); }
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  th { text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: .4px; color: var(--soft); border-bottom: 1.5px solid var(--line); padding: 1.6mm 2mm; }
+  td { border-bottom: 1px solid var(--line); padding: 1.25mm 2mm; vertical-align: top; }
+  td:first-child { white-space: nowrap; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .dot { display: inline-block; width: 2.4mm; height: 2.4mm; border-radius: 50%; margin-right: 1.5mm; vertical-align: 0; }
+
+  /* Cover */
+  .cover-band { background: linear-gradient(135deg, #0F766E, #115E59); color: #fff; border-radius: 4mm; padding: 10mm 10mm 9mm; margin-bottom: 7mm; }
+  .cover-band h1 { color: #fff; }
+  .cover-band .sub { color: #CCFBF1; font-size: 12pt; }
+  .logo { display: inline-flex; width: 12mm; height: 12mm; border-radius: 3mm; background: rgba(255,255,255,.16); align-items: center; justify-content: center; margin-bottom: 5mm; }
+  .chips { display: flex; flex-wrap: wrap; gap: 2mm; margin-top: 2mm; }
+  .chip { border: 1px solid var(--line); background: var(--bg); border-radius: 10mm; padding: 1mm 3mm; font-size: 8.8pt; }
+  .toc { counter-reset: t; list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 8mm; }
+  .toc li { padding: 1.4mm 0; border-bottom: 1px dashed var(--line); break-inside: avoid; }
+  .toc li b { color: var(--teal); margin-right: 2mm; }
+  .role { border-radius: 3mm; padding: 3.5mm; border: 1px solid var(--line); }
+  .role .ic { font-size: 15pt; line-height: 1; margin-bottom: 1.5mm; }
+  .role h4 { margin: 0 0 1mm; font-size: 10.5pt; }
+  .role p { margin: 0; font-size: 8.8pt; color: var(--muted); }
+
+  /* Layers */
+  .layers { display: flex; flex-direction: column; gap: 0; margin-top: 3mm; }
+  .layer { display: grid; grid-template-columns: 34mm 1fr 50mm; align-items: center; gap: 4mm; border-radius: 3mm; padding: 3mm 4mm; border: 1px solid var(--line); background: #fff; }
+  .layer .nm { font-weight: 700; font-size: 11pt; }
+  .layer .nm small { display: block; font-weight: 500; color: var(--soft); font-size: 8pt; }
+  .layer .what { font-size: 9.2pt; color: var(--muted); }
+  .layer .ex { font-family: Consolas, monospace; font-size: 8pt; color: var(--ink); background: var(--slate-bg); border-radius: 2mm; padding: 1.5mm 2mm; }
+  .arrow { text-align: center; color: var(--soft); font-size: 10pt; height: 5mm; line-height: 5mm; }
+  .an { display: inline-block; font-size: 8pt; font-weight: 700; border-radius: 1mm; padding: .3mm 1.5mm; margin-bottom: .8mm; }
+
+  /* Journey */
+  .step { display: grid; grid-template-columns: 9mm 1fr; gap: 3mm; margin-bottom: 3.2mm; }
+  .step .b { width: 8mm; height: 8mm; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 10pt; position: relative; }
+  .step h4 { margin: .8mm 0 .8mm; font-size: 10.5pt; }
+  .step h4 small { font-weight: 500; color: var(--soft); font-size: 8.5pt; margin-left: 1.5mm; }
+  .step p { margin: 0; font-size: 9.2pt; color: var(--muted); }
+
+  /* ER */
+  .er { position: relative; width: 182mm; height: 201mm; margin-top: 3mm; }
+  .er svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .tb { position: absolute; width: 41mm; border-radius: 2.2mm; background: #fff; border: 1.3px solid; font-size: 7.6pt; line-height: 1.35; box-shadow: 0 1px 2px rgba(15,23,42,.06); z-index: 1; }
+  .tb .h { font-weight: 700; font-size: 8.4pt; padding: 1.2mm 2mm; border-radius: 2mm 2mm 0 0; color: #fff; }
+  .tb .r { padding: .45mm 2mm; display: flex; justify-content: space-between; gap: 1mm; border-top: 1px solid #F1F5F9; }
+  .tb .r i { font-style: normal; font-size: 6.6pt; font-weight: 700; color: var(--soft); }
+  .tb .r i.pk { color: #B45309; } .tb .r i.fk { color: #2563EB; }
+  .g-people { border-color: #93C5FD; } .g-people .h { background: var(--blue); }
+  .g-sched { border-color: #5EEAD4; } .g-sched .h { background: var(--teal); }
+  .g-clin { border-color: #C4B5FD; } .g-clin .h { background: var(--violet); }
+  .g-bill { border-color: #FCD34D; } .g-bill .h { background: #D97706; }
+  .g-note { border-color: #FDA4AF; } .g-note .h { background: #E11D48; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4mm; font-size: 8.5pt; color: var(--muted); }
+
+  /* States */
+  .flow { display: flex; align-items: center; gap: 2mm; margin: 3mm 0 2mm; }
+  .st { flex: 1; border-radius: 3mm; padding: 2.5mm 2mm; text-align: center; border: 1.5px solid; font-weight: 700; font-size: 9.5pt; }
+  .st small { display: block; font-weight: 500; font-size: 7.6pt; color: var(--muted); margin-top: .5mm; }
+  .fa { color: var(--soft); font-size: 12pt; }
+
+  .bill { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; margin-top: 2mm; }
+  .bill .card h4 { font-size: 9.8pt; }
+  .money td:last-child, .money th:last-child { text-align: right; }
+  .obs { display: grid; grid-template-columns: 52mm 10mm 1fr; align-items: center; gap: 2mm; margin-top: 2mm; }
+  .obs .sub { display: flex; flex-direction: column; gap: 1.6mm; }
+  .obs .sub div { border: 1px solid var(--line); border-radius: 2mm; padding: 1.6mm 2.5mm; font-size: 8.8pt; background: #fff; }
+  .gl { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2mm 6mm; font-size: 8.6pt; line-height: 1.35; }
+  .gl div b { display: block; font-size: 9.2pt; }
+  .gl div span { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ============================== PAGE 1 · COVER ============================== -->
+<section class="page">
+  <div class="cover-band">
+    <div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18M12 13v5M9.5 15.5h5"/></svg></div>
+    <h1>MediSlot<br>Code &amp; Database Guide</h1>
+    <div class="sub">A short, visual map of how the clinic appointment system is built, for beginners.</div>
+  </div>
+
+  <h3 style="margin-top:0">MediSlot in one sentence</h3>
+  <p>A clinic web app (branded <b>AIMS</b>, Karachi) where <b>reception</b> registers and books patients, <b>doctors</b> record the visit and prescription, and the clinic <b>bills</b> the patient and sends <b>reminders</b>. Patients have their own mobile <b>portal</b>.</p>
+
+  <h3>Who uses it</h3>
+  <div class="grid4">
+    <div class="role" style="background:var(--blue-bg)"><div class="ic">🛡️</div><h4>Admin</h4><p>Staff accounts, doctors, specializations, everything reception can do.</p></div>
+    <div class="role" style="background:var(--teal-bg)"><div class="ic">🧾</div><h4>Receptionist</h4><p>Registers patients, books, confirms, checks in, collects payments.</p></div>
+    <div class="role" style="background:var(--violet-bg)"><div class="ic">🩺</div><h4>Doctor</h4><p>Sees the queue, records vitals, diagnosis, medicines and tests.</p></div>
+    <div class="role" style="background:var(--rose-bg)"><div class="ic">📱</div><h4>Patient</h4><p>Portal: visits, bills, alerts, request or cancel an appointment.</p></div>
+  </div>
+
+  <h3>Built with</h3>
+  <div class="chips">
+    <span class="chip">C# · .NET 8</span><span class="chip">ASP.NET Core MVC (Razor views)</span><span class="chip">Entity Framework Core 8</span>
+    <span class="chip">SQL Server</span><span class="chip">ASP.NET Identity (sign-in &amp; roles)</span><span class="chip">Plain JavaScript + CSS</span><span class="chip">xUnit tests</span>
+  </div>
+
+  <h3>What's inside</h3>
+  <ol class="toc">
+    <li><b>1</b>The 5 projects (layers)</li>
+    <li><b>2</b>One click, start to finish</li>
+    <li><b>3</b>The database map</li>
+    <li><b>4</b>Every table in plain words</li>
+    <li><b>5</b>An appointment's life</li>
+    <li><b>6</b>Money &amp; notifications</li>
+    <li><b>7</b>Cheat sheet &amp; glossary</li>
+  </ol>
+
+  <div class="tip"><b>How to read this guide.</b> Each page answers one question. Code samples are real, but shortened, so only the important lines are shown. Names in <code>monospace</code> are files, classes or tables you can search for in the project.</div>
+
+  <div class="foot"><span>MediSlot · Code &amp; Database Guide</span><span>December 2026 · page 1</span></div>
+</section>
+
+<!-- ============================== PAGE 2 · LAYERS ============================== -->
+<section class="page">
+  <h2><span class="n">1</span>The 5 projects (layers)</h2>
+  <p class="lead">The solution <code>MediSlot.sln</code> is split into projects stacked like floors of a building. Each floor only talks to the floor <b>directly below</b> it. Think of a restaurant:</p>
+
+  <div class="layers">
+    <div class="layer" style="background:var(--blue-bg);border-color:#BFDBFE">
+      <div class="nm">MediSlot <small>web project</small></div>
+      <div class="what"><span class="an" style="background:#DBEAFE;color:#1D4ED8">🧑‍💼 the waiter</span><br>Takes the request from the browser, checks who is signed in, shows the page. Holds <b>Controllers</b>, <b>Views</b> (.cshtml), CSS/JS and <code>Program.cs</code>.</div>
+      <div class="ex">Controllers/AppointmentController.cs<br>Views/Appointment/Book.cshtml</div>
+    </div>
+    <div class="arrow">▼ calls</div>
+    <div class="layer" style="background:var(--teal-bg);border-color:var(--teal-soft)">
+      <div class="nm">Service <small>business logic</small></div>
+      <div class="what"><span class="an" style="background:var(--teal-soft);color:var(--teal)">👩‍🍳 the chef</span><br>All the <b>rules</b>: "is this slot free?", "what is the fee?", "can a doctor cancel?". Also notifications and demo-data seeding.</div>
+      <div class="ex">Services/AppointmentService.cs<br>Services/BillingService.cs</div>
+    </div>
+    <div class="arrow">▼ calls</div>
+    <div class="layer" style="background:var(--violet-bg);border-color:#DDD6FE">
+      <div class="nm">UnitofWork <small>one door to the data</small></div>
+      <div class="what"><span class="an" style="background:#EDE9FE;color:#6D28D9">📋 the kitchen manager</span><br>One object that holds every repository and <b>saves all changes together</b> (<code>CompleteAsync()</code>), optionally inside a transaction.</div>
+      <div class="ex">IUnitOfWork.cs<br>UnitOfWork.cs</div>
+    </div>
+    <div class="arrow">▼ uses</div>
+    <div class="layer" style="background:var(--amber-bg);border-color:#FDE68A">
+      <div class="nm">Repository <small>one per table</small></div>
+      <div class="what"><span class="an" style="background:#FEF3C7;color:#B45309">🗄️ the shelves</span><br>Read and write <b>one table</b>: <code>Query()</code>, <code>Insert()</code>, <code>SoftDelete()</code>… All share <code>RepositoryBase&lt;T&gt;</code>.</div>
+      <div class="ex">RepositoryBase.cs<br>AppointmentRepository.cs</div>
+    </div>
+    <div class="arrow">▼ uses</div>
+    <div class="layer" style="background:var(--slate-bg)">
+      <div class="nm">Core <small>shared foundation</small></div>
+      <div class="what"><span class="an" style="background:#E2E8F0;color:#334155">📖 the recipe book</span><br><b>Entities</b> (C# classes = tables), the <code>ApplicationDbContext</code>, <b>migrations</b>, view models (VM), constants and domain classes (states, factories, value objects).</div>
+      <div class="ex">Data/Entities/Appointment.cs<br>Data/DataContext/…DBContext.cs</div>
+    </div>
+    <div class="arrow">▼ EF Core turns C# into SQL</div>
+    <div class="layer" style="background:#0F172A;color:#fff;border-color:#0F172A">
+      <div class="nm" style="color:#fff">SQL Server <small style="color:#94A3B8">database "MediSlot"</small></div>
+      <div class="what" style="color:#CBD5E1"><span class="an" style="background:#1E293B;color:#E2E8F0">🏬 the storeroom</span><br>17 app tables named <code style="background:#1E293B;color:#E2E8F0">tbl…</code> plus ASP.NET Identity tables (<code style="background:#1E293B;color:#E2E8F0">AspNetUserRoles</code>…).</div>
+      <div class="ex" style="background:#1E293B;color:#E2E8F0">tblAppointment<br>tblPatient · tblInvoice</div>
+    </div>
+  </div>
+
+  <div class="tip"><b>The golden rule.</b> A controller never touches the database directly, and a repository never contains business rules. If you want to change <i>what happens</i>, edit a <b>Service</b>. To change <i>what is shown</i>, edit a <b>View</b>. To change <i>what is stored</i>, edit an <b>Entity</b> and add a migration. The 6th project, <code>MediSlot.Tests</code>, checks all of this automatically.</div>
+
+  <div class="foot"><span>MediSlot · Code &amp; Database Guide</span><span>page 2</span></div>
+</section>
+
+<!-- ============================== PAGE 3 · REQUEST JOURNEY ============================== -->
+<section class="page">
+  <h2><span class="n">2</span>One click, start to finish</h2>
+  <p class="lead">Follow a receptionist pressing <b>Confirm booking</b> for patient Zainab Siddiqui with Dr. Ayesha Khan at 3:30 PM.</p>
+
+  <div class="step"><div class="b">1</div><div>
+    <h4>Browser sends the form <small>View · Views/Appointment/Book.cshtml</small></h4>
+    <p>The page posts hidden fields to <code>POST /appointment/book</code>: <code>PatientId=51</code>, <code>DoctorId=1</code>, <code>Type=opd</code>, <code>Start=2026-12-14 15:30</code>. The button shows "Booking…" so it can't be pressed twice.</p>
+  </div></div>
+
+  <div class="step"><div class="b">2</div><div>
+    <h4>Controller receives it <small>MediSlot · AppointmentController.cs</small></h4>
+    <p>Checks the user is signed in <b>and</b> is Admin or Receptionist, then hands the work to the service.</p>
+<pre><span class="t">[HttpPost, ValidateAntiForgeryToken]</span>
+<span class="t">[Authorize(Roles = ApplicationRole.FrontDesk)]</span>     <span class="c">// Admin or Receptionist only</span>
+<span class="k">public async</span> Task&lt;IActionResult&gt; Book(BookingFormVM model) {
+    <span class="k">var</span> result = <span class="k">await</span> _appointmentService.Book(model, DateTime.Now);
+    <span class="k">if</span> (result.Success) <span class="k">return</span> Redirect(<span class="s">$"/appointment/booked?id={result.Data}"</span>);
+    <span class="k">return</span> View(vm);                                 <span class="c">// show the error on the same page</span>
+}</pre>
+  </div></div>
+
+  <div class="step"><div class="b">3</div><div>
+    <h4>Service applies the rules <small>Service · AppointmentService.Book()</small></h4>
+    <p>Does the patient exist? Is the doctor on leave? What is the fee? Inside a <b>transaction</b> it re-checks the slot is still free and that the patient has no other appointment at that time. Then a <b>factory</b> builds the appointment.</p>
+<pre><span class="k">var</span> appt = AppointmentFactory.Create(kind, patient.Id, doctor.Id, slotTime, fee, ...);
+appt.Events.Add(<span class="k">new</span> AppointmentEvent { ToStatus = <span class="s">"requested"</span>, Title = <span class="s">"Requested"</span> });</pre>
+  </div></div>
+
+  <div class="step"><div class="b">4</div><div>
+    <h4>Unit of Work + Repository save it <small>UnitofWork · Repository</small></h4>
+<pre>_unitOfWork.AppointmentRepository.Insert(appt);   <span class="c">// add to the "basket"</span>
+<span class="k">await</span> _unitOfWork.CompleteAsync();                <span class="c">// SaveChanges: write everything at once</span></pre>
+  </div></div>
+
+  <div class="step"><div class="b">5</div><div>
+    <h4>EF Core writes SQL <small>Core · ApplicationDbContext → SQL Server</small></h4>
+<pre><span class="k">INSERT INTO</span> tblAppointment (Number, PatientId, DoctorId, Start, [End], Type, Status, Fee, ...)
+<span class="k">VALUES</span> (3085, 51, 1, <span class="s">'2026-12-14 15:30'</span>, <span class="s">'2026-12-14 16:00'</span>, <span class="s">'opd'</span>, <span class="s">'requested'</span>, 3000, ...);
+<span class="k">INSERT INTO</span> tblAppointmentEvent (AppointmentId, ToStatus, Title, Actor, ...) <span class="k">VALUES</span> (...);</pre>
+  </div></div>
+
+  <div class="step"><div class="b">6</div><div>
+    <h4>Everyone hears about it <small>Service/Notifications · observer</small></h4>
+    <p>The service publishes the news. The patient and doctor notifiers add rows to <code>tblNotification</code> (the <b>Alerts</b> badge goes up). The browser is redirected to the green <b>"Appointment booked · APT-3085"</b> screen.</p>
+  </div></div>
+
+  <div class="tip warn"><b>Two receptionists, same slot, same second?</b> The database has a <b>unique index</b> on <code>(DoctorId, Start)</code>, so only one INSERT can win. The service catches the error for the other one and shows "That time was just taken" with the nearest free times.</div>
+
+  <div class="foot"><span>MediSlot · Code &amp; Database Guide</span><span>page 3</span></div>
+</section>
+
+<!-- ============================== PAGE 4 · ER DIAGRAM ============================== -->
+<section class="page">
+  <h2><span class="n">3</span>The database map</h2>
+  <p class="lead" style="margin-bottom:2mm">Each box is a table; each line says "<b>one</b> of these has <b>many</b> of those". <span class="mono" style="color:#B45309;font-weight:700">PK</span> = the row's own id, <span class="mono" style="color:#2563EB;font-weight:700">FK</span> = points to another table.</p>
+  <div class="legend">
+    <span><span class="dot" style="background:var(--blue)"></span>People &amp; sign-in</span>
+    <span><span class="dot" style="background:var(--teal)"></span>Scheduling</span>
+    <span><span class="dot" style="background:var(--violet)"></span>Clinical (visit)</span>
+    <span><span class="dot" style="background:#D97706"></span>Billing</span>
+    <span><span class="dot" style="background:#E11D48"></span>Notifications</span>
+    <span style="margin-left:auto">1 ——&lt; ∞ &nbsp;one-to-many · 1 —— 1 &nbsp;one-to-one</span>
+  </div>
+
+  <div class="er" id="er">
+    <svg id="er-lines"></svg>
+
+    <div class="tb g-people" id="User" style="left:0mm;top:0mm"><div class="h">tblUser</div>
+      <div class="r">Id<i class="pk">PK</i></div><div class="r">UserName · Email</div><div class="r">PasswordHash</div><div class="r">Name · IsActive</div></div>
+    <div class="tb g-people" id="Role" style="left:0mm;top:40mm"><div class="h">tblRole</div>
+      <div class="r">Admin · Receptionist</div><div class="r">Doctor · Patient</div><div class="r" style="color:#64748B">linked via AspNetUserRoles</div></div>
+    <div class="tb g-people" id="Patient" style="left:47mm;top:0mm"><div class="h">tblPatient</div>
+      <div class="r">Id<i class="pk">PK</i></div><div class="r">MrNumber<i>UNIQUE</i></div><div class="r">FullName · Cnic<i>UNIQUE</i></div><div class="r">Phone · City</div><div class="r">UserId<i class="fk">FK</i></div></div>
+    <div class="tb g-people" id="Doctor" style="left:94mm;top:0mm"><div class="h">tblDoctor</div>
+      <div class="r">Id<i class="pk">PK</i></div><div class="r">FullName · Room</div><div class="r">FeeOpd · FeeFollowUp</div><div class="r">IsOnLeave</div><div class="r">UserId<i class="fk">FK</i></div></div>
+
+    <div class="tb g-sched" id="Spec" style="left:141mm;top:0mm"><div class="h">tblSpecialization</div>
+      <div class="r">Id<i class="pk">PK</i></div><div class="r">Name<i>UNIQUE</i></div></div>
+    <div class="tb g-sched" id="DocSpec" style="left:141mm;top:27mm"><div class="h">tblDoctorSpecialization</div>
+      <div class="r">DoctorId<i class="fk">PK·FK</i></div><div class="r">SpecializationId<i class="fk">PK·FK</i></div><div class="r">IsPrimary</div></div>
+    <div class="tb g-sched" id="Sched" style="left:141mm;top:58mm"><div class="h">tblDoctorSchedule</div>
+      <div class="r">DoctorId<i class="fk">FK</i></div><div class="r">Day (1–7) · Hour</div></div>
+
+    <div class="tb g-sched" id="Appt" style="left:47mm;top:62mm;width:47mm"><div class="h">tblAppointment ★</div>
+      <div class="r">Id<i class="pk">PK</i></div><div class="r">Number (APT-3085)<i>UNIQUE</i></div><div class="r">PatientId<i class="fk">FK</i></div><div class="r">DoctorId<i class="fk">FK</i></div><div class="r">Start · End · Type</div><div class="r">Status · Fee</div><div class="r">QueueNumber</div><div class="r">RowVersion</div></div>
+    <div class="tb g-sched" id="Event" style="left:118mm;top:86mm"><div class="h">tblAppointmentEvent</div>
+      <div class="r">AppointmentId<i class="fk">FK</i></div><div class="r">At · ToStatus</div><div class="r">Title · Actor</div></div>
+
+    <div class="tb g-note" id="Notif" style="left:0mm;top:84mm"><div class="h">tblNotification</div>
+      <div class="r">Id<i class="pk">PK</i></div><div class="r">Type · Title · Body</div><div class="r">AppointmentId<i class="fk">FK</i></div><div class="r">PatientId · DoctorId<i class="fk">FK</i></div><div class="r">Key<i>UNIQUE</i></div></div>
+    <div class="tb g-note" id="Read" style="left:0mm;top:132mm"><div class="h">tblNotificationRead</div>
+      <div class="r">NotificationId<i class="fk">FK</i></div><div class="r">UserId<i class="fk">FK</i></div><div class="r">ReadAt</div></div>
+
+    <div class="tb g-clin" id="Visit" style="left:47mm;top:132mm"><div class="h">tblVisitRecord</div>
+      <div class="r">AppointmentId<i class="fk">FK·UNIQUE</i></div><div class="r">BloodPressure · Pulse</div><div class="r">Complaint · Diagnosis</div><div class="r">FollowUpDays</div></div>
+    <div class="tb g-clin" id="Med" style="left:47mm;top:177mm"><div class="h">tblVisitMedicine</div>
+      <div class="r">VisitRecordId<i class="fk">FK</i></div><div class="r">Name · Dose · Days</div></div>
+
+    <div class="tb g-bill" id="Inv" style="left:94mm;top:132mm"><div class="h">tblInvoice</div>
+      <div class="r">Number (INV-26-…)<i>UNIQUE</i></div><div class="r">AppointmentId<i class="fk">FK·UNIQUE</i></div><div class="r">PatientId<i class="fk">FK</i></div><div class="r">Total · Paid · Status</div></div>
+    <div class="tb g-bill" id="Item" style="left:94mm;top:177mm"><div class="h">tblInvoiceItem</div>
+      <div class="r">InvoiceId<i class="fk">FK</i></div><div class="r">ServiceItemId<i class="fk">FK</i></div><div class="r">Description · Amount</div></div>
+    <div class="tb g-bill" id="Pay" style="left:141mm;top:132mm"><div class="h">tblPayment</div>
+      <div class="r">InvoiceId<i class="fk">FK</i></div><div class="r">Amount · Method</div><div class="r">Stage (check-in / checkout)</div></div>
+    <div class="tb g-bill" id="Svc" style="left:141mm;top:177mm"><div class="h">tblServiceItem</div>
+      <div class="r">Name (ECG, CBC…)</div><div class="r">Price · Category</div></div>
+  </div>
+
+  <div class="tip" style="margin-top:2mm"><b>Read one line out loud.</b> Zainab is <b>1</b> row in <code>tblPatient</code> and can have <b>many</b> rows in <code>tblAppointment</code> (her <code>PatientId</code> is stored on each one). Each appointment has exactly <b>one</b> <code>tblVisitRecord</code> and <b>one</b> <code>tblInvoice</code>, and that invoice has <b>many</b> items and payments. Dashed lines are optional links: a patient or doctor <i>may</i> have a login in <code>tblUser</code>.</div>
+
+  <div class="foot"><span>MediSlot · Code &amp; Database Guide</span><span>page 4</span></div>
+</section>
+
+<!-- ============================== PAGE 5 · TABLES ============================== -->
+<section class="page">
+  <h2><span class="n">4</span>Every table in plain words</h2>
+  <p class="lead">"Rows" is what the local demo database holds today. Every table name starts with <code>tbl</code>, and each one matches a C# class in <code>Core/Data/Entities</code>.</p>
+
+  <table>
+    <tr><th style="width:45mm">Table</th><th>One row means…</th><th style="width:16mm;text-align:right">Rows</th></tr>
+    <tr><td><span class="dot" style="background:var(--blue)"></span><b>tblUser</b></td><td>A login (staff or patient), password stored only as a hash. Roles via <code>AspNetUserRoles</code>.</td><td class="num">16</td></tr>
+    <tr><td><span class="dot" style="background:var(--blue)"></span><b>tblPatient</b></td><td>A registered patient: MR number, CNIC, phone, reminder preferences, allergies. <code>UserId</code> is set once they join the portal.</td><td class="num">52</td></tr>
+    <tr><td><span class="dot" style="background:var(--blue)"></span><b>tblDoctor</b></td><td>A doctor: room, fee per visit type, slot length, leave / on-call flags, login.</td><td class="num">8</td></tr>
+    <tr><td><span class="dot" style="background:var(--teal)"></span><b>tblSpecialization</b></td><td>A speciality such as Cardiology or ENT.</td><td class="num">12</td></tr>
+    <tr><td><span class="dot" style="background:var(--teal)"></span><b>tblDoctorSpecialization</b></td><td>Links a doctor to a speciality (a doctor can have several; one is primary).</td><td class="num">12</td></tr>
+    <tr><td><span class="dot" style="background:var(--teal)"></span><b>tblDoctorSchedule</b></td><td>One working hour ("Monday 15:00"). Free slots are worked out from these.</td><td class="num">211</td></tr>
+    <tr><td><span class="dot" style="background:var(--teal)"></span><b>tblAppointment</b> ★</td><td>One booking: who, with whom, when, type, status and fee. The heart of the system.</td><td class="num">1,086</td></tr>
+    <tr><td><span class="dot" style="background:var(--teal)"></span><b>tblAppointmentEvent</b></td><td>One line in an appointment's activity log: "Checked-in · 3:29 PM · Rabia Saleem".</td><td class="num">4,609</td></tr>
+    <tr><td><span class="dot" style="background:var(--violet)"></span><b>tblVisitRecord</b></td><td>The doctor's notes for one appointment: vitals, complaint, diagnosis, follow-up.</td><td class="num">805</td></tr>
+    <tr><td><span class="dot" style="background:var(--violet)"></span><b>tblVisitMedicine</b></td><td>One prescribed medicine on a visit record (name, dose, Urdu dose, days).</td><td class="num">1,533</td></tr>
+    <tr><td><span class="dot" style="background:#D97706"></span><b>tblServiceItem</b></td><td>The price list of tests and procedures (ECG PKR 1,500, CBC PKR 900…).</td><td class="num">12</td></tr>
+    <tr><td><span class="dot" style="background:#D97706"></span><b>tblInvoice</b></td><td>The bill for one appointment: totals, paid, status (unpaid / partial / paid / void).</td><td class="num">809</td></tr>
+    <tr><td><span class="dot" style="background:#D97706"></span><b>tblInvoiceItem</b></td><td>One line on a bill: the consultation, or a test ordered during the visit.</td><td class="num">1,499</td></tr>
+    <tr><td><span class="dot" style="background:#D97706"></span><b>tblPayment</b></td><td>Money received: amount, method, check-in or checkout, received by whom.</td><td class="num">1,289</td></tr>
+    <tr><td><span class="dot" style="background:#E11D48"></span><b>tblNotification</b></td><td>One alert or reminder for a patient or doctor, such as "Appointment confirmed".</td><td class="num">610</td></tr>
+    <tr><td><span class="dot" style="background:#E11D48"></span><b>tblNotificationRead</b></td><td>"This user has read that alert". Used for the unread badge.</td><td class="num">5,790</td></tr>
+  </table>
+
+  <h3>Rules the database itself enforces</h3>
+  <div class="grid2">
+    <div class="card"><h4>🔑 No duplicates</h4><p>Unique indexes: one MR number per patient, one CNIC per (non-deleted) patient, one appointment per doctor per start time, one visit record and one invoice per appointment.</p></div>
+    <div class="card"><h4>🗑️ Soft delete</h4><p>Rows are rarely deleted. Instead <code>DeletedOn</code> is filled in and queries skip them. Every main table also has <code>CreatedOn/By</code> and <code>UpdatedOn/By</code> (from the base class <code>HasIdDate</code>).</p></div>
+    <div class="card"><h4>⏱️ "Someone else changed this"</h4><p><code>RowVersion</code> on appointments and invoices. If two people edit the same row, the second save is refused instead of silently overwriting.</p></div>
+    <div class="card"><h4>🔗 Safe links</h4><p>Foreign keys stop orphans: you can't delete a patient who has appointments (<i>Restrict</i>), while deleting an invoice removes its own items (<i>Cascade</i>).</p></div>
+  </div>
+
+  <div class="foot"><span>MediSlot · Code &amp; Database Guide</span><span>page 5</span></div>
+</section>
+
+<!-- ============================== PAGE 6 · STATES ============================== -->
+<section class="page">
+  <h2><span class="n">5</span>An appointment's life</h2>
+  <p class="lead">The <code>Status</code> column of <code>tblAppointment</code> moves along a fixed path. You can't jump around: for example, a cancelled appointment can never be checked in.</p>
+
+  <div class="flow">
+    <div class="st" style="border-color:#FCD34D;background:var(--amber-bg)">Requested<small>just booked</small></div><span class="fa">→</span>
+    <div class="st" style="border-color:#93C5FD;background:var(--blue-bg)">Confirmed<small>reminders set</small></div><span class="fa">→</span>
+    <div class="st" style="border-color:#5EEAD4;background:var(--teal-bg)">Checked-in<small>fee paid, in queue</small></div><span class="fa">→</span>
+    <div class="st" style="border-color:#C4B5FD;background:var(--violet-bg)">In consultation<small>with the doctor</small></div><span class="fa">→</span>
+    <div class="st" style="border-color:#86EFAC;background:#F0FDF4">Completed<small>visit + invoice</small></div>
+  </div>
+  <div class="grid2" style="margin-top:2mm">
+    <div class="card" style="background:var(--rose-bg);border-color:#FECDD3"><h4>✕ Cancelled</h4><p>From Requested, Confirmed or Checked-in. A reason is required and saved in <code>CancelReason</code>.</p></div>
+    <div class="card" style="background:var(--slate-bg)"><h4>⌀ No-show</h4><p>From Confirmed or Checked-in, only after a 15-minute grace period past the start time.</p></div>
+  </div>
+  <p style="margin-top:3mm;font-size:9.2pt;color:var(--muted)">Shortcut: from <b>Checked-in</b> a doctor may go straight to <b>Completed</b> (quick visits without pressing "Start visit").</p>
+
+  <h3>Who can press which button</h3>
+  <table>
+    <tr><th>Move</th><th>Receptionist / Admin</th><th>Doctor</th><th>Patient (portal)</th><th>Column filled in</th></tr>
+    <tr><td>Confirm</td><td>✓</td><td></td><td></td><td><code>ConfirmedAt</code></td></tr>
+    <tr><td>Check-in</td><td>✓ (only on the day)</td><td></td><td></td><td><code>CheckedInAt</code>, <code>QueueNumber</code></td></tr>
+    <tr><td>Start visit</td><td></td><td>✓ own patients, one at a time</td><td></td><td><code>ConsultStartedAt</code></td></tr>
+    <tr><td>Complete</td><td></td><td>✓ own patients</td><td></td><td><code>CompletedAt</code></td></tr>
+    <tr><td>Cancel</td><td>✓</td><td></td><td>✓ until check-in</td><td><code>CancelledAt</code>, <code>CancelReason</code></td></tr>
+    <tr><td>No-show</td><td>✓</td><td>✓ own patients</td><td></td><td>—</td></tr>
+  </table>
+  <p style="margin-top:2mm;font-size:9.2pt;color:var(--muted)">Every move also adds one row to <code>tblAppointmentEvent</code>, so the appointment page can show a full activity log.</p>
+
+  <h3>How the code does it: the <i>State</i> pattern</h3>
+  <p style="font-size:9.5pt">Each status is its own small class in <code>Core/Domain/States/AppointmentState.cs</code>. A state only "knows" the moves it allows. Anything else is refused.</p>
+<pre><span class="k">public sealed class</span> <span class="t">ConfirmedState</span> : AppointmentState {
+    <span class="k">protected override</span> AppointmentState OnCheckIn() =&gt; AppointmentStates.CheckedIn;
+    <span class="k">protected override</span> AppointmentState OnCancel()  =&gt; AppointmentStates.Cancelled;
+    <span class="k">protected override</span> AppointmentState OnNoShow()  =&gt; AppointmentStates.NoShow;
+}   <span class="c">// no OnComplete() here, so "Confirmed → Completed" is impossible</span></pre>
+  <div class="tip"><b>Other patterns you'll meet.</b> <b>Factory</b>: <code>AppointmentFactory</code> creates appointments. <b>Value objects</b>: <code>Cnic</code>, <code>PhoneNumber</code>, <code>SlotTime</code> validate themselves. <b>Inheritance</b>: <code>Patient</code> and <code>Doctor</code> extend <code>Person</code>, and each answers <code>CanPerform(…)</code> for its own permissions.</div>
+
+  <div class="foot"><span>MediSlot · Code &amp; Database Guide</span><span>page 6</span></div>
+</section>
+
+<!-- ============================== PAGE 7 · MONEY + NOTIFICATIONS ============================== -->
+<section class="page">
+  <h2><span class="n">6</span>Money &amp; notifications</h2>
+  <p class="lead">A bill grows during the visit, and every important change sends alerts automatically.</p>
+
+  <h3 style="margin-top:0">How a bill is built</h3>
+  <div class="bill">
+    <div class="card" style="background:var(--teal-bg);border-color:var(--teal-soft)"><h4>① Check-in</h4><p>An <code>Invoice</code> is created with one <code>InvoiceItem</code> for the consultation. The fee is paid at the desk, giving a <code>Payment</code> with Stage = <i>check-in</i>.</p></div>
+    <div class="card" style="background:var(--violet-bg);border-color:#DDD6FE"><h4>② Visit</h4><p>The doctor fills the <code>VisitRecord</code> and medicines. Each test ticked (ECG, CBC…) adds an <code>InvoiceItem</code> priced from <code>tblServiceItem</code>.</p></div>
+    <div class="card" style="background:var(--amber-bg);border-color:#FDE68A"><h4>③ Checkout</h4><p>Reception collects the balance, giving a <code>Payment</code> with Stage = <i>checkout</i>. The invoice <code>Status</code> becomes <b>Paid</b>.</p></div>
+  </div>
+
+  <h3>Worked example: INV-26-04808 (Zainab Siddiqui, APT-3085)</h3>
+  <table class="money">
+    <tr><th>Table</th><th>Row</th><th>PKR</th></tr>
+    <tr><td><code>tblInvoiceItem</code></td><td>Consultation · OPD · Cardiology · Dr. Ayesha Khan</td><td>3,000</td></tr>
+    <tr><td><code>tblInvoiceItem</code></td><td>ECG (12-lead) · ordered during visit</td><td>1,500</td></tr>
+    <tr><td><code>tblInvoice</code></td><td><b>Subtotal</b> 4,500 − Discount 0 = <b>Total</b></td><td><b>4,500</b></td></tr>
+    <tr><td><code>tblPayment</code></td><td>Cash · stage <i>check-in</i> · Rabia Saleem</td><td>− 3,000</td></tr>
+    <tr><td><code>tblPayment</code></td><td>Cash · stage <i>checkout</i> · Rabia Saleem</td><td>− 1,500</td></tr>
+    <tr><td><code>tblInvoice</code></td><td><b>Paid</b> = 4,500 → Status = <b style="color:#15803D">paid</b>, balance 0</td><td><b>0</b></td></tr>
+  </table>
+  <p style="margin-top:2mm;font-size:9.2pt;color:var(--muted)"><code>BillingService.Recalculate()</code> always re-adds the items and payments, so <code>Total</code>, <code>Paid</code> and <code>Status</code> can never drift out of step.</p>
+
+  <h3>Notifications: the <i>Observer</i> pattern</h3>
+  <p style="font-size:9.5pt">The appointment service doesn't send alerts itself. It announces <b>"something happened"</b>, and every subscribed notifier decides what to do.</p>
+  <div class="obs">
+    <div class="card" style="background:var(--teal-bg);border-color:var(--teal-soft)"><h4 style="font-size:9.5pt">AppointmentEventPublisher</h4><p>"APT-3085: Requested → Confirmed"</p></div>
+    <div style="text-align:center;font-size:16pt;color:var(--soft)">⟶</div>
+    <div class="sub">
+      <div>📱 <b>PatientNotifier</b> adds a row to <code>tblNotification</code> for Zainab, in her language (English/Urdu)</div>
+      <div>🩺 <b>DoctorNotifier</b> adds a row for Dr. Ayesha Khan</div>
+      <div>🖥️ <b>ConsoleLogNotifier</b> writes a line to the app log</div>
+    </div>
+  </div>
+  <p style="margin-top:3mm;font-size:9.2pt;color:var(--muted)">A background job, <code>ReminderWorker</code>, runs <b>once a minute</b> and writes the reminders that are due: 1 hour before, and a 6 PM batch for tomorrow's appointments. Each reminder has a unique <code>Key</code>, so it is never sent twice. When a user opens an alert, a <code>tblNotificationRead</code> row is added and the unread badge goes down.</p>
+
+  <div class="foot"><span>MediSlot · Code &amp; Database Guide</span><span>page 7</span></div>
+</section>
+
+<!-- ============================== PAGE 8 · CHEAT SHEET ============================== -->
+<section class="page">
+  <h2><span class="n">7</span>Cheat sheet &amp; glossary</h2>
+
+  <h3 style="margin-top:2mm">"I want to change…" → open this</h3>
+  <table>
+    <tr><th style="width:62mm">I want to change…</th><th>Look in</th></tr>
+    <tr><td>What a page looks like</td><td><code>MediSlot/Views/&lt;Area&gt;/*.cshtml</code> + <code>wwwroot/assets/css</code></td></tr>
+    <tr><td>Which URL does what / who may open it</td><td><code>MediSlot/Controllers/*Controller.cs</code> (<code>[Authorize(Roles = …)]</code>)</td></tr>
+    <tr><td>A business rule (fees, slots, who can cancel)</td><td><code>Service/Services/*Service.cs</code></td></tr>
+    <tr><td>Allowed status moves</td><td><code>Core/Domain/States/AppointmentState.cs</code></td></tr>
+    <tr><td>A table's columns</td><td><code>Core/Data/Entities/*.cs</code>, then add a migration</td></tr>
+    <tr><td>Indexes, table names, delete rules</td><td><code>Core/Data/DataContext/ApplicationDBContext.cs</code></td></tr>
+    <tr><td>Connection string, default password</td><td><code>MediSlot/appsettings.json</code> (<code>DefaultConnection</code>, <code>DefaultPass</code>)</td></tr>
+    <tr><td>Services registered at start-up</td><td><code>MediSlot/Infrastructure/DependencyRegister.cs</code>, <code>Program.cs</code></td></tr>
+    <tr><td>Demo data</td><td><code>Service/Services/DemoDataSeeder*.cs</code> (runs only in Development)</td></tr>
+  </table>
+
+  <h3>Run it in 3 steps</h3>
+<pre><span class="c"># 1. point appsettings.json → DefaultConnection at your SQL Server</span>
+<span class="c"># 2. create / update the database from the migrations</span>
+dotnet ef database update --project Core --startup-project MediSlot
+<span class="c"># 3. start the site (Development seeds demo doctors, staff and patients)</span>
+dotnet run --project MediSlot --launch-profile http        <span class="c"># → http://localhost:5062</span></pre>
+  <p style="margin-top:2mm;font-size:9.2pt;color:var(--muted)">Demo sign-ins: <code>admin</code>, <code>rabia.saleem</code> (reception), <code>ayesha.khan</code> (doctor). The password is the <code>DefaultPass</code> value in <code>appsettings.json</code>. Patients sign in to <code>/portal/login</code> with their CNIC or mobile number. Tests: <code>dotnet test</code>.</p>
+
+  <h3>Glossary</h3>
+  <div class="gl">
+    <div><b>Entity</b><span>A C# class that maps to one table (e.g. <code>Patient</code> → <code>tblPatient</code>).</span></div>
+    <div><b>DbContext</b><span>EF Core's "connection + list of tables". Turns LINQ into SQL.</span></div>
+    <div><b>Migration</b><span>A versioned script that changes the database to match the entities.</span></div>
+    <div><b>View model (VM)</b><span>A class shaped for one screen or form, e.g. <code>BookingFormVM</code>.</span></div>
+    <div><b>Controller</b><span>Handles a URL, checks permissions, picks a view.</span></div>
+    <div><b>Service</b><span>Holds the business rules; returns a <code>ResultModel</code> (Success, Message, Data).</span></div>
+    <div><b>Repository</b><span>Reads/writes one table. <code>Query()</code> is read-only, <code>Tracked()</code> is for edits.</span></div>
+    <div><b>Unit of Work</b><span>Groups changes and saves them in one go (<code>CompleteAsync</code>).</span></div>
+    <div><b>Primary key (PK)</b><span>The unique id of a row, here always <code>Id</code>.</span></div>
+    <div><b>Foreign key (FK)</b><span>A column that points to another table's PK, e.g. <code>DoctorId</code>.</span></div>
+    <div><b>Index / unique index</b><span>Makes lookups fast. "Unique" also blocks duplicates.</span></div>
+    <div><b>Transaction</b><span>All-or-nothing: either every change is saved, or none.</span></div>
+    <div><b>Soft delete</b><span>Mark a row deleted (<code>DeletedOn</code>) instead of removing it.</span></div>
+    <div><b>Identity</b><span>ASP.NET's built-in sign-in, password hashing and roles.</span></div>
+  </div>
+
+  <div class="foot"><span>MediSlot · Code &amp; Database Guide</span><span>page 8</span></div>
+</section>
+
+<script>
+// Draws the ER connectors: orthogonal lines between box edges, with 1 / ∞ marks.
+(function () {
+  const er = document.getElementById('er'), svg = document.getElementById('er-lines');
+  const o = er.getBoundingClientRect();
+  const B = id => { const r = document.getElementById(id).getBoundingClientRect(); return { l: r.left - o.left, t: r.top - o.top, r: r.right - o.left, b: r.bottom - o.top, w: r.width, h: r.height }; };
+  const P = (id, side, f = .5) => { const b = B(id); return side === 't' ? [b.l + b.w * f, b.t] : side === 'b' ? [b.l + b.w * f, b.b] : side === 'l' ? [b.l, b.t + b.h * f] : [b.r, b.t + b.h * f]; };
+  const NS = 'http://www.w3.org/2000/svg';
+  const add = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
+  const label = (x, y, text) => { add('text', { x, y, 'font-size': 10, 'font-weight': 700, fill: '#475569', 'font-family': 'Segoe UI, sans-serif', 'text-anchor': 'middle' }).textContent = text; };
+  // pts: list of points; a = label at start, z = label at end; dir of first/last segment used to offset labels
+  const line = (pts, a, z, color = '#94A3B8', dash) => {
+    add('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: color, 'stroke-width': 1.4, 'stroke-dasharray': dash || '', 'stroke-linejoin': 'round' });
+    const off = (p, q) => { const dx = Math.sign(q[0] - p[0]), dy = Math.sign(q[1] - p[1]); return [p[0] + dx * 8 + (dy ? 7 : 0), p[1] + dy * 10 + (dx ? -4 : 4)]; };
+    if (a) { const s = off(pts[0], pts[1]); label(s[0], s[1], a); }
+    if (z) { const n = pts.length, e = off(pts[n - 1], pts[n - 2]); label(e[0], e[1], z); }
+  };
+  const V = (a, b, midY) => { const y = midY ?? (a[1] + b[1]) / 2; return [a, [a[0], y], [b[0], y], b]; };
+  const H = (a, b, midX) => { const x = midX ?? (a[0] + b[0]) / 2; return [a, [x, a[1]], [x, b[1]], b]; };
+
+  // People
+  line(V(P('User', 'b'), P('Role', 't')), '∞', '∞', '#93C5FD');
+  line(H(P('User', 'r', .2), P('Patient', 'l', .85)), '1', '1', '#93C5FD', '4 3');
+  // Doctor login link (dashed) runs above the boxes
+  { const a = P('User', 't', .8), b = P('Doctor', 't', .3); line([a, [a[0], -9], [b[0], -9], b], '1', '1', '#93C5FD', '4 3'); }
+  // Scheduling
+  line(V(P('Patient', 'b', .35), P('Appt', 't', .3)), '1', '∞', '#5EEAD4');
+  { const a = P('Doctor', 'b', .3), b = P('Appt', 't', .75); line(V(a, b), '1', '∞', '#5EEAD4'); }
+  line(H(P('Doctor', 'r', .3), P('DocSpec', 'l', .5)), '1', '∞', '#5EEAD4');
+  line(V(P('Spec', 'b'), P('DocSpec', 't')), '1', '∞', '#5EEAD4');
+  { const a = P('Doctor', 'r', .8), b = P('Sched', 'l', .5); line(H(a, b), '1', '∞', '#5EEAD4'); }
+  line(H(P('Appt', 'r', .4), P('Event', 'l', .5)), '1', '∞', '#5EEAD4');
+  // Notifications
+  line(H(P('Appt', 'l', .35), P('Notif', 'r', .55)), '1', '∞', '#FDA4AF');
+  line(V(P('Notif', 'b'), P('Read', 't')), '1', '∞', '#FDA4AF');
+  { const a = P('User', 'l', .5), b = P('Read', 'l', .55); line([a, [-9, a[1]], [-9, b[1]], b], '1', '∞', '#FDA4AF', '4 3'); }
+  // Clinical
+  line(V(P('Appt', 'b', .3), P('Visit', 't', .3)), '1', '1', '#C4B5FD');
+  line(V(P('Visit', 'b'), P('Med', 't')), '1', '∞', '#C4B5FD');
+  // Billing
+  { const a = P('Appt', 'b', .8), b = P('Inv', 't', .35); line(V(a, b), '1', '1', '#FCD34D'); }
+  line(V(P('Inv', 'b'), P('Item', 't')), '1', '∞', '#FCD34D');
+  line(H(P('Inv', 'r', .5), P('Pay', 'l', .5)), '1', '∞', '#FCD34D');
+  line(H(P('Svc', 'l', .5), P('Item', 'r', .5)), '1', '∞', '#FCD34D');
+})();
+</script>
+</body>
+</html>
