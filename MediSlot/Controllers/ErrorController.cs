@@ -39,6 +39,11 @@ namespace MediSlot.Controllers
                 500 => "An unexpected error occurred. Please try again or contact the administrator.",
                 _ => "The request could not be completed."
             };
+            // A failed page load can simply be tried again; a failed form post is not re-sent from here.
+            if (exception != null && HttpMethods.IsGet(Request.Method))
+            {
+                ViewBag.RetryUrl = exception.Path + Request.QueryString;
+            }
             return View();
         }
     }

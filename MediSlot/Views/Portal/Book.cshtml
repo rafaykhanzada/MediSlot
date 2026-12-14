@@ -164,7 +164,7 @@ else if (b.Step == 5 && d != null && b.Start is DateTime start)
                 <textarea id="note" name="Note" rows="3" maxlength="300" class="ms-input ms-textarea" placeholder="e.g. BP check, cough for a week"></textarea>
             </div>
             <p class="ms-pnote">The clinic confirms your request by SMS. Reminders are sent a day and an hour before.</p>
-            <button type="submit" class="ms-btn ms-btn--primary ms-btn--lg ms-btn--block" data-ms-submit-once><ms-icon name="calendar-check" size="18" />Request appointment</button>
+            <button type="submit" data-ms-busy-label="Requesting…" class="ms-btn ms-btn--primary ms-btn--lg ms-btn--block" data-ms-submit-once><ms-icon name="calendar-check" size="18" />Request appointment</button>
         </form>
     }
 }

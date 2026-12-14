@@ -22,6 +22,8 @@
     @RenderBody()
 
     @* vendor → theme → site *@
+    @* Shared polite live region: MediSlot.announce() (theme.js › Loading) *@
+    <div class="ms-sr-only" role="status" aria-live="polite" aria-atomic="true" data-ms-announcer></div>
     <script src="~/assets/vendor/jquery/jquery.min.js" asp-append-version="true"></script>
     <script src="~/assets/js/theme.js" asp-append-version="true"></script>
     <script src="~/assets/js/site.js" asp-append-version="true"></script>

@@ -169,8 +169,8 @@
 
         <div class="ms-formactions">
             <a class="ms-btn ms-btn--plain" href="@cancel">Cancel</a>
-            <button type="submit" class="ms-btn ms-btn--secondary" data-ms-save>Save patient</button>
-            <button type="submit" name="next" value="book" class="ms-btn ms-btn--primary" data-ms-save aria-describedby="pf-why">Save &amp; book appointment<ms-icon name="arrow-right" size="16" stroke="2.2" /></button>
+            <button type="submit" data-ms-busy-label="Saving…" class="ms-btn ms-btn--secondary" data-ms-save>Save patient</button>
+            <button type="submit" data-ms-busy-label="Saving…" name="next" value="book" class="ms-btn ms-btn--primary" data-ms-save aria-describedby="pf-why">Save &amp; book appointment<ms-icon name="arrow-right" size="16" stroke="2.2" /></button>
         </div>
         <p id="pf-why" class="ms-formactions__why" hidden></p>
     </form>
@@ -180,6 +180,12 @@
             <h2 class="ms-panel__title">Duplicate check</h2>
             <div class="ms-callout ms-callout--plain" data-ms-dup-state="none">
                 <ms-icon name="info" size="18" />Enter a complete CNIC to check for an existing record.
+            </div>
+            <div class="ms-callout ms-callout--plain" data-ms-dup-state="checking" hidden>
+                <span class="ms-spinner ms-spinner--sm" aria-hidden="true"></span>Checking for an existing record…
+            </div>
+            <div class="ms-callout ms-callout--plain" role="status" data-ms-dup-state="error" hidden>
+                <ms-icon name="info" size="18" />Couldn’t check right now. The CNIC is checked again when you save.
             </div>
             <div class="ms-callout ms-callout--success" role="status" data-ms-dup-state="clear" hidden>
                 <ms-icon name="circle-check" size="18" />No patient with this CNIC. Safe to register.

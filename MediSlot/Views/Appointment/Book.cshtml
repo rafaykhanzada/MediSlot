@@ -88,6 +88,7 @@
                     </form>
                     <div data-ms-live-results class="ms-bstep">
                         <div class="ms-listlabel">@(string.IsNullOrWhiteSpace(q.Q) ? "Recent & today" : "Matches")</div>
+                        <span class="ms-sr-only" data-ms-live-summary>@(Model.Patients.Count == 0 ? "No patient found" : $"{Model.Patients.Count} patient{(Model.Patients.Count == 1 ? "" : "s")} shown")</span>
                         @if (Model.Patients.Count == 0)
                         {
                             <div class="ms-dashedstate">
@@ -304,7 +305,7 @@
                         }
                         else
                         {
-                            <button type="submit" class="ms-btn ms-btn--primary ms-btn--lg" data-ms-submit-once><ms-icon name="check" size="18" stroke="2.4" />Confirm booking · Enter</button>
+                            <button type="submit" data-ms-busy-label="Booking…" class="ms-btn ms-btn--primary ms-btn--lg" data-ms-submit-once><ms-icon name="check" size="18" stroke="2.4" />Confirm booking · Enter</button>
                         }
                     </div>
                 </form>

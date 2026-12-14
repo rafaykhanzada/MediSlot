@@ -18,6 +18,7 @@
 /* Brand panel */
 .ms-login__brand {
     flex: 1 1 460px;
+    min-width: 0;
     background: var(--ms-teal-900);
     color: var(--ms-teal-50);
     padding: 56px;
@@ -118,6 +119,11 @@
 }
 
 /* Form side */
+/* Phones: the 56px panel padding left too little room and pushed the page 3px wider than a 360px screen */
+@media (max-width: 520px) {
+    .ms-login__brand { padding: 40px 24px; gap: 32px; }
+}
+
 .ms-login__main {
     flex: 999 1 560px;
     min-width: 0;
@@ -995,7 +1001,7 @@ a.ms-doccard:hover { border-color: var(--ms-border-hover); color: var(--ms-muted
 
 .ms-avlegend > span { display: flex; gap: 8px; align-items: center; }
 
-.ms-avwrap { overflow-x: auto; padding: 16px 20px 20px; }
+.ms-avwrap { position: relative; overflow-x: auto; padding: 16px 20px 20px; }
 
 .ms-avgrid {
     width: 100%;
@@ -1302,6 +1308,7 @@ a.ms-doccard:hover { border-color: var(--ms-border-hover); color: var(--ms-muted
     background: var(--ms-surface);
     border: 1px solid var(--ms-border);
     border-radius: var(--ms-radius-lg);
+    position: relative;
     overflow-x: auto;
 }
 .ms-cal__inner { min-width: 960px; }
@@ -1514,7 +1521,7 @@ a.ms-doccard:hover { border-color: var(--ms-border-hover); color: var(--ms-muted
 .ms-dxchips { display: flex; gap: 8px; flex-wrap: wrap; }
 .ms-dxchip { height: 30px; padding: 0 12px; border-radius: var(--ms-radius-sm); background: #EEF2FF; color: #3730A3; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; }
 
-.ms-rxwrap { overflow-x: auto; border: 1px solid var(--ms-border); border-radius: var(--ms-radius-md); }
+.ms-rxwrap { position: relative; overflow-x: auto; border: 1px solid var(--ms-border); border-radius: var(--ms-radius-md); }
 .ms-rx { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
 .ms-rx thead tr { background: var(--ms-page); text-align: left; font-size: 12px; color: var(--ms-muted); }
 .ms-rx th { padding: 10px; font-weight: 600; }
@@ -1654,6 +1661,20 @@ label.ms-billextra { cursor: pointer; }
 .ms-invoice__sign { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; text-align: right; }
 .ms-invoice__line { width: 180px; border-bottom: 1px solid var(--ms-text); height: 40px; }
 .ms-invoice__footer { font-size: 12px; color: var(--ms-muted); text-align: center; }
+
+/* Narrow screens only (print keeps the A4 layout): the 64px page margins and the two-column
+   header/parties/footer don't fit a phone, and pushed the page wider than the screen. */
+@media screen and (max-width: 640px) {
+    .ms-invoice { padding: 32px 20px; min-height: 0; gap: 24px; margin: 12px auto 24px; }
+    .ms-invoice__head { flex-wrap: wrap; gap: 16px; }
+    .ms-invoice__id { text-align: left; }
+    .ms-invoice__title { font-size: 24px; }
+    .ms-invoice__parties,
+    .ms-invoice__foot { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .ms-invoice__table .ms-invoice__amt { width: auto; }
+    .ms-invoice__sum { width: 100%; }
+    .ms-invoice__sign { align-items: flex-start; text-align: left; }
+}
 
 @media print {
     @page { size: A4; margin: 0; }
@@ -1921,7 +1942,7 @@ a.ms-pdue:hover { background: #FFE4E6; }
 .ms-psteps__item { padding-top: 8px; border-top: 3px solid var(--ms-slate-200); font-size: 12px; font-weight: 600; color: var(--ms-muted); }
 .ms-psteps__item.is-done { border-color: #5EEAD4; color: var(--ms-text-label); }
 .ms-psteps__item.is-current { border-color: #0F766E; color: #0F766E; }
-.ms-ppills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.ms-ppills { position: relative; display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 .ms-ppills::-webkit-scrollbar { display: none; }
 .ms-ppills__item { flex: none; min-height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: var(--ms-radius-pill); border: 1px solid var(--ms-border); background: var(--ms-surface); font-size: 13.5px; font-weight: 600; color: var(--ms-text-label); text-decoration: none; }
 .ms-ppills__item[aria-current="true"] { background: #134E4A; border-color: #134E4A; color: #F0FDFA; }

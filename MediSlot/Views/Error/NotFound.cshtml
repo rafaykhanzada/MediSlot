@@ -12,7 +12,13 @@
             <strong class="ms-state__title">@ViewBag.Title</strong>
             <span class="ms-state__text">@ViewBag.Detail</span>
             <span class="ms-state__text ms-num">Error @code</span>
-            <a href="~/" class="ms-btn @(isError ? "ms-btn--secondary" : "ms-btn--primary") ms-btn--sm ms-state__action">Go to dashboard</a>
+            <div class="ms-state__actions">
+                @if (ViewBag.RetryUrl is string retry)
+                {
+                    <a href="@retry" class="ms-btn ms-btn--primary ms-btn--sm">Try again</a>
+                }
+                <a href="~/" class="ms-btn @(isError ? "ms-btn--secondary" : "ms-btn--primary") ms-btn--sm">Go to dashboard</a>
+            </div>
         </div>
     </div>
 </div>

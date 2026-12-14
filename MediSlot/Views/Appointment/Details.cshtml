@@ -65,7 +65,7 @@
         <span class="ms-num">@Model.Code</span>
     </nav>
     <div class="ms-detailbar__side">
-        <span class="ms-num" data-ms-synced="@Model.LoadedAt.ToString("yyyy-MM-ddTHH:mm:ss")" data-ms-opened="@Fmt.Time(Model.LoadedAt)">Live</span>
+        <span class="ms-updated">Updated <time class="ms-num" datetime="@Model.LoadedAt.ToString("yyyy-MM-ddTHH:mm")">@Fmt.Time(Model.LoadedAt)</time><span aria-hidden="true">·</span><a class="ms-updated__refresh" href="@(Context.Request.Path + Context.Request.QueryString)">Refresh</a></span>
         @if (Model.NextId is int next)
         {
             <a href="/appointment/details?id=@next" class="ms-btn ms-btn--secondary ms-btn--h36">Next patient<ms-icon name="chevron-right" size="14" stroke="2.2" /></a>
@@ -254,7 +254,7 @@
                 <form method="post" action="/appointment/remind" class="ms-sidecard__form">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" value="@Model.Id" />
-                    <button type="submit" class="ms-btn ms-btn--secondary ms-btn--h36 ms-btn--block"><ms-icon name="bell" size="16" />Send reminder now</button>
+                    <button type="submit" data-ms-busy-label="Sending…" class="ms-btn ms-btn--secondary ms-btn--h36 ms-btn--block"><ms-icon name="bell" size="16" />Send reminder now</button>
                 </form>
             }
         </section>
@@ -313,7 +313,7 @@
             </div>
             <div class="ms-modal__actions">
                 <button type="button" class="ms-btn ms-btn--secondary" data-ms-modal-close>Keep appointment</button>
-                <button type="submit" class="ms-btn ms-btn--danger" disabled data-ms-choice-submit>Cancel appointment</button>
+                <button type="submit" data-ms-busy-label="Cancelling…" class="ms-btn ms-btn--danger" disabled data-ms-choice-submit>Cancel appointment</button>
             </div>
         </form>
     </div>
@@ -338,7 +338,7 @@
             </div>
             <div class="ms-modal__actions">
                 <button type="button" class="ms-btn ms-btn--secondary" data-ms-modal-close>Go back</button>
-                <button type="submit" class="ms-btn ms-btn--rose" data-ms-submit-once>Mark No-show</button>
+                <button type="submit" data-ms-busy-label="Saving…" class="ms-btn ms-btn--rose" data-ms-submit-once>Mark No-show</button>
             </div>
         </form>
     </div>
@@ -378,7 +378,7 @@
             }
             <div class="ms-modal__actions">
                 <button type="button" class="ms-btn ms-btn--secondary" data-ms-modal-close>Cancel</button>
-                <button type="submit" class="ms-btn ms-btn--primary" disabled data-ms-choice-submit data-ms-choice-template="Move to {label}">Move to new time</button>
+                <button type="submit" data-ms-busy-label="Moving…" class="ms-btn ms-btn--primary" disabled data-ms-choice-submit data-ms-choice-template="Move to {label}">Move to new time</button>
             </div>
         </form>
     </div>

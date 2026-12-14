@@ -376,7 +376,7 @@ a.msd-side__link:hover { color: var(--ms-text); background: var(--ms-highlight);
 }
 
 /* Tables */
-.msd-tablewrap { overflow-x: auto; }
+.msd-tablewrap { position: relative; overflow-x: auto; }
 .msd-table {
     width: 100%; min-width: 600px; border-collapse: separate; border-spacing: 0; overflow: clip;
     border: 1px solid var(--ms-border); border-radius: var(--ms-radius-lg); background: var(--ms-surface); font-size: 14px;

@@ -136,6 +136,6 @@
 
     <div class="ms-formactions">
         <a class="ms-btn ms-btn--plain" href="@cancel">Cancel</a>
-        <button type="submit" class="ms-btn ms-btn--primary">@(isNew ? "Add doctor" : "Save changes")</button>
+        <button type="submit" class="ms-btn ms-btn--primary" data-ms-busy-label="@(isNew ? "Adding doctor…" : "Saving…")">@(isNew ? "Add doctor" : "Save changes")</button>
     </div>
 </form>

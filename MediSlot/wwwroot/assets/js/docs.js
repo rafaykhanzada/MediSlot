@@ -214,6 +214,11 @@
             var data = new FormData(fb);
             data.set('helpful', helpful || 'true');
             var thanks = $('[data-docs-thanks]');
+            // The clicked answer shows it's working; a second click waits for this post
+            if (fb.__sending) { return; }
+            fb.__sending = true;
+            var clicked = $('button[name="helpful"][value="' + (helpful || 'true') + '"]', fb);
+            if (window.MediSlot && MediSlot.busyButton) { MediSlot.busyButton(clicked, true); }
             fetch(fb.action, { method: 'POST', body: data, headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
                 .then(function (res) {
                     if (!res.ok) { throw new Error('HTTP ' + res.status); }

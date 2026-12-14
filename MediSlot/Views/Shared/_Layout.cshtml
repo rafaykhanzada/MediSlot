@@ -53,6 +53,58 @@
         <div class="ms-drawer__backdrop" data-ms-drawer-close></div>
         <aside class="ms-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="nc-h" data-ms-drawer-body></aside>
     </div>
+    @* Shown in the slide-over while it loads (only if that takes longer than --ms-busy-delay): the real
+       header, so it can be closed, over rows shaped like notifications. Also the frame for a load error. *@
+    <template id="ms-drawer-skeleton">
+        <div class="ms-nc ms-nc--panel">
+            <div class="ms-nc__head ms-nc__head--loading">
+                <div class="ms-nc__row">
+                    <div class="ms-nc__heading">
+                        <h1 id="nc-h" class="ms-nc__title" tabindex="-1">Notifications</h1>
+                    </div>
+                    <button type="button" class="ms-nc__close" data-ms-drawer-close aria-label="Close notifications"><ms-icon name="x" size="18" /></button>
+                </div>
+            </div>
+            <div class="ms-nc__list" data-ms-drawer-slot>
+                <ul class="ms-nc__items" aria-hidden="true">
+                <li class="ms-nc__item">
+                    <span class="ms-skel ms-skel--circle ms-skel--icon"></span>
+                    <div class="ms-nc__body">
+                        <span class="ms-skel ms-skel--title ms-skel--w70"></span>
+                        <span class="ms-skel ms-skel--line ms-skel--w85"></span>
+                        <span class="ms-skel ms-skel--line ms-skel--w30"></span>
+                    </div>
+                </li>
+                <li class="ms-nc__item">
+                    <span class="ms-skel ms-skel--circle ms-skel--icon"></span>
+                    <div class="ms-nc__body">
+                        <span class="ms-skel ms-skel--title ms-skel--w45"></span>
+                        <span class="ms-skel ms-skel--line ms-skel--w70"></span>
+                        <span class="ms-skel ms-skel--line ms-skel--w30"></span>
+                    </div>
+                </li>
+                <li class="ms-nc__item">
+                    <span class="ms-skel ms-skel--circle ms-skel--icon"></span>
+                    <div class="ms-nc__body">
+                        <span class="ms-skel ms-skel--title ms-skel--w70"></span>
+                        <span class="ms-skel ms-skel--line ms-skel--w85"></span>
+                        <span class="ms-skel ms-skel--line ms-skel--w30"></span>
+                    </div>
+                </li>
+                <li class="ms-nc__item">
+                    <span class="ms-skel ms-skel--circle ms-skel--icon"></span>
+                    <div class="ms-nc__body">
+                        <span class="ms-skel ms-skel--title ms-skel--w45"></span>
+                        <span class="ms-skel ms-skel--line ms-skel--w70"></span>
+                        <span class="ms-skel ms-skel--line ms-skel--w30"></span>
+                    </div>
+                </li>
+                </ul>
+            </div>
+        </div>
+    </template>
+    @* Shared polite live region: MediSlot.announce() (theme.js › Loading) *@
+    <div class="ms-sr-only" role="status" aria-live="polite" aria-atomic="true" data-ms-announcer></div>
 
     @* vendor → theme → site *@
     <script src="~/assets/vendor/jquery/jquery.min.js" asp-append-version="true"></script>

@@ -82,7 +82,7 @@
         <div class="ms-card__head">
             <div class="ms-card__heading">
                 <h2 id="queue-h" class="ms-card__title">Live appointment queue</h2>
-                <span class="ms-live">Live</span>
+                <span class="ms-updated">Updated <time class="ms-num" datetime="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")">@Fmt.Time(DateTime.Now)</time><span aria-hidden="true">·</span><a class="ms-updated__refresh" href="@(Context.Request.Path + Context.Request.QueryString)">Refresh</a></span>
             </div>
             <nav aria-label="Filter by status" class="ms-pills">
                 @foreach (var (key, label) in filters)

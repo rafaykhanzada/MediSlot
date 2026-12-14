@@ -131,8 +131,8 @@
                 }
 
                 <div class="ms-formactions ms-formactions--end">
-                    <button type="submit" name="Action" value="save" class="ms-btn ms-btn--secondary" data-ms-submit-once>Save draft</button>
-                    <button type="submit" name="Action" value="complete" class="ms-btn ms-btn--primary" data-ms-submit-once><ms-icon name="circle-check" size="18" />Save &amp; complete visit</button>
+                    <button type="submit" data-ms-busy-label="Saving…" name="Action" value="save" class="ms-btn ms-btn--secondary" data-ms-submit-once>Save draft</button>
+                    <button type="submit" data-ms-busy-label="Completing…" name="Action" value="complete" class="ms-btn ms-btn--primary" data-ms-submit-once><ms-icon name="circle-check" size="18" />Save &amp; complete visit</button>
                 </div>
             </form>
         }
@@ -329,7 +329,7 @@
                                 <option value="@m">@PaymentMethod.Label(m)</option>
                             }
                         </select>
-                        <button type="submit" class="ms-btn ms-btn--primary ms-btn--lg ms-payform__btn" data-ms-submit-once>Collect PKR @Num(inv.Balance)</button>
+                        <button type="submit" data-ms-busy-label="Collecting…" class="ms-btn ms-btn--primary ms-btn--lg ms-payform__btn" data-ms-submit-once>Collect PKR @Num(inv.Balance)</button>
                     </form>
                 }
             </div>

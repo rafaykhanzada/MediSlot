@@ -39,11 +39,23 @@
         };
     }
 
-    /* ---------------- Live filter forms: [data-ms-live] → replaces [data-ms-live-results] ---------------- */
+    /* ---------------- Live filter forms: [data-ms-live] → replaces [data-ms-live-results] ----------------
+       The old results stay, dimmed, while new ones load; a spinner sits in the search box. A newer search
+       aborts the older request, so a slow stale response can't overwrite fresh results. On failure the old
+       results stay and an inline error offers Try again. */
     document.querySelectorAll('form[data-ms-live]').forEach(function (form) {
         var card = form.parentElement;
         var clear = form.querySelector('[data-ms-live-clear]');
         var search = form.querySelector('input[name="q"]');
+        var box = search && search.closest('.ms-searchbox, .ms-bigsearch');
+        var spin = null;
+        if (box) {
+            spin = MS.spinner('sm');
+            spin.classList.add('ms-live-spin');
+            spin.hidden = true;
+            box.appendChild(spin);
+        }
+        var inflight = null;
         var seq = 0;
 
         function refresh() {
@@ -55,18 +67,34 @@
             var qs = params.toString();
             var url = form.getAttribute('action') + (qs ? '?' + qs : '');
             var mine = ++seq;
+            var target = card.querySelector('[data-ms-live-results]');
+            if (!target) { return; }
+            if (inflight) { inflight.abort(); }
+            inflight = new AbortController();
             if (clear && search) { clear.hidden = !search.value; }
-            fetch(url, { headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' })
-                .then(function (r) { return r.text(); })
-                .then(function (html) {
-                    if (mine !== seq) { return; }
-                    var doc = new DOMParser().parseFromString(html, 'text/html');
-                    var fresh = doc.querySelector('[data-ms-live-results]');
-                    var target = card.querySelector('[data-ms-live-results]');
-                    if (fresh && target) { target.innerHTML = fresh.innerHTML; }
-                    history.replaceState(null, '', url);
-                })
-                .catch(function () { form.submit(); });
+            var work = MS.request(url, { headers: { 'X-Requested-With': 'fetch' }, signal: inflight.signal })
+                .then(function (r) { return r.text(); });
+            MS.busy(target, work, {
+                onShow: function () { target.classList.add('ms-is-loading'); if (spin) { spin.hidden = false; if (clear) { clear.classList.add('is-covered'); } } },
+                onHide: function () { if (spin) { spin.hidden = true; if (clear) { clear.classList.remove('is-covered'); } } }
+            }).then(function (html) {
+                if (mine !== seq) { return; }
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var fresh = doc.querySelector('[data-ms-live-results]');
+                if (!fresh) { return; }
+                var summary = fresh.querySelector('[data-ms-live-summary], [aria-live]');
+                // One announcement per search, through the shared live region
+                fresh.querySelectorAll('[aria-live]').forEach(function (el) { el.removeAttribute('aria-live'); });
+                target.innerHTML = fresh.innerHTML;
+                history.replaceState(null, '', url);
+                if (summary) { MS.announce(summary.textContent.replace(/\s+/g, ' ').trim()); }
+            }, function (err) {
+                if (err.kind === 'aborted' || mine !== seq) { return; }
+                MS.inlineError(target, {
+                    text: 'Results didn’t update. ' + MS.failureText(err),
+                    retry: function () { refresh(); if (search) { search.focus(); } }
+                });
+            });
         }
 
         form.addEventListener('input', debounce(function (e) { if (e.target.matches('input')) { refresh(); } }, 250));
@@ -192,8 +220,10 @@
         var checkDup = debounce(function () {
             var value = cnic.value;
             if (!/^\d{5}-\d{7}-\d$/.test(value)) { return; }
-            fetch(checkUrl + '?cnic=' + encodeURIComponent(value) + '&id=' + encodeURIComponent(patientId), { credentials: 'same-origin' })
-                .then(function (r) { return r.json(); })
+            var work = MS.request(checkUrl + '?cnic=' + encodeURIComponent(value) + '&id=' + encodeURIComponent(patientId))
+                .then(function (r) { return r.json(); });
+            // "Checking…" only if the answer takes longer than the busy delay
+            MS.busy(dupBox, work, { onShow: function () { if (cnic.value === value) { showDup('checking'); } } })
                 .then(function (res) {
                     if (cnic.value !== value) { return; }
                     dup = { found: !!res.found, cnic: value };
@@ -207,7 +237,10 @@
                     }
                     update();
                 })
-                .catch(function () { /* the server re-checks on save */ });
+                .catch(function () {
+                    // The server re-checks on save, so this is a heads-up, not a blocker
+                    if (cnic.value === value) { showDup('error'); }
+                });
         }, 200);
 
         name.addEventListener('input', update);
@@ -314,17 +347,12 @@
             if (e.key === 'Enter') {
                 var form = document.querySelector('[data-ms-confirm-form]');
                 var btn = form && form.querySelector('[data-ms-submit-once]');
-                if (btn && !btn.disabled && !e.target.closest('a, button')) { e.preventDefault(); form.requestSubmit(btn); }
+                if (btn && !btn.disabled && btn.getAttribute('aria-disabled') !== 'true' && !e.target.closest('a, button')) { e.preventDefault(); form.requestSubmit(btn); }
             }
         });
     })();
 
-    /* ---------------- Submit buttons that must not double-post ---------------- */
-    document.addEventListener('submit', function (e) {
-        var btn = e.target.querySelector('[data-ms-submit-once]');
-        if (!btn || e.defaultPrevented) { return; }
-        setTimeout(function () { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }, 0);
-    });
+    /* Submit-once for every POST form (and [data-ms-submit-once], kept for compatibility) lives in theme.js › Loading. */
 
     /* ---------------- Doctors › weekly availability grid ---------------- */
     document.querySelectorAll('[data-ms-availability]').forEach(function (form) {
@@ -357,7 +385,7 @@
             }
             if (save) {
                 save.disabled = changes === 0;
-                save.textContent = changes ? 'Save ' + changes + ' change' + (changes > 1 ? 's' : '') : 'Save changes';
+                MS.setButtonText(save, changes ? 'Save ' + changes + ' change' + (changes > 1 ? 's' : '') : 'Save changes');
             }
             if (reset) { reset.disabled = changes === 0; }
         }
@@ -378,25 +406,33 @@
         form.addEventListener('change', function (e) {
             if (e.target.type !== 'radio') { return; }
             submit.disabled = false;
-            if (template) { submit.textContent = template.replace('{label}', e.target.getAttribute('data-label') || e.target.value); }
+            if (template) { MS.setButtonText(submit, template.replace('{label}', e.target.getAttribute('data-label') || e.target.value)); }
         });
     });
 
-    /* ---------------- Appointment detail: "Live" → "Opened 4:55 PM · last synced 6 min ago" ---------------- */
-    document.querySelectorAll('[data-ms-synced]').forEach(function (el) {
-        var opened = new Date(el.getAttribute('data-ms-synced'));
-        if (isNaN(opened)) { return; }
-        var label = el.getAttribute('data-ms-opened');
-        function tick() {
-            var mins = Math.floor((Date.now() - opened.getTime()) / 60000);
-            el.textContent = mins < 1 ? 'Live' : 'Opened ' + label + ' · last synced ' + mins + ' min ago';
-        }
-        tick();
-        setInterval(tick, 30000);
-    });
     /* ---------------- GET forms that apply on change (queue doctor picker) ---------------- */
     document.querySelectorAll('form[data-ms-autosubmit]').forEach(function (form) {
-        form.addEventListener('change', function () { form.submit(); });
+        form.addEventListener('change', function (e) {
+            form.submit();
+            // The page is reloading; after the busy delay show that beside a picker, or dim the form
+            // (bill extras). The next page replaces it.
+            if (form.hasAttribute('aria-busy')) { return; }
+            var spin = null;
+            if (e.target.matches('select')) {
+                spin = MS.spinner('sm');
+                spin.classList.add('ms-autosubmit-spin');
+                spin.hidden = true;
+                e.target.insertAdjacentElement('afterend', spin);
+            }
+            MS.busy(form, new Promise(function () { }), spin ? { onShow: function () { spin.hidden = false; } } : null);
+        });
+    });
+    window.addEventListener('pageshow', function (e) {
+        if (!e.persisted) { return; }
+        document.querySelectorAll('.ms-autosubmit-spin').forEach(function (s) { s.remove(); });
+        document.querySelectorAll('form[data-ms-autosubmit][aria-busy]').forEach(function (f) {
+            f.removeAttribute('aria-busy'); f.classList.remove('ms-is-loading'); f.__msBusyCount = 0; f.__msShownAt = 0;
+        });
     });
     /* ---------------- Page shortcuts: [data-ms-shortcut="n"] (dashboard N / B) ---------------- */
     document.addEventListener('keydown', function (e) {
@@ -457,16 +493,62 @@
         });
     }
 
+    /* Loading in place: the first open shows the panel's header over skeleton rows (template
+       #ms-drawer-skeleton in _Layout); later reloads keep the list, dimmed. Failures keep whatever is
+       there and add an inline error with Try again. */
+    var panelCtl = null;
+    var panelUrl = '/notification/panel';
+
+    function focusPanelHead() {
+        var h = drawerBody.querySelector('#nc-h');
+        if (h) { h.focus(); }
+    }
+
+    function panelShell() {
+        var tpl = document.getElementById('ms-drawer-skeleton');
+        drawerBody.innerHTML = '';
+        if (tpl) { drawerBody.appendChild(tpl.content.cloneNode(true)); }
+        return drawerBody.querySelector('[data-ms-drawer-slot]') || drawerBody;
+    }
+
     function loadPanel(url, init) {
-        drawerBody.setAttribute('aria-busy', 'true');
-        return fetch(url, Object.assign({ credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } }, init || {}))
+        if (panelCtl) { panelCtl.abort(); }
+        panelCtl = new AbortController();
+        var isGet = !init || !init.method || init.method === 'GET';
+        var hasContent = !!drawerBody.querySelector('.ms-nc[data-ms-panel-url]');
+        var list = function () { return drawerBody.querySelector('.ms-nc__list'); };
+        var work = MS.request(url, Object.assign({ headers: { 'X-Requested-With': 'fetch' }, signal: panelCtl.signal }, init || {}))
             .then(function (r) {
-                if (!r.ok || r.redirected && r.url.indexOf('/notification/') === -1) { throw new Error('panel ' + r.status); }
+                // Signed out meanwhile: the full page handles the redirect to sign-in
+                if (r.redirected && r.url.indexOf('/notification/') === -1) { var e = new Error('redirected'); e.kind = 'redirect'; throw e; }
                 return r.text();
-            })
-            .then(function (html) { drawerBody.innerHTML = html; syncUnread(); })
-            .catch(function () { window.location.href = '/notification/index'; })
-            .finally(function () { drawerBody.removeAttribute('aria-busy'); });
+            });
+        return MS.busy(drawerBody, work, {
+            onShow: function () {
+                if (hasContent) { var l = list(); if (l) { l.classList.add('ms-is-loading'); } }
+                else { panelShell(); focusPanelHead(); }
+            },
+            onHide: function () { var l = list(); if (l) { l.classList.remove('ms-is-loading'); } }
+        }).then(function (html) {
+            drawerBody.innerHTML = html;
+            var rootEl = drawerBody.querySelector('[data-ms-panel-url]');
+            if (rootEl) { panelUrl = rootEl.getAttribute('data-ms-panel-url'); }
+            syncUnread();
+            if (hasContent) { MS.announce('Notifications updated'); }
+            return true;
+        }, function (err) {
+            if (err.kind === 'aborted') { return false; }
+            if (err.kind === 'redirect') { window.location.href = '/notification/index'; return false; }
+            var slot = drawerBody.querySelector('.ms-nc__list') || panelShell();
+            if (slot.hasAttribute('data-ms-drawer-slot')) { slot.innerHTML = ''; }
+            // A failed POST (mark read) is not re-sent: Try again reloads the panel to show what stuck.
+            MS.inlineError(slot, {
+                text: (isGet ? 'Notifications didn’t load. ' : 'That change wasn’t saved. ') + MS.failureText(err),
+                retry: function () { loadPanel(isGet ? url : panelUrl).then(function (ok) { if (ok) { focusPanelHead(); } }); },
+                link: { label: 'Open the notifications page', href: '/notification/index' }
+            });
+            return false;
+        });
     }
 
     function closeDrawer() {
@@ -488,9 +570,8 @@
             if (toastEl && toastEl.parentNode) { toastEl.parentNode.removeChild(toastEl); }
             drawer.hidden = false;
             document.body.classList.add('ms-noscroll');
-            loadPanel(opener.getAttribute('data-ms-drawer-open')).then(function () {
-                var h = drawerBody.querySelector('#nc-h');
-                if (h) { h.focus(); }
+            loadPanel(opener.getAttribute('data-ms-drawer-open')).then(function (ok) {
+                if (ok || !drawerBody.contains(document.activeElement)) { focusPanelHead(); }
             });
         });
         drawer.addEventListener('click', function (e) {

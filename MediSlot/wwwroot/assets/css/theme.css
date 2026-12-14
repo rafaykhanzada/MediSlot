@@ -388,11 +388,27 @@
     --ms-toast-info-bg: #DBEAFE;     --ms-toast-info-fg: #1D4ED8;     --ms-toast-info-bar: #2563EB;
     --ms-toast-warning-bg: #FEF3C7;  --ms-toast-warning-fg: #B45309;  --ms-toast-warning-bar: #D97706;
     --ms-toast-danger-bg: #FEE2E2;   --ms-toast-danger-fg: #B91C1C;   --ms-toast-danger-bar: #DC2626;
+    /* Toast card (tint fades from the left into the surface; edge = border + bottom lip; icon = outline glyph) */
+    --ms-toast-success-tint: #ECFDF3; --ms-toast-success-edge: #BBF7D0; --ms-toast-success-icon: #16A34A;
+    --ms-toast-info-tint: #ECFEFF;    --ms-toast-info-edge: #BAE6FD;    --ms-toast-info-icon: #0284C7;
+    --ms-toast-warning-tint: #FFF4EB; --ms-toast-warning-edge: #FED7AA; --ms-toast-warning-icon: #EA580C;
+    --ms-toast-danger-tint: #FFF0EE;  --ms-toast-danger-edge: #FECACA;  --ms-toast-danger-icon: #DC2626;
     --ms-toast-track: #F1F5F9;
     --ms-toast-hover: #F1F5F9;
     --ms-toast-meta: #64748B;
     --ms-live: #16A34A;
     --ms-alert-count: #BE123C;
+
+    /* Loading & progress (shared components in components.css › Loading; timings read by theme.js) */
+    --ms-busy-delay: 300ms;          /* wait this long before showing any indicator */
+    --ms-busy-min: 400ms;            /* once shown, keep it at least this long */
+    --ms-dur-fast: 200ms;            /* fades for dimming and state swaps */
+    --ms-loading-dim: 0.55;          /* stale content while a refresh is in flight */
+    --ms-skel-base: var(--ms-slate-200);
+    --ms-skel-shine: var(--ms-slate-100);
+    --ms-error-bg: var(--ms-danger-soft);
+    --ms-error-border: var(--ms-danger-border);
+    --ms-error-fg: var(--ms-danger-hover);
 
     /* App chrome (sidebar + top bar) */
     --ms-chrome-bg: #FFFFFF;
@@ -503,9 +519,19 @@
     --ms-toast-info-bg: rgba(59, 130, 246, 0.18);    --ms-toast-info-fg: #93C5FD;     --ms-toast-info-bar: #3B82F6;
     --ms-toast-warning-bg: rgba(245, 158, 11, 0.16); --ms-toast-warning-fg: #FCD34D;  --ms-toast-warning-bar: #F59E0B;
     --ms-toast-danger-bg: rgba(239, 68, 68, 0.16);   --ms-toast-danger-fg: #FCA5A5;   --ms-toast-danger-bar: #EF4444;
+    --ms-toast-success-tint: rgba(34, 197, 94, 0.12);  --ms-toast-success-edge: rgba(34, 197, 94, 0.35);  --ms-toast-success-icon: #4ADE80;
+    --ms-toast-info-tint: rgba(14, 165, 233, 0.12);    --ms-toast-info-edge: rgba(14, 165, 233, 0.35);    --ms-toast-info-icon: #38BDF8;
+    --ms-toast-warning-tint: rgba(249, 115, 22, 0.12); --ms-toast-warning-edge: rgba(249, 115, 22, 0.35); --ms-toast-warning-icon: #FB923C;
+    --ms-toast-danger-tint: rgba(239, 68, 68, 0.12);   --ms-toast-danger-edge: rgba(239, 68, 68, 0.35);   --ms-toast-danger-icon: #F87171;
     --ms-toast-track: #1F2937;
     --ms-toast-hover: #1F2937;
     --ms-toast-meta: #94A3B8;
+
+    --ms-skel-base: var(--ms-border);
+    --ms-skel-shine: var(--ms-border-strong);
+    --ms-error-bg: var(--ms-toast-danger-bg);
+    --ms-error-border: #7F1D1D;
+    --ms-error-fg: var(--ms-toast-danger-fg);
 }
 
 /* --------------------------------------------------------------------------

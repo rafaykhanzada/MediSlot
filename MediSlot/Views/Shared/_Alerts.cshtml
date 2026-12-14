@@ -2,7 +2,7 @@
 @using Core.Contants
 
 @* TempData alerts (this.Success / Danger / Warning / Information / Toast) as the design's toasts
-   (Design system › Toasts): a neutral card with one tinted icon, title + "Just now", what it means, a
+   (Design system › Toasts): a card washed with its tone from the left, an outline icon in that tone, title + "Just now", what it means, a
    reference line and at most two actions. Fixed top-right, newest on top, at most three (theme.js).
    Success, info and warning close after 6 s (paused on hover/focus); errors stay and use role="alert".
    G15: _Layout does not render this — every view calls it itself. *@
@@ -13,12 +13,12 @@
     @foreach (var alert in Enumerable.Reverse(alerts))
     {
         var kind = alert.AlertStyle == AlertStyles.Information ? "info" : alert.AlertStyle;
-        var icon = kind switch { "success" => "check", "info" => "mark-info", _ => "mark-alert" };
+        var icon = kind switch { "success" => "circle-check", "info" => "info", "warning" => "alert", _ => "alert-circle" };
         var timed = kind != "danger";
         var (title, body) = alert.Text();
         <div class="ms-toast ms-toast--@kind" role="@(timed ? "status" : "alert")" aria-atomic="true" data-ms-toast data-ms-timed="@(timed ? "true" : null)">
             <div class="ms-toast__main">
-                <span class="ms-toast__icon"><ms-icon name="@icon" size="16" stroke="2.4" /></span>
+                <span class="ms-toast__icon"><ms-icon name="@icon" size="24" stroke="2" /></span>
                 <div class="ms-toast__body">
                     <div class="ms-toast__head">
                         <strong class="ms-toast__title">@title</strong>

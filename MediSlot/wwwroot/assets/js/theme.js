@@ -71,7 +71,7 @@
     }
 
     /* ---------------- Toasts (Design system › Toasts) ---------------- */
-    var TOAST_ICONS = { success: 'check', info: 'mark-info', warning: 'mark-alert', danger: 'mark-alert' };
+    var TOAST_ICONS = { success: 'circle-check', info: 'info', warning: 'alert', danger: 'alert-circle' };
     var TOAST_MS = 6000;
     var TOAST_MAX = 3;
 
@@ -157,7 +157,7 @@
 
         var ic = document.createElement('span');
         ic.className = 'ms-toast__icon';
-        ic.appendChild(icon(TOAST_ICONS[kind] || 'mark-info', 16, 2.4));
+        ic.appendChild(icon(TOAST_ICONS[kind] || 'info', 24, 2));
 
         var body = document.createElement('div');
         body.className = 'ms-toast__body';
@@ -231,6 +231,273 @@
         c.querySelectorAll('[data-ms-toast]').forEach(armToast);
     });
 
+    /* ---------------- Loading (components.css › Loading) ----------------
+       Shared pieces for every wait in the app; no page draws its own spinner.
+       HIG progress-indicators.md › Best practices, loading.md › Showing progress,
+       buttons.md › Mobile (activity indicator in the button), voiceover.md › Navigation. */
+    function msToken(name, fallback) {
+        var v = parseFloat(getComputedStyle(root).getPropertyValue(name));
+        return isNaN(v) ? fallback : v;
+    }
+    var BUSY_DELAY = msToken('--ms-busy-delay', 300);   // show nothing for fast responses
+    var BUSY_MIN = msToken('--ms-busy-min', 400);       // once shown, no flicker
+    var REQUEST_TIMEOUT = 15000;
+
+    function spinner(size) {
+        var s = document.createElement('span');
+        s.className = 'ms-spinner' + (size === 'sm' ? ' ms-spinner--sm' : '');
+        s.setAttribute('aria-hidden', 'true');
+        return s;
+    }
+
+    // One polite live region per layout ([data-ms-announcer]); created here if a page lacks it.
+    function announcer() {
+        var el = document.querySelector('[data-ms-announcer]');
+        if (!el) {
+            el = document.createElement('div');
+            el.className = 'ms-sr-only';
+            el.setAttribute('role', 'status');
+            el.setAttribute('aria-live', 'polite');
+            el.setAttribute('aria-atomic', 'true');
+            el.setAttribute('data-ms-announcer', '');
+            document.body.appendChild(el);
+        }
+        return el;
+    }
+    var announceTimer = null;
+    function announce(text) {
+        var el = announcer();
+        clearTimeout(announceTimer);
+        el.textContent = '';
+        // Cleared first, so the same message twice in a row is still read
+        announceTimer = setTimeout(function () { el.textContent = text; }, 60);
+    }
+
+    /**
+     * Mark a region busy while `work` (a promise) runs. aria-busy goes on at once; the visible
+     * state (default: dimmed via .ms-is-loading) only after BUSY_DELAY, and then stays at least
+     * BUSY_MIN. Resolves or rejects with the work's own result once the indicator is gone.
+     * @param {Element} el
+     * @param {Promise} work
+     * @param {Object} [opts] { delay, min, onShow, onHide }
+     */
+    function busy(el, work, opts) {
+        opts = opts || {};
+        var delay = opts.delay != null ? opts.delay : BUSY_DELAY;
+        var min = opts.min != null ? opts.min : BUSY_MIN;
+        // Counted per region, so overlapping requests (a newer search) share one indicator
+        el.__msBusyCount = (el.__msBusyCount || 0) + 1;
+        el.setAttribute('aria-busy', 'true');
+        var timer = setTimeout(function () {
+            if (!el.__msShownAt) { el.__msShownAt = Date.now(); }
+            if (opts.onShow) { opts.onShow(); } else { el.classList.add('ms-is-loading'); }
+        }, delay);
+        function finish(skipHold) {
+            clearTimeout(timer);
+            el.__msBusyCount = Math.max(0, el.__msBusyCount - 1);
+            var last = el.__msBusyCount === 0;
+            var shownAt = el.__msShownAt;
+            var wait = last && shownAt && !skipHold ? Math.max(0, min - (Date.now() - shownAt)) : 0;
+            return new Promise(function (resolve) { setTimeout(resolve, wait); }).then(function () {
+                if (!last || el.__msBusyCount > 0) { return; }   // a newer request is still running
+                el.removeAttribute('aria-busy');
+                el.classList.remove('ms-is-loading');
+                if (el.__msShownAt && opts.onHide) { opts.onHide(); }
+                el.__msShownAt = 0;
+            });
+        }
+        return Promise.resolve(work).then(
+            function (v) { return finish(false).then(function () { return v; }); },
+            function (err) { return finish(err && err.kind === 'aborted').then(function () { throw err; }); });
+    }
+
+    /**
+     * fetch() with a 15 s timeout and a plain reason when it fails: err.kind is
+     * 'aborted' (caller cancelled), 'timeout', 'offline', 'network' or 'server' (non-2xx).
+     * opts.signal (an AbortSignal) cancels it, as with fetch.
+     */
+    function request(url, opts) {
+        opts = Object.assign({ credentials: 'same-origin' }, opts || {});
+        var outer = opts.signal;
+        var ctl = new AbortController();
+        var timedOut = false;
+        var timer = setTimeout(function () { timedOut = true; ctl.abort(); }, opts.timeout || REQUEST_TIMEOUT);
+        if (outer) {
+            if (outer.aborted) { ctl.abort(); }
+            else { outer.addEventListener('abort', function () { ctl.abort(); }, { once: true }); }
+        }
+        var init = Object.assign({}, opts, { signal: ctl.signal });
+        delete init.timeout;
+        function fail(kind, status) {
+            var e = new Error('Request failed: ' + kind);
+            e.kind = kind;
+            e.status = status;
+            return e;
+        }
+        return fetch(url, init).then(function (r) {
+            clearTimeout(timer);
+            if (!r.ok) { throw fail('server', r.status); }
+            return r;
+        }, function () {
+            clearTimeout(timer);
+            throw fail(outer && outer.aborted ? 'aborted' : timedOut ? 'timeout' : navigator.onLine === false ? 'offline' : 'network');
+        });
+    }
+
+    // What to tell people when a request fails, and what they can do (writing.md › Best practices)
+    var FAILURE_TEXT = {
+        offline: 'You’re offline. Check the connection, then try again.',
+        timeout: 'This is taking longer than usual. Try again.',
+        network: 'Couldn’t reach MediSlot. Check the connection, then try again.',
+        server: 'Something went wrong on the server. Try again, or reload the page.'
+    };
+    function failureText(err) { return FAILURE_TEXT[err && err.kind] || FAILURE_TEXT.network; }
+
+    /**
+     * Show an error with a retry where an indicator was. role="alert" makes the screen reader read it
+     * once, so callers don't also announce() it.
+     * @param {Element} parent  where the message goes (first child)
+     * @param {Object} o { text, retry: function, retryLabel, link: { label, href } }
+     */
+    function inlineError(parent, o) {
+        var old = parent.querySelector(':scope > .ms-inline-error');
+        if (old) { old.remove(); }
+        var el = document.createElement('div');
+        el.className = 'ms-inline-error';
+        el.setAttribute('role', 'alert');
+        el.setAttribute('data-ms-inline-error', '');
+        el.appendChild(icon('alert', 18, 2));
+        var body = document.createElement('div');
+        body.className = 'ms-inline-error__body';
+        var text = document.createElement('span');
+        text.textContent = o.text;
+        body.appendChild(text);
+        var row = document.createElement('div');
+        row.className = 'ms-inline-error__actions';
+        if (o.retry) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ms-btn ms-btn--secondary ms-btn--sm';
+            btn.textContent = o.retryLabel || 'Try again';
+            btn.addEventListener('click', function () { el.remove(); o.retry(); });
+            row.appendChild(btn);
+        }
+        if (o.link) {
+            var a = document.createElement('a');
+            a.className = 'ms-inline-error__link';
+            a.href = o.link.href;
+            a.textContent = o.link.label;
+            row.appendChild(a);
+        }
+        if (row.children.length) { body.appendChild(row); }
+        el.appendChild(body);
+        parent.insertBefore(el, parent.firstChild);
+        return el;
+    }
+
+    /* Busy buttons. A button with data-ms-busy-label="Saving…" holds both labels in one grid cell
+       from the start, so the longer one sets the width and nothing moves when it switches. */
+    function prepareBusyLabel(btn) {
+        if (btn.__msStack || !btn.hasAttribute('data-ms-busy-label')) { return; }
+        var stack = document.createElement('span');
+        stack.className = 'ms-btn__stack';
+        var idle = document.createElement('span');
+        idle.className = 'ms-btn__idle';
+        while (btn.firstChild) { idle.appendChild(btn.firstChild); }
+        var busyPart = document.createElement('span');
+        busyPart.className = 'ms-btn__busy';
+        busyPart.appendChild(spinner('sm'));
+        busyPart.appendChild(document.createTextNode(btn.getAttribute('data-ms-busy-label')));
+        stack.appendChild(idle);
+        stack.appendChild(busyPart);
+        btn.appendChild(stack);
+        btn.__msStack = idle;
+    }
+    document.querySelectorAll('[data-ms-busy-label]').forEach(prepareBusyLabel);
+
+    // Change a button's text without losing its busy label (availability "Save 3 changes", reschedule "Move to 4:30 PM").
+    function setButtonText(btn, text) {
+        if (btn.__msStack) { btn.__msStack.textContent = text; } else { btn.textContent = text; }
+    }
+
+    function buttonLabel(btn) {
+        return ((btn.__msStack || btn).textContent || '').replace(/\s+/g, ' ').trim();
+    }
+
+    /**
+     * Put a button into (on = true) or out of its busy state. The click is taken at once
+     * (.is-pending, aria-disabled; `disabled` is never set, so the submitter's name/value still post);
+     * the spinner and the screen-reader announcement follow after BUSY_DELAY.
+     */
+    function busyButton(btn, on) {
+        if (!btn) { return; }
+        clearTimeout(btn.__msBusyTimer);
+        if (!on) {
+            btn.classList.remove('is-pending', 'is-busy');
+            if (btn.__msWasDisabled !== true) { btn.removeAttribute('aria-disabled'); }
+            var sp = btn.querySelector(':scope > .ms-btn__spinner');
+            if (sp) { sp.remove(); }
+            btn.style.removeProperty('--ms-btn-fg');
+            return;
+        }
+        btn.__msWasDisabled = btn.getAttribute('aria-disabled') === 'true';
+        btn.classList.add('is-pending');
+        btn.setAttribute('aria-disabled', 'true');
+        btn.__msBusyTimer = setTimeout(function () {
+            if (!btn.classList.contains('is-pending')) { return; }
+            prepareBusyLabel(btn);
+            if (!btn.hasAttribute('data-ms-busy-label') && !btn.querySelector(':scope > .ms-btn__spinner')) {
+                btn.style.setProperty('--ms-btn-fg', getComputedStyle(btn).color);
+                var sp2 = spinner('sm');
+                sp2.classList.add('ms-btn__spinner');
+                btn.appendChild(sp2);
+            }
+            btn.classList.add('is-busy');
+            announce(btn.getAttribute('data-ms-busy-label') || buttonLabel(btn) + ', in progress');
+        }, BUSY_DELAY);
+    }
+
+    function submitButtons(form) {
+        return Array.prototype.filter.call(form.elements, function (el) {
+            return el.matches('button:not([type]), button[type="submit"], input[type="submit"]');
+        });
+    }
+
+    function releaseForm(form) {
+        form.__msSubmitting = false;
+        submitButtons(form).forEach(function (b) { busyButton(b, false); });
+    }
+
+    // Unobtrusive validation runs in its own submit handler first; skip forms it found invalid.
+    function failsValidation(form) {
+        var $ = window.jQuery;
+        var v = $ && $.fn && $.fn.validate && $(form).data('validator');
+        return !!(v && typeof v.numberOfInvalids === 'function' && v.numberOfInvalids() > 0);
+    }
+
+    /* Every POST form submits once (opt out with data-ms-resubmit on the form). A flag blocks a second
+       submit — another button, Enter, the booking shortcut — and the clicked button shows it's working. */
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post' || form.hasAttribute('data-ms-resubmit')) { return; }
+        if (form.__msSubmitting) { e.preventDefault(); return; }
+        if (e.defaultPrevented || failsValidation(form)) { return; }
+        form.__msSubmitting = true;
+        var buttons = submitButtons(form);
+        var submitter = e.submitter && buttons.indexOf(e.submitter) !== -1 ? e.submitter : buttons[0];
+        buttons.forEach(function (b) { if (b !== submitter) { b.setAttribute('aria-disabled', 'true'); } });
+        if (submitter && submitter.classList.contains('ms-btn')) { busyButton(submitter, true); }
+        else if (submitter) { submitter.setAttribute('aria-disabled', 'true'); }
+    });
+
+    // Back/forward cache brings the page back as it was left: undo any busy state.
+    window.addEventListener('pageshow', function (e) {
+        if (!e.persisted) { return; }
+        document.querySelectorAll('form').forEach(function (f) { if (f.__msSubmitting) { releaseForm(f); } });
+        document.querySelectorAll('.is-pending, .is-busy').forEach(function (b) { busyButton(b, false); });
+        document.querySelectorAll('.ms-is-loading').forEach(function (el) { el.classList.remove('ms-is-loading'); el.removeAttribute('aria-busy'); });
+    });
+
     /* ---------------- Event delegation ---------------- */
     document.addEventListener('click', function (e) {
         var t = e.target;
@@ -284,4 +551,13 @@
     window.MediSlot.openModal = openModal;
     window.MediSlot.closeModal = function (id) { closeModal(document.getElementById(id)); };
     window.MediSlot.setTheme = setTheme;
+    window.MediSlot.spinner = spinner;
+    window.MediSlot.announce = announce;
+    window.MediSlot.busy = busy;
+    window.MediSlot.request = request;
+    window.MediSlot.failureText = failureText;
+    window.MediSlot.inlineError = inlineError;
+    window.MediSlot.busyButton = busyButton;
+    window.MediSlot.setButtonText = setButtonText;
+    window.MediSlot.releaseForm = releaseForm;
 })();

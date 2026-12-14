@@ -557,7 +557,7 @@ button.ms-nav__link {
 }
 
 .ms-btn--primary:disabled,
-.ms-btn--primary[aria-disabled="true"] {
+.ms-btn--primary[aria-disabled="true"]:not(.is-pending) {
     background: var(--ms-disabled-bg);
     color: var(--ms-disabled-fg);
 }
@@ -576,7 +576,7 @@ button.ms-nav__link {
 }
 
 .ms-btn--secondary:disabled,
-.ms-btn--secondary[aria-disabled="true"] {
+.ms-btn--secondary[aria-disabled="true"]:not(.is-pending) {
     border-color: var(--ms-border);
     background: var(--ms-page);
     color: var(--ms-disabled-fg);
@@ -595,7 +595,7 @@ button.ms-nav__link {
 }
 
 .ms-btn--ghost:disabled,
-.ms-btn--ghost[aria-disabled="true"] {
+.ms-btn--ghost[aria-disabled="true"]:not(.is-pending) {
     background: transparent;
     color: var(--ms-disabled-fg);
 }
@@ -616,7 +616,7 @@ button.ms-nav__link {
 }
 
 .ms-btn--danger:disabled,
-.ms-btn--danger[aria-disabled="true"] {
+.ms-btn--danger[aria-disabled="true"]:not(.is-pending) {
     background: var(--ms-danger-softer);
     color: var(--ms-danger-disabled-fg);
     opacity: 0.6;
@@ -874,6 +874,7 @@ button.ms-nav__link {
    Data table
    -------------------------------------------------------------------------- */
 .ms-table-wrap {
+    position: relative;   /* clips absolutely positioned children (.ms-sr-only) so they can't widen the page */
     overflow-x: auto;
 }
 
@@ -1136,23 +1137,165 @@ button.ms-nav__link {
     color: var(--ms-muted);
 }
 
+.ms-state__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+
 .ms-state__action {
     margin-top: 4px;
 }
 
 /* --------------------------------------------------------------------------
-   Loading skeleton
+   Loading  (shared components; behaviour in theme.js › Loading)
+   HIG: progress-indicators.md, loading.md, motion.md, accessibility.md › Cognitive.
+   Indicators appear only after --ms-busy-delay and stay at least --ms-busy-min, so fast
+   responses never flash. Under Reduce Motion, spinning and shimmering become a slow fade.
    -------------------------------------------------------------------------- */
+
+/* Spinner (activity indicator): drawn in the current text colour */
+@keyframes ms-spin { to { transform: rotate(360deg); } }
+@keyframes ms-pulse { 50% { opacity: .35; } }
+
+.ms-spinner {
+    display: inline-block;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: ms-spin .7s linear infinite;
+    vertical-align: middle;
+}
+
+.ms-spinner--sm { width: 16px; height: 16px; }
+
+/* Skeleton placeholders, shaped like the content they stand in for */
 @keyframes ms-shimmer {
     0% { background-position: -400px 0; }
     100% { background-position: 400px 0; }
 }
 
 .ms-skel {
-    background: linear-gradient(90deg, #E2E8F0 0px, #F1F5F9 120px, #E2E8F0 240px);
+    display: block;
+    background: linear-gradient(90deg, var(--ms-skel-base) 0px, var(--ms-skel-shine) 120px, var(--ms-skel-base) 240px);
     background-size: 800px 100%;
     animation: ms-shimmer 1.4s linear infinite;
     border-radius: 6px;
+}
+
+.ms-skel--line { height: 12px; width: 100%; }
+.ms-skel--title { height: 14px; width: 60%; }
+.ms-skel--circle { width: 32px; height: 32px; border-radius: 50%; flex: none; }
+.ms-skel--w30 { width: 30%; }
+.ms-skel--w45 { width: 45%; }
+.ms-skel--w70 { width: 70%; }
+.ms-skel--w85 { width: 85%; }
+
+/* Busy region: stale content stays readable but dims while a refresh is in flight */
+.ms-is-loading {
+    opacity: var(--ms-loading-dim);
+    transition: opacity var(--ms-dur-fast) ease-out;
+}
+
+/* Busy button. .is-pending: the click is taken (further submits blocked, look unchanged);
+   .is-busy: after the delay, the label gives way to a spinner (or the busy label) at the same width. */
+.ms-btn.is-pending { cursor: progress; }
+.ms-btn.is-busy { position: relative; }
+.ms-btn.is-busy:not([data-ms-busy-label]) { color: transparent !important; }
+
+.ms-btn__spinner {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    color: var(--ms-btn-fg, currentColor);
+}
+
+/* Buttons with a busy label hold both labels in one grid cell, so the wider one sets the width */
+.ms-btn__stack { display: inline-grid; gap: inherit; }
+.ms-btn__idle,
+.ms-btn__busy {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: inherit;
+}
+.ms-btn__busy,
+.ms-btn.is-busy .ms-btn__idle { visibility: hidden; }
+.ms-btn.is-busy .ms-btn__busy { visibility: visible; }
+
+/* Inline error: replaces an indicator when a request fails; keeps the old content around it */
+.ms-inline-error {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px;
+    margin: 0 0 12px;
+    border-radius: var(--ms-radius-md);
+    border: 1px solid var(--ms-error-border);
+    background: var(--ms-error-bg);
+    color: var(--ms-error-fg);
+    font-size: 13.5px;
+}
+
+.ms-inline-error > svg { flex: none; margin-top: 1px; }
+.ms-inline-error__body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ms-inline-error__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ms-inline-error__link { color: inherit; font-weight: 600; }
+/* Inset where the container itself has no padding (results table card, slide-over list) */
+[data-ms-live-results] > .ms-inline-error { margin: 16px 20px 4px; }
+.ms-nc__list > .ms-inline-error { margin: 16px; }
+
+/* "Updated 12:04 PM · Refresh": when the page was loaded, and a way to load it again */
+.ms-updated {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ms-muted);
+    white-space: nowrap;
+}
+
+.ms-updated__refresh {
+    color: var(--ms-link);
+    font-weight: 600;
+    text-decoration: none;
+    padding: 4px 2px;
+}
+
+.ms-updated__refresh:hover { color: var(--ms-link-hover); text-decoration: underline; }
+
+/* Live search: the spinner takes the clear button's place inside the field while results load */
+.ms-searchbox .ms-live-spin,
+.ms-bigsearch .ms-live-spin {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    margin-top: -8px;
+    color: var(--ms-muted);
+    pointer-events: none;
+}
+.ms-searchbox__clear.is-covered { visibility: hidden; }
+
+/* Notification slide-over while loading (template #ms-drawer-skeleton) */
+.ms-nc__head--loading { padding-bottom: 20px; }
+.ms-skel--icon { width: 36px; height: 36px; }
+
+/* Inline spinner beside a control that reloads the page (queue doctor picker) */
+.ms-autosubmit-spin { margin-left: 8px; color: var(--ms-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+    .ms-spinner {
+        animation: ms-pulse 1.6s ease-in-out infinite;
+        border-right-color: currentColor;
+        opacity: .8;
+    }
+    .ms-skel { animation: none; background: var(--ms-skel-base); }
 }
 
 /* --------------------------------------------------------------------------
@@ -1176,32 +1319,45 @@ body:has(.ms-topbar) .ms-toasts { top: 88px; }
 
 .ms-toasts:not(:has(.ms-toast)) { display: none; }
 
+/* Card: a soft wash of the tone from the left edge into the surface, a tinted border with a slightly
+   stronger bottom lip, and the tone's outline icon. Each tone sets --t-tint / --t-edge / --t-icon / --t-bar. */
 .ms-toast {
+    --t-tint: var(--ms-toast-info-tint);
+    --t-edge: var(--ms-toast-info-edge);
+    --t-icon: var(--ms-toast-info-icon);
+    --t-bar: var(--ms-toast-info-bar);
+    position: relative;
     pointer-events: auto;
-    background: var(--ms-surface);
+    background: linear-gradient(105deg, var(--t-tint) 0%, var(--ms-surface) 62%);
+    background-color: var(--ms-surface);
     color: var(--ms-text);
-    border: 1px solid var(--ms-border);
-    border-radius: var(--ms-radius-lg);
-    box-shadow: var(--ms-shadow-toast);
+    border: 1px solid var(--t-edge);
+    border-radius: var(--ms-radius-xl);
+    box-shadow: inset 0 -2px 0 var(--t-edge), 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px -8px rgba(15, 23, 42, 0.14);
     overflow: hidden;
     animation: ms-toast-in .22s cubic-bezier(.2, .8, .2, 1);
 }
 
+.ms-toast--success { --t-tint: var(--ms-toast-success-tint); --t-edge: var(--ms-toast-success-edge); --t-icon: var(--ms-toast-success-icon); --t-bar: var(--ms-toast-success-bar); }
+.ms-toast--warning { --t-tint: var(--ms-toast-warning-tint); --t-edge: var(--ms-toast-warning-edge); --t-icon: var(--ms-toast-warning-icon); --t-bar: var(--ms-toast-warning-bar); }
+.ms-toast--danger  { --t-tint: var(--ms-toast-danger-tint);  --t-edge: var(--ms-toast-danger-edge);  --t-icon: var(--ms-toast-danger-icon);  --t-bar: var(--ms-toast-danger-bar); }
+
 .ms-toast__main {
     display: flex;
-    gap: 12px;
+    gap: 14px;
     align-items: flex-start;
-    padding: 14px 10px 14px 16px;
+    padding: 18px 12px 18px 20px;
 }
 
 .ms-toast__icon {
     flex: none;
-    width: 32px;
-    height: 32px;
-    border-radius: 16px;
+    width: 24px;
+    height: 24px;
+    margin-top: 1px;
     display: flex;
     align-items: center;
     justify-content: center;
+    color: var(--t-icon);
 }
 
 .ms-toast__body {
@@ -1209,8 +1365,8 @@ body:has(.ms-topbar) .ms-toasts { top: 88px; }
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    padding-top: 1px;
+    gap: 4px;
+    padding-top: 2px;
 }
 
 .ms-toast__head {
@@ -1221,9 +1377,10 @@ body:has(.ms-topbar) .ms-toasts { top: 88px; }
 }
 
 .ms-toast__title {
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
     line-height: 1.35;
+    color: var(--ms-text);
 }
 
 .ms-toast__time {
@@ -1233,7 +1390,7 @@ body:has(.ms-topbar) .ms-toasts { top: 88px; }
 }
 
 .ms-toast__text {
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.5;
     color: var(--ms-muted);
 }
@@ -1290,12 +1447,16 @@ body:has(.ms-topbar) .ms-toasts { top: 88px; }
     padding: 0;
 }
 
-.ms-toast__close:hover { background: var(--ms-toast-hover); color: var(--ms-text); }
+.ms-toast__close:hover { background: rgba(15, 23, 42, 0.05); color: var(--ms-text); }
+[data-theme="dark"] .ms-toast__close:hover { background: rgba(255, 255, 255, 0.08); }
 
-/* Time left: drains over 6 s, paused while the pointer or focus is on the toast. */
+/* Time left: drains along the bottom lip over 6 s, paused while the pointer or focus is on the toast. */
 .ms-toast__bar {
-    height: 3px;
-    background: var(--ms-toast-track);
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
 }
 
 .ms-toast__fill {
@@ -1308,13 +1469,7 @@ body:has(.ms-topbar) .ms-toasts { top: 88px; }
 .ms-toast:hover .ms-toast__fill,
 .ms-toast:focus-within .ms-toast__fill { animation-play-state: paused; }
 
-.ms-toast--success .ms-toast__icon { background: var(--ms-toast-success-bg); color: var(--ms-toast-success-fg); }
-.ms-toast--success .ms-toast__fill { background: var(--ms-toast-success-bar); }
-.ms-toast--info .ms-toast__icon { background: var(--ms-toast-info-bg); color: var(--ms-toast-info-fg); }
-.ms-toast--info .ms-toast__fill { background: var(--ms-toast-info-bar); }
-.ms-toast--warning .ms-toast__icon { background: var(--ms-toast-warning-bg); color: var(--ms-toast-warning-fg); }
-.ms-toast--warning .ms-toast__fill { background: var(--ms-toast-warning-bar); }
-.ms-toast--danger .ms-toast__icon { background: var(--ms-toast-danger-bg); color: var(--ms-toast-danger-fg); }
+.ms-toast__fill { background: var(--t-icon); opacity: .75; }
 
 @keyframes ms-toast-in {
     from { opacity: 0; transform: translateY(-8px) scale(.98); }
@@ -2563,7 +2718,7 @@ a.ms-slot:hover { border-color: var(--ms-primary); color: var(--ms-teal-800); }
     color: var(--ms-danger);
 }
 .ms-btn--danger-outline:hover { background: var(--ms-danger-soft); color: var(--ms-danger-hover); }
-.ms-btn--danger-outline[aria-disabled="true"] { border-color: var(--ms-border); background: var(--ms-page); color: var(--ms-disabled-fg); }
+.ms-btn--danger-outline[aria-disabled="true"]:not(.is-pending) { border-color: var(--ms-border); background: var(--ms-page); color: var(--ms-disabled-fg); }
 
 /* No-show confirm (rose) */
 .ms-btn--rose { background: #BE123C; color: #FFFFFF; }
