@@ -34,6 +34,7 @@ namespace Service.Services
                 await SeedBillingAsync();
                 await SeedNotificationsAsync();
                 await SeedPortalAccountsAsync();
+                await SyncDemoPasswordsAsync();
             }
             catch (Exception ex)
             {
@@ -250,6 +251,43 @@ namespace Service.Services
             ApplicationRole.Patient => AccountKind.Patient,
             _ => AccountKind.Receptionist
         };
+
+        /// <summary>
+        /// Keeps every seeded demo login (doctors, front desk, portal patients) on the current DefaultPass, the
+        /// way SeedService does for admin: accounts seeded under an older value would otherwise fail to sign in.
+        /// Also clears failed attempts and lockouts. This seeder only runs in Development (Program.cs);
+        /// accounts created through the app are never touched.
+        /// </summary>
+        private async Task SyncDemoPasswordsAsync()
+        {
+            var password = DefaultString.Password;
+            if (string.IsNullOrWhiteSpace(password)) return;
+
+            var userNames = SeedDoctors.Select(d => d.User).Concat(SeedStaff.Select(s => s.User)).Concat(PortalPatients);
+            var reset = 0;
+            foreach (var userName in userNames)
+            {
+                var user = await _userManager.FindByNameAsync(userName);
+                if (user == null || user.PasswordHash == null) continue;   // not seeded yet, or an open invite
+                if (!await _userManager.CheckPasswordAsync(user, password))
+                {
+                    var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+                    var r = await _userManager.ResetPasswordAsync(user, token, password);
+                    if (!r.Succeeded)
+                    {
+                        _logger.LogWarning("Development: could not reset {User}: {Errors}", userName, string.Join("; ", r.Errors.Select(e => e.Description)));
+                        continue;
+                    }
+                    reset++;
+                }
+                if (user.AccessFailedCount > 0 || user.LockoutEnd != null)
+                {
+                    await _userManager.ResetAccessFailedCountAsync(user);
+                    await _userManager.SetLockoutEndDateAsync(user, null);
+                }
+            }
+            if (reset > 0) _logger.LogInformation("Development: {Count} demo account password(s) reset to DefaultPass.", reset);
+        }
 
         /// <summary>Creates (or finds) a login for seeded staff / patients, using the DefaultPass setting.</summary>
         private async Task<User?> EnsureUserAsync(string userName, string email, string name, string role)
