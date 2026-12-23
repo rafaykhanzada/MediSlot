@@ -1681,6 +1681,9 @@ label.ms-billextra { cursor: pointer; }
     body { background: #FFFFFF; }
     .ms-printbar { display: none; }
     .ms-invoice { margin: 0; box-shadow: none; width: 210mm; min-height: 297mm; }
+    /* The invoice fills the A4 page exactly, so anything after it in <body> (the layout's live region, the toast
+       stack) would start a blank second page. Print the invoice only. */
+    body:has(.ms-invoice) > :not(.ms-invoice) { display: none !important; }
 }
 @media screen {
     body:has(.ms-invoice) { background: var(--ms-page); }
@@ -1807,16 +1810,36 @@ body.ms-noscroll { overflow: hidden; }
 .ms-portal__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ms-portal__brand { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
 .ms-portal__logo { width: 28px; height: 28px; border-radius: var(--ms-radius-md); background: #0F766E; color: #F0FDFA; display: inline-flex; align-items: center; justify-content: center; }
-.ms-portal__lang { min-height: 32px; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid #5EEAD4; border-radius: var(--ms-radius-pill); color: #F0FDFA; font-size: 13px; font-weight: 600; text-decoration: none; }
+.ms-portal__lang { min-height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid #5EEAD4; border-radius: var(--ms-radius-pill); color: #F0FDFA; font-size: 13px; font-weight: 600; text-decoration: none; }
 .ms-portal__lang:hover { background: rgba(94, 234, 212, .12); color: #fff; }
 .ms-portal__lang:focus-visible { outline: 2px solid #5EEAD4; outline-offset: 2px; }
+.ms-portal__actions { display: inline-flex; align-items: center; gap: 8px; }
+button.ms-portal__lang { background: transparent; font-family: inherit; gap: 6px; cursor: pointer; }
+.ms-portal__out { margin: 0; display: inline-flex; }
+.ms-portal__icon { width: 40px; padding: 0; justify-content: center; }
+/* Every screen but Home: one compact bar with the page title that stays put while the page scrolls. */
+.ms-portal__head--compact { position: sticky; top: 0; z-index: 15; padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top)); }
+.ms-portal__title { flex: 1; margin: 0; min-width: 0; display: inline-flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; line-height: 1.3; color: #F0FDFA; }
+.ms-portal__titletext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-portal__title .ms-portal__logo { flex: none; }
+.ms-prow.ms-prow--end { justify-content: flex-end; }
+a.ms-pcard { transition: background-color .15s ease, border-color .15s ease; }
+a.ms-pcard:active, .ms-portal__tab:active { background: var(--ms-slate-50); }
+.ms-pedit { margin-top: 14px; }
+.ms-pedit > summary { list-style: none; gap: 8px; }
+.ms-pedit > summary::-webkit-details-marker { display: none; }
+.ms-pedit[open] > summary { display: none; }
+.ms-pradio { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.ms-pradio legend { width: 100%; margin-bottom: 6px; padding: 0; }
+.ms-pradio label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14.5px; cursor: pointer; }
+.ms-pradio input { width: 18px; height: 18px; accent-color: #0F766E; }
 .ms-portal__hello { margin: 18px 0 2px; font-size: 24px; line-height: 1.25; font-weight: 700; color: #F0FDFA; }
 .ms-portal__sub { display: block; font-size: 13.5px; color: #99F6E4; }
 .ms-portal__hello--ur, .ms-portal__sub--ur { font-family: var(--ms-font-urdu); direction: rtl; text-align: right; }
 .ms-portal__hello--ur { font-size: 26px; line-height: 1.6; }
 
 .ms-portal__main { flex: 1; padding: 16px 16px 96px; display: flex; flex-direction: column; gap: 14px; }
-.ms-portal__tabs { position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto; height: 72px; padding-bottom: env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(3, 1fr); background: var(--ms-surface); border-top: 1px solid var(--ms-border); z-index: 20; }
+.ms-portal__tabs { position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto; height: 72px; padding-bottom: env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(5, 1fr); background: var(--ms-surface); border-top: 1px solid var(--ms-border); z-index: 20; }
 .ms-portal__tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ms-muted); font-size: 12px; font-weight: 600; text-decoration: none; }
 .ms-portal__tab[aria-current="page"] { color: #0F766E; }
 .ms-portal__tab[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: #0F766E; }
@@ -1885,8 +1908,10 @@ a.ms-pdue:hover { background: #FFE4E6; }
 .ms-prem__time { font-size: 12px; color: var(--ms-muted); }
 
 /* Visits */
-.ms-pvisit { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; background: var(--ms-surface); border: 1px solid var(--ms-border); border-radius: var(--ms-radius-lg); color: inherit; text-decoration: none; }
+.ms-pvisit { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px; background: var(--ms-surface); border: 1px solid var(--ms-border); border-radius: var(--ms-radius-lg); color: inherit; text-decoration: none; }
 .ms-pvisit:hover { border-color: var(--ms-border-hover); }
+.ms-pvisit:active { background: var(--ms-slate-50); }
+.ms-pvisit .ms-ppill { flex: none; }
 .ms-pvisit__text { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13px; color: var(--ms-muted); }
 .ms-pvisit__text strong { font-size: 14px; color: var(--ms-text); }
 .ms-ppill { flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--ms-radius-pill); font-size: 12px; font-weight: 600; background: var(--ms-disabled-soft); color: var(--ms-text-label); }
@@ -1914,6 +1939,40 @@ a.ms-pdue:hover { background: #FFE4E6; }
 .ms-pvcard__bill:hover { background: var(--ms-slate-100); }
 .ms-pvcard__bill > svg { color: var(--ms-muted); }
 .ms-pvcard__view { margin-left: auto; font-weight: 600; color: var(--ms-link); }
+
+/* Portal: bills list, visit detail (record + prescription), profile */
+.ms-pdue--static .ms-plink { color: inherit; text-decoration: underline; }
+.ms-pdue--info { background: var(--ms-teal-50, #F0FDFA); border-color: #99F6E4; color: #115E59; }
+.ms-pbill { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; color: inherit; text-decoration: none; }
+.ms-pbill:hover { border-color: var(--ms-border-hover); }
+.ms-pbill__top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 15px; color: var(--ms-text); }
+.ms-pbill__meta, .ms-pbill__items { font-size: 13px; color: var(--ms-muted); }
+.ms-pbill__items { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-pbill__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.ms-pbill__open { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; color: var(--ms-teal-700); white-space: nowrap; }
+/* Bills tab: what is owed, at a glance */
+.ms-psum { display: grid; gap: 2px; padding: 16px 18px; border-radius: var(--ms-radius-xl); background: #FFF1F2; border: 1px solid #FECDD3; color: #9F1239; }
+.ms-psum__label { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.ms-psum__amt { font-size: 28px; line-height: 1.2; font-weight: 700; color: #881337; }
+.ms-psum__note { font-size: 13.5px; }
+.ms-pappt__bill { display: inline-flex; align-items: center; gap: 6px; align-self: center; min-height: 36px; padding: 0 10px; border-radius: var(--ms-radius-md); background: var(--ms-slate-50); color: var(--ms-link); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.ms-pappt__bill:hover { background: var(--ms-slate-100); }
+.ms-pback { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 32px; }
+.ms-pchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-pchip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: var(--ms-radius-pill); background: var(--ms-slate-100); color: var(--ms-text); font-size: 13px; font-weight: 600; }
+.ms-prx { list-style: none; margin: 0; padding: 0; }
+.ms-prx__item { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-top: 1px solid var(--ms-border); font-size: 13px; color: var(--ms-muted); }
+.ms-prx__item:first-child { border-top: 0; }
+.ms-prx__name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ms-prx__name strong { font-size: 14px; color: var(--ms-text); }
+.ms-prx__change { font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: var(--ms-radius-pill); background: var(--ms-slate-100); color: var(--ms-text-label); }
+.ms-prx__dose { color: var(--ms-text-label); }
+.ms-prx__urdu { font-family: var(--ms-font-urdu); font-size: 15px; line-height: 1.9; text-align: right; color: var(--ms-text); }
+.ms-pvitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ms-pvital { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; font-size: 12px; color: var(--ms-muted); }
+.ms-pvital strong { font-size: 15px; color: var(--ms-text); }
+.ms-pdl { margin-top: 12px; }
+.ms-pdl__ur { display: block; font-family: var(--ms-font-urdu); line-height: 1.9; color: var(--ms-muted); }
 
 /* Alerts */
 .ms-pseg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--ms-slate-100); border-radius: var(--ms-radius-lg); }

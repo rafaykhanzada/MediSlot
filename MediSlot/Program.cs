@@ -38,7 +38,16 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    // PWA: the service worker and the offline page must never be served stale, or app updates would not reach installs.
+    OnPrepareResponse = ctx =>
+    {
+        var path = ctx.Context.Request.Path.Value;
+        if (path is "/sw.js" or "/offline.html" || (path?.EndsWith(".webmanifest") ?? false))
+            ctx.Context.Response.Headers.CacheControl = "no-cache";
+    }
+});
 app.UseStatusCodePagesWithReExecute("/Error/NotFound", "?statusCode={0}");
 
 app.UseRouting();

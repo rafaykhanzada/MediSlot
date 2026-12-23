@@ -1,0 +1,114 @@
+@using Core.Data.DTO
+@using Core.Utils
+@model PortalProfileVM
+@{
+    ViewData["Title"] = "Profile";
+    string? Err(string key) => ViewData.ModelState.TryGetValue(key, out var e) && e.Errors.Count > 0 ? e.Errors[0].ErrorMessage : null;
+    string Or(string? s) => string.IsNullOrWhiteSpace(s) ? "—" : s;
+    var age = Model.DateOfBirth is DateTime dob ? (int?)((DateTime.Today - dob).TotalDays / 365.25) : null;
+    var editOpen = ViewData["EditContact"] as bool? == true;
+    var c = Model.Contact;
+}
+<partial name="_Alerts" />
+
+<section class="ms-pcard ms-pcard--pad" aria-labelledby="pp-me">
+    <h3 id="pp-me" class="ms-psec">My details</h3>
+    <dl class="ms-dl ms-dl--wide ms-pdl">
+        <dt>Name</dt><dd><strong>@Model.FullName</strong>@if (!string.IsNullOrEmpty(Model.UrduName)) {<span lang="ur" dir="rtl" class="ms-pdl__ur">@Model.UrduName</span>}</dd>
+        <dt>MR number</dt><dd class="ms-dl__num">@Model.MrNumber</dd>
+        <dt>CNIC</dt><dd class="ms-dl__num">@Or(Model.Cnic)</dd>
+        <dt>Age / sex</dt><dd>@(age is int a ? a + " years" : "—") · @(Model.Sex == "M" ? "Male" : "Female")</dd>
+        @if (!string.IsNullOrEmpty(Model.FatherName))
+        {
+            <dt>Father / husband</dt><dd>@Model.FatherName</dd>
+        }
+    </dl>
+    <p class="ms-pnote">Name, CNIC and date of birth can only be corrected at the reception desk.</p>
+</section>
+
+<section class="ms-pcard ms-pcard--pad" aria-labelledby="pp-contact">
+    <div class="ms-prow">
+        <h3 id="pp-contact" class="ms-psec">Contact details</h3>
+    </div>
+    <dl class="ms-dl ms-dl--wide ms-pdl">
+        <dt>Mobile</dt><dd class="ms-dl__num">@Or(Model.Phone)</dd>
+        <dt>Address</dt><dd>@Or(string.Join(", ", new[] { Model.Address, Model.City }.Where(s => !string.IsNullOrWhiteSpace(s))))</dd>
+        <dt>Emergency contact</dt><dd>@Or(string.Join(" · ", new[] { Model.EmergencyContactName, Model.EmergencyContactPhone }.Where(s => !string.IsNullOrWhiteSpace(s))))</dd>
+        <dt>Reminders in</dt><dd>@(Model.ReminderLanguage == "ur" ? "Urdu" : "English")</dd>
+    </dl>
+    <details class="ms-pedit" @(editOpen ? "open" : "")>
+        <summary class="ms-btn ms-btn--secondary ms-btn--block"><ms-icon name="edit" size="16" />Edit contact details</summary>
+        <form method="post" action="/portal/profile" class="ms-pform" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="ms-field">
+                <label for="pc-phone" class="ms-label">Mobile number</label>
+                <input id="pc-phone" name="Phone" value="@c.Phone" class="ms-input ms-input--lg ms-num" inputmode="tel" autocomplete="tel" aria-invalid="@(Err("Contact.Phone") != null ? "true" : null)" required />
+                @if (Err("Contact.Phone") is string pe) { <span class="ms-field__msg is-error">@pe</span> }
+                else { <span class="ms-field__msg">You also sign in with this number.</span> }
+            </div>
+            <div class="ms-field">
+                <label for="pc-addr" class="ms-label">Address</label>
+                <input id="pc-addr" name="Address" value="@c.Address" class="ms-input ms-input--lg" autocomplete="street-address" maxlength="200" />
+            </div>
+            <div class="ms-field">
+                <label for="pc-city" class="ms-label">City</label>
+                <input id="pc-city" name="City" value="@c.City" class="ms-input ms-input--lg" autocomplete="address-level2" maxlength="50" />
+            </div>
+            <div class="ms-field">
+                <label for="pc-ecn" class="ms-label">Emergency contact name</label>
+                <input id="pc-ecn" name="EmergencyContactName" value="@c.EmergencyContactName" class="ms-input ms-input--lg" maxlength="100" />
+            </div>
+            <div class="ms-field">
+                <label for="pc-ecp" class="ms-label">Emergency contact mobile</label>
+                <input id="pc-ecp" name="EmergencyContactPhone" value="@c.EmergencyContactPhone" class="ms-input ms-input--lg ms-num" inputmode="tel" aria-invalid="@(Err("Contact.EmergencyContactPhone") != null ? "true" : null)" />
+                @if (Err("Contact.EmergencyContactPhone") is string ee) { <span class="ms-field__msg is-error">@ee</span> }
+            </div>
+            <fieldset class="ms-field ms-pradio">
+                <legend class="ms-label">Send my reminders in</legend>
+                <label><input type="radio" name="ReminderLanguage" value="en" @(c.ReminderLanguage != "ur" ? "checked" : "") /> English</label>
+                <label><input type="radio" name="ReminderLanguage" value="ur" @(c.ReminderLanguage == "ur" ? "checked" : "") /> <span lang="ur">اردو</span></label>
+            </fieldset>
+            <button type="submit" data-ms-busy-label="Saving…" class="ms-btn ms-btn--primary ms-btn--lg ms-btn--block" data-ms-submit-once>Save details</button>
+        </form>
+    </details>
+</section>
+
+<section class="ms-pcard ms-pcard--pad" aria-labelledby="pp-med">
+    <h3 id="pp-med" class="ms-psec">Medical</h3>
+    <dl class="ms-dl ms-dl--wide ms-pdl">
+        <dt>Blood group</dt><dd>@Or(Model.BloodGroup)</dd>
+        <dt>Allergies</dt><dd>@Or(Model.Allergies)</dd>
+        <dt>Conditions</dt><dd>@Or(Model.Conditions)</dd>
+    </dl>
+    <p class="ms-pnote">Medical details are kept up to date by your doctor and the reception desk.</p>
+</section>
+
+<section class="ms-pcard ms-pcard--pad" aria-labelledby="pp-pw">
+    <h3 id="pp-pw" class="ms-psec">Change password</h3>
+    <form method="post" action="/portal/password" class="ms-pform" novalidate>
+        @Html.AntiForgeryToken()
+        <div class="ms-field">
+            <label for="pp-cur" class="ms-label">Current password</label>
+            <input id="pp-cur" name="Current" type="password" class="ms-input ms-input--lg" autocomplete="current-password" aria-invalid="@(Err("Password.Current") != null ? "true" : null)" required />
+            @if (Err("Password.Current") is string e1) { <span class="ms-field__msg is-error">@e1</span> }
+        </div>
+        <div class="ms-field">
+            <label for="pp-new" class="ms-label">New password</label>
+            <input id="pp-new" name="New" type="password" class="ms-input ms-input--lg" autocomplete="new-password" aria-invalid="@(Err("Password.New") != null ? "true" : null)" required />
+            @if (Err("Password.New") is string e2) { <span class="ms-field__msg is-error">@e2</span> }
+            else { <span class="ms-field__msg">At least 5 characters, with an upper-case letter, a lower-case letter and a number.</span> }
+        </div>
+        <div class="ms-field">
+            <label for="pp-conf" class="ms-label">Repeat new password</label>
+            <input id="pp-conf" name="Confirm" type="password" class="ms-input ms-input--lg" autocomplete="new-password" aria-invalid="@(Err("Password.Confirm") != null ? "true" : null)" required />
+            @if (Err("Password.Confirm") is string e3) { <span class="ms-field__msg is-error">@e3</span> }
+        </div>
+        <button type="submit" data-ms-busy-label="Saving…" class="ms-btn ms-btn--primary ms-btn--lg ms-btn--block" data-ms-submit-once>Change password</button>
+    </form>
+</section>
+
+<form method="post" action="/portal/logout" class="ms-psignout">
+    @Html.AntiForgeryToken()
+    <span>Signed in as @Model.FullName</span>
+    <button type="submit" class="ms-plink ms-plink--btn">Sign out</button>
+</form>

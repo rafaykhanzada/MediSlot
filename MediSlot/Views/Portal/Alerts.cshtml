@@ -15,8 +15,7 @@
 }
 <partial name="_Alerts" />
 
-<div class="ms-prow">
-    <h2 class="ms-ph1">Alerts</h2>
+<div class="ms-prow ms-prow--end">
     <form method="post" action="/notification/readall">
         @Html.AntiForgeryToken()
         <input type="hidden" name="returnUrl" value="@here" />

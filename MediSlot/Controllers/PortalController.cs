@@ -95,6 +95,8 @@ namespace MediSlot.Controllers
                     var result = await _signInManager.PasswordSignInAsync(user, model.Password, isPersistent: true, lockoutOnFailure: true);
                     if (result.Succeeded)
                     {
+                        // The portal speaks the language the patient chose for their reminders.
+                        SetLangCookie(await _portalService.ReminderLanguage(user.Id));
                         var back = !string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl) && model.ReturnUrl.StartsWith("/portal/", StringComparison.OrdinalIgnoreCase)
                             ? model.ReturnUrl : "/portal/home";
                         return LocalRedirect(back);
@@ -172,12 +174,16 @@ namespace MediSlot.Controllers
             return ok;
         }
 
-        /// <summary>English / Urdu toggle in the header.</summary>
-        [HttpGet]
-        public IActionResult Lang(string? lang, string? returnUrl)
-        {
+        private void SetLangCookie(string? lang) =>
             Response.Cookies.Append(LangCookie, lang == "ur" ? "ur" : "en",
                 new CookieOptions { Expires = DateTimeOffset.Now.AddYears(1), HttpOnly = true, SameSite = SameSiteMode.Lax, IsEssential = true });
+
+        /// <summary>English / Urdu toggle in the header. For a signed-in patient it is also their reminder language.</summary>
+        [HttpGet]
+        public async Task<IActionResult> Lang(string? lang, string? returnUrl)
+        {
+            SetLangCookie(lang);
+            if (IsPatient) await _portalService.SetReminderLanguage(CurrentUserId, lang == "ur" ? "ur" : "en");
             return Redirect(!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : "/portal/home");
         }
 
@@ -203,6 +209,99 @@ namespace MediSlot.Controllers
             return View(new PortalAlertsVM { Shell = _shell, List = list });
         }
 
+        /// <summary>Every bill on the patient's account: money due first, then paid and voided ones.</summary>
+        public async Task<IActionResult> Bills()
+        {
+            ViewData["Tab"] = "bills";
+            var all = await _billingService.ForPatient(_shell.PatientId);
+            var due = all.Where(b => b.Status is InvoiceStatus.Unpaid or InvoiceStatus.Partial).ToList();
+            return View(new PortalBillsVM
+            {
+                Shell = _shell,
+                Due = due,
+                Settled = all.Except(due).ToList(),
+                Outstanding = due.Sum(b => Math.Max(0, b.Total - b.Paid))
+            });
+        }
+
+        /// <summary>One of the patient's own visits: the doctor's record, prescription and bill, read-only.</summary>
+        public async Task<IActionResult> Visit(int id)
+        {
+            ViewData["Tab"] = "visits";
+            var visit = await _portalService.OwnsAppointment(_shell.PatientId, id)
+                ? await _billingService.VisitPage(id, canEdit: false, canBill: false, DateTime.Now)
+                : null;
+            if (visit == null || visit.PatientId != _shell.PatientId)
+            {
+                this.Danger("That visit isn't on your account.");
+                return Redirect("/portal/visits");
+            }
+            return View(new PortalVisitDetailVM { Shell = _shell, Visit = visit });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Profile()
+        {
+            ViewData["Tab"] = "profile";
+            var vm = await _portalService.Profile(_shell);
+            if (vm == null) return Redirect("/portal/home");
+            return View(vm);
+        }
+
+        /// <summary>Save the patient's own contact details (mobile, address, emergency contact, reminder language).</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Profile(PortalContactVM contact)
+        {
+            ViewData["Tab"] = "profile";
+            var errors = await _portalService.UpdateContact(_shell.PatientId, contact);
+            if (errors.Count == 0)
+            {
+                // The greeting and reminder wording follow the language chosen here.
+                SetLangCookie(contact.ReminderLanguage);
+                this.Success("Your details are saved.");
+                return Redirect("/portal/profile");
+            }
+            var vm = await _portalService.Profile(_shell);
+            if (vm == null) return Redirect("/portal/home");
+            foreach (var (key, message) in errors) ModelState.AddModelError(key, message);
+            vm.Contact = contact;   // keep what they typed
+            ViewData["EditContact"] = true;
+            return View(vm);
+        }
+
+        /// <summary>Change password from the Profile tab (the current password is required).</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Password(PortalPasswordVM model)
+        {
+            ViewData["Tab"] = "profile";
+            var vm = await _portalService.Profile(_shell);
+            if (vm == null) return Redirect("/portal/home");
+
+            if (string.IsNullOrEmpty(model.Current)) ModelState.AddModelError("Password.Current", "Enter your current password.");
+            if (string.IsNullOrEmpty(model.New)) ModelState.AddModelError("Password.New", "Enter a new password.");
+            else if (model.New != model.Confirm) ModelState.AddModelError("Password.Confirm", "The two new passwords don't match.");
+
+            if (ModelState.ErrorCount == 0)
+            {
+                var user = await _userManager.GetUserAsync(User);
+                if (user == null) return Redirect("/portal/login");
+                var result = await _userManager.ChangePasswordAsync(user, model.Current!, model.New!);
+                if (result.Succeeded)
+                {
+                    await _signInManager.RefreshSignInAsync(user);
+                    this.Success("Your password is changed. Use the new one next time you sign in.");
+                    return Redirect("/portal/profile");
+                }
+                foreach (var e in result.Errors)
+                    ModelState.AddModelError(e.Code == "PasswordMismatch" ? "Password.Current" : "Password.New",
+                        e.Code == "PasswordMismatch" ? "That isn't your current password." : e.Description);
+            }
+            vm.Password = new PortalPasswordVM();   // never echo passwords back into the form
+            return View("Profile", vm);
+        }
+
         /// <summary>The patient's own invoice, printable (same A4 layout as the clinic's).</summary>
         public async Task<IActionResult> Invoice(int id)
         {
@@ -213,7 +312,7 @@ namespace MediSlot.Controllers
             }
             var vm = await _billingService.Invoice(id);
             if (vm == null) return Redirect("/portal/visits");
-            ViewData["Back"] = "/portal/visits";
+            ViewData["Back"] = "/portal/bills";
             return View("~/Views/Billing/Invoice.cshtml", vm);
         }
 

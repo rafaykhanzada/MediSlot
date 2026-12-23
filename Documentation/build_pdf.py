@@ -545,15 +545,11 @@ def shot(files, caption, cls=""):
 
 
 SCREENS = {
-    "m-pat": [("03_patients.jpg", "Patient registry with search by name, CNIC, phone or MR number")],
-    "m-doc": [("05_doctors.jpg", "Doctors directory, profile and weekly availability grid")],
-    "m-book": [("06_booking.jpg", "Booking wizard, step 4: only free slots can be picked")],
-    "m-appt": [("02_dashboard.jpg", "Receptionist dashboard with today's live appointment queue"),
-               ("07_appointment.jpg", "Appointment detail: status stepper, allowed actions and the Send reminder now button"),
-               ("08_blocked.jpg", "Illegal transition blocked: \u201cCannot check in a Cancelled appointment\u201d")],
-    "m-bill": [("11_visit_bill.jpg", "Visit record and bill after a completed visit")],
-    "m-notif": [("13_notifications.jpg", "Notification centre with reminders and status updates")],
-    "m-portal": [(["15_portal_home.jpg", "15b_portal_visits.jpg"], "Patient portal on a phone: home and visits &amp; bills", "pair")],
+    "m-book": [("06_booking.jpg", "Booking wizard: only free slots can be picked")],
+    "m-appt": [("02_dashboard.jpg", "Reception dashboard with today's queue"),
+               ("07_appointment.jpg", "Appointment page: status, allowed actions, Send reminder now")],
+    "m-bill": [("11_visit_bill.jpg", "Visit record and bill")],
+    "m-portal": [(["15_portal_home.jpg", "15b_portal_visits.jpg"], "Patient portal on a phone", "pair")],
 }
 
 
@@ -565,177 +561,102 @@ def build_body():
     # ---------------- 1. Introduction
     s.append('<section class="chapter first">')
     s.append(h1("1", "Introduction", "intro"))
-    s.append(h2("1.1", "Background", "bg"))
-    s.append("""<p>Outpatient clinics in Pakistan still run much of their day on paper registers, phone calls and memory.
-    A receptionist books a slot in a diary, another desk books the same slot for a walk-in, the doctor does not know who is
-    waiting, and the bill is written by hand. The <strong>Advanced Institute of Medical Sciences (AIMS), Karachi</strong> is the
-    case-study institute for this project: a multi-specialty outpatient department with reception desks, doctors in several
-    specialties and patients who increasingly expect to see their appointments and bills on their phones.</p>
-    <p>This document describes <strong>AIMS — Appointment &amp; Clinic Management System</strong>, a web application that takes an
-    appointment from the first booking through check-in, consultation and billing, and keeps patients and doctors informed
-    along the way. The source code solution is named <code>MediSlot</code>; the product is branded AIMS throughout the user
-    interface.</p>""")
-    s.append(h2("1.2", "Problem statement", "problem"))
+    s.append("""<p><strong>AIMS</strong> is a web app for the outpatient department of the Advanced Institute of Medical
+    Sciences, Karachi. It handles an appointment from booking to the final bill. (The code solution is called
+    <code>MediSlot</code>.)</p>""")
+    s.append(h2("1.1", "Problem", "problem"))
     s.append("""<ul>
-    <li><strong>Double booking.</strong> Two desks (or a desk and a patient online) can promise the same time to two people.</li>
-    <li><strong>No shared view of the day.</strong> Reception, doctors and administration each keep their own picture of who is booked, waiting or finished.</li>
-    <li><strong>Lost changes.</strong> A screen left open for a few minutes can act on information that is no longer true, for example completing an appointment someone else has cancelled.</li>
-    <li><strong>Manual billing.</strong> Fees, tests and payments are recorded by hand, which causes errors and makes outstanding balances hard to see.</li>
-    <li><strong>Patients are not informed.</strong> Reminders depend on staff remembering to call, which leads to no-shows.</li>
+    <li>Two desks can book the same slot for two patients.</li>
+    <li>Reception, doctors and admin each have a different picture of the day.</li>
+    <li>Bills are written by hand, so mistakes happen.</li>
+    <li>Patients are not reminded, so they miss appointments.</li>
     </ul>""")
-    s.append(h2("1.3", "Objectives", "objectives"))
+    s.append(h2("1.2", "Objectives", "objectives"))
     s.append("""<ol>
-    <li>Book appointments in under 30 seconds, with a guarantee that a doctor's slot can never be booked twice.</li>
-    <li>Follow every appointment through a clear lifecycle (Requested → Confirmed → Checked-in → In consultation → Completed, or Cancelled / No-show) with an activity log of who did what and when.</li>
-    <li>Give each role (Admin, Receptionist, Doctor, Patient) only the screens and actions it needs.</li>
-    <li>Generate the bill automatically, record payments and print an A4 invoice with the amount in words.</li>
-    <li>Remind patients and doctors automatically and show status changes in a notification centre.</li>
-    <li>Offer patients a mobile portal to view visits, bills and alerts, and to book or cancel.</li>
-    <li>Ship with automated tests for every module and with in-app documentation for every role.</li>
+    <li>Fast booking; a slot can <strong>never</strong> be booked twice.</li>
+    <li>Every appointment follows one clear lifecycle, with a log of who did what.</li>
+    <li>Each role (Admin, Receptionist, Doctor, Patient) sees only what it needs.</li>
+    <li>Bills and printable invoices are made automatically.</li>
+    <li>Patients and doctors get reminders; patients get a mobile portal.</li>
     </ol>""")
-    s.append(h2("1.4", "Scope", "scope"))
-    s.append(table(["In scope", "Out of scope (future work)"], [
-        ["Patient registration and search (CNIC, mobile, MR number)", "SMS and e-mail delivery (no gateway; reminders are in-app)"],
-        ["Doctors, specializations, fees and weekly availability", "Public REST API and webhooks (documented as a plan only)"],
-        ["Booking wizard with server-side clash protection", "Refund payments and discounts"],
-        ["Appointment lifecycle, calendar, doctor queue, live dashboard", "Per-date schedule exceptions (one-off days off)"],
-        ["Visit record, bill, payments, printable invoice", "Pharmacy, laboratory and inpatient (ward) modules"],
-        ["Notification centre and reminder worker", "Insurance claims and accounting integration"],
-        ["Patient portal (mobile), documentation centre", "Full Urdu translation of every screen"],
+    s.append(h2("1.3", "Scope", "scope"))
+    s.append(table(["In scope", "Not in scope (future)"], [
+        ["Patients, doctors, schedules, booking", "SMS / e-mail sending (reminders are in-app)"],
+        ["Appointment lifecycle, calendar, queue, dashboard", "Public REST API"],
+        ["Visit record, bill, payments, invoice", "Pharmacy, lab and ward modules"],
+        ["Notifications, patient portal, help pages", "Refunds, discounts, insurance"],
     ], "two"))
     s.append("</section>")
 
     # ---------------- 2. Process model
     s.append('<section class="chapter">')
-    s.append(h1("2", "Software Process Model", "process"))
-    s.append("""<p>The project followed the <strong>incremental model</strong>. The requirements were understood up front from
-    the interface design (one artboard per screen), but the system was delivered in small, working increments. Each increment
-    added one module end to end — database migration, repository, service, controller, views and seed data — and was built,
-    run and committed before the next started. This kept a working system at every step, let later modules reuse earlier
-    ones (booking uses patients and doctors; billing uses the lifecycle), and made each change small enough to review.</p>""")
-    s.append(table(["#", "Increment", "Delivered", "Date"], [
-        ["0", "Groundwork", "Design system (colours, components, icons), layouts, roles, sign-in, dashboard shell", "07 Dec 2026"],
-        ["1", "Patients", "Model and migration, live search list, register / edit form, profile", "07 Dec 2026"],
-        ["2", "Doctors &amp; specializations", "Doctor profiles, many-to-many specializations, fees, directory", "07 Dec 2026"],
-        ["3", "Admin &amp; staff", "Staff on Identity users, invite links, set-password page, deactivate", "07 Dec 2026"],
-        ["4", "Scheduling &amp; booking", "Weekly availability grid, booking wizard, server-side clash check", "07 Dec 2026"],
-        ["5", "Lifecycle, calendar, queue", "Appointment detail and actions, stale-update guard, calendar, doctor queue, live dashboard", "07 Dec 2026"],
-        ["6", "Billing", "Visit record, bill, payments, printable A4 invoice, billing list", "08 Dec 2026"],
-        ["7", "Notifications", "Notification centre, unread counts, slide-over panel, reminder worker", "08 Dec 2026"],
-        ["8", "Patient portal", "Mobile sign-in, home, visits &amp; bills, alerts, booking, cancelling", "08 Dec 2026"],
-        ["9", "Verification &amp; testing", "Automated integration tests, one file per module", "10 Dec 2026"],
-        ["10", "Documentation &amp; refinements", "Documentation centre (15 guides), AIMS branding, toast and notification redesign", "10 Dec 2026"],
-        ["11", "OOP &amp; design patterns", "Value objects, Person hierarchy, State, Observer and Factory patterns, “Send reminder now”, 52 more tests", "10 Dec 2026"],
-    ], "incr"))
-    s.append("""<p>Every judgement call made while building — where the design and the real behaviour differed, or where a rule
-    had to be chosen — was written down in a decisions log (<code>DECISIONS.md</code>), and progress was tracked as a checklist
-    (<code>PROGRESS.md</code>). Version control used Git, with one commit per increment.</p>""")
+    s.append(h1("2", "Process Model", "process"))
+    s.append("""<p>We used the <strong>incremental model</strong>: one module at a time, each one finished and working
+    (database → code → screens) before the next. So there was always a working system, and each change was small.</p>""")
+    s.append(table(["#", "Increment", "What it added"], [
+        ["0", "Groundwork", "Design system, layouts, roles, sign-in"],
+        ["1–3", "Patients, doctors, staff", "Registration, search, doctor profiles, staff invites"],
+        ["4–5", "Booking &amp; lifecycle", "Availability, booking wizard, appointment actions, calendar, queue"],
+        ["6–8", "Billing, notifications, portal", "Bills and invoices, reminders, patient mobile portal"],
+        ["9–11", "Testing, docs, OOP patterns", "294 automated tests, help centre, State / Observer / Factory"],
+    ], ))
     s.append("</section>")
 
     # ---------------- 3. Requirements
     s.append('<section class="chapter">')
-    s.append(h1("3", "Requirements Specification", "req"))
-    s.append(h2("3.1", "Stakeholders and user roles", "roles"))
-    s.append(table(["Role", "Uses the system to", "Signs in at"], [
-        ["<strong>Admin</strong>", "Manage staff, doctors, specializations and fees; everything reception can do", "<code>/</code> (staff sign-in)"],
-        ["<strong>Receptionist</strong>", "Register patients, book, confirm, check in, cancel, reschedule, collect payments, print invoices", "<code>/</code>"],
-        ["<strong>Doctor</strong>", "See today's queue, start visits, write visit notes and prescriptions, complete visits, set availability", "<code>/</code>"],
-        ["<strong>Patient</strong>", "See upcoming visits, bills and alerts; book and cancel from a phone", "<code>/portal/login</code>"],
-    ]))
+    s.append(h1("3", "Requirements", "req"))
+    s.append(h2("3.1", "User roles", "roles"))
+    s.append(table(["Role", "Can do"], [
+        ["<strong>Admin</strong>", "Manage staff, doctors and fees; plus everything reception does"],
+        ["<strong>Receptionist</strong>", "Register patients, book, confirm, check in, cancel, take payments"],
+        ["<strong>Doctor</strong>", "See own queue, write visit notes, complete visits, set availability"],
+        ["<strong>Patient</strong>", "Use the phone portal: see visits and bills, book, cancel"],
+    ], "two"))
     s.append(h2("3.2", "Functional requirements", "fr"))
-    s.append(table(["ID", "Requirement"], [
-        ["FR-01", "Staff sign in with username or e-mail and password; five failed attempts lock the account for five minutes."],
-        ["FR-02", "Every screen and action is limited by role (Admin, Receptionist, Doctor, Patient); everything requires sign-in unless it is public."],
-        ["FR-03", "An admin adds staff members and gets a one-time set-password link (valid 24 hours); staff can be edited, deactivated and reactivated."],
-        ["FR-04", "Reception registers and edits patients; CNIC and mobile are validated and normalised; a duplicate CNIC is refused; an MR number is generated."],
-        ["FR-05", "Patients can be searched by name, CNIC, mobile or MR number, with filters and paging, as you type."],
-        ["FR-06", "Admins manage doctors (specializations, OPD / Follow-up / Emergency fees, slot length, room, PMDC number, leave and on-call)."],
-        ["FR-07", "Each doctor has a weekly availability grid; hours that already have bookings cannot be closed."],
-        ["FR-08", "A booking wizard (patient → type → doctor → date &amp; slot → review) books an appointment; a slot can never be booked twice."],
-        ["FR-09", "Appointments move through the lifecycle only along allowed transitions and only by allowed roles; every change is logged."],
-        ["FR-10", "An action taken from an out-of-date page is refused, logged and explained (\u201cTransition blocked\u201d)."],
-        ["FR-11", "Reception can reschedule to another free time of the same doctor."],
-        ["FR-12", "A calendar (day by doctor, week), the doctor's queue and a live dashboard show the day."],
-        ["FR-13", "The doctor writes the visit record: vitals, complaint, diagnosis, prescription (with Urdu dose), follow-up and tests."],
-        ["FR-14", "The bill opens at check-in; extras are added; payment is collected (cash, card, bank transfer); a printable A4 invoice shows the amount in words."],
-        ["FR-15", "Notifications are written for every booking and status change; reminders go out one hour before and at 6 PM the day before."],
-        ["FR-16", "Patients use a mobile portal to see visits, bills and alerts, and to book and cancel; English and Urdu greetings."],
-        ["FR-17", "A public documentation centre has searchable guides for every role and an API reference."],
-        ["FR-18", "Every action gives immediate feedback as a toast message that says what happened and what it means."],
+    s.append(table(["ID", "The system must"], [
+        ["FR-01", "Let staff sign in; lock the account after 5 wrong passwords."],
+        ["FR-02", "Limit every screen and action by role."],
+        ["FR-03", "Register, edit and search patients (name, CNIC, phone, MR number); refuse duplicate CNICs."],
+        ["FR-04", "Manage doctors, specializations, fees and weekly availability."],
+        ["FR-05", "Book appointments with a wizard; never double-book a slot."],
+        ["FR-06", "Move appointments only along allowed status changes, and log every change."],
+        ["FR-07", "Refuse an action made from an out-of-date page, and explain why."],
+        ["FR-08", "Record the visit (vitals, diagnosis, prescription) and create the bill and invoice."],
+        ["FR-09", "Send reminders (1 hour before, and 6 PM the day before) and status updates."],
+        ["FR-10", "Give patients a mobile portal."],
     ], "fr"))
     s.append(h2("3.3", "Non-functional requirements", "nfr"))
-    s.append(table(["Quality", "Requirement and how it is met"], [
-        ["Security", "Global sign-in policy; role checks on every controller; anti-forgery tokens on every form; password policy and lockout; output encoding; soft delete keeps medical records."],
-        ["Reliability &amp; integrity", "Serializable booking transaction, unique database index on doctor + start time, row-version (optimistic concurrency) on appointments and invoices, SQL retry strategy."],
-        ["Usability", "One design system for every screen; responsive layouts; the booking wizard keeps its state in the URL so Back and Forward work."],
-        ["Accessibility", "Semantic HTML, ARIA roles for dialogs, tabs and toasts, visible focus, keyboard shortcuts, reduced-motion support, dark mode."],
-        ["Performance", "Server-side paging and filtering; queries are projected in the database (IQueryable) instead of in memory."],
-        ["Maintainability", "Five-layer architecture, one consistent recipe per feature, ResultModel for every service call, decisions log, 294 automated tests."],
-        ["Localisation", "Pakistani formats (CNIC, +92 mobile, PKR with lakh / crore in words), Urdu lines on reminders, prescriptions and invoices."],
-        ["Portability", ".NET 8 (pinned by global.json) on Windows or Linux, SQL Server; configuration in appsettings files."],
-    ], "fr"))
-    s.append(h2("3.4", "Business rules", "rules"))
+    s.append(table(["Quality", "How it is met"], [
+        ["Security", "Sign-in required, role checks, anti-forgery tokens, account lockout"],
+        ["Data integrity", "Database transaction + unique index stop double booking; row versions stop lost updates"],
+        ["Usability", "One consistent design, works on phone and desktop, dark mode"],
+        ["Maintainability", "Layered architecture, 294 automated tests"],
+        ["Local formats", "CNIC, +92 numbers, PKR amounts in words, some Urdu text"],
+    ], "two"))
+    s.append(h2("3.4", "Key business rules", "rules"))
     s.append(table(["Rule", "Value"], [
-        ["Clinic hours", "Monday–Saturday, 9 AM–1 PM and 3 PM–8 PM (break 1–3 PM); Sunday closed"],
+        ["Clinic hours", "Mon–Sat, 9 AM–1 PM and 3–8 PM; Sunday closed"],
         ["Slot length", "15, 20 or 30 minutes per doctor"],
-        ["Check-in", "Only on the appointment's day"],
-        ["No-show", "From Confirmed only after a 15-minute grace period; from Checked-in if the patient left"],
-        ["Consultation", "One patient in consultation per doctor at a time"],
-        ["Fees", "Fixed at booking by appointment type (OPD, Follow-up, Emergency); no emergency fee means no emergency cover"],
-        ["Numbers", "Patients <code>MR-{year}-{5 digits}</code>; appointments <code>APT-{n}</code>; currency PKR <code>decimal(18,2)</code>"],
-        ["Reminders", "1 hour before, and 6 PM the evening before for later days; notification window 14 days"],
-        ["Cancelling after check-in", "The bill is voided and marked \u201crefund due\u201d"],
+        ["Check-in", "Only on the appointment day"],
+        ["No-show", "Only after a 15-minute grace period"],
+        ["Fees", "Set by type: OPD, Follow-up or Emergency"],
     ], "two"))
     s.append("</section>")
 
     # ---------------- 4. Use cases
     s.append('<section class="chapter">')
-    s.append(h1("4", "Use Case Model", "usecases"))
-    s.append(h2("4.1", "Use case diagram", "ucdiagram"))
-    s.append("""<p>Four actors and fifteen use cases. <em>Book Appointment</em> and <em>Reschedule Appointment</em> always
-    <strong>include</strong> <em>Check Slot Availability</em>; <em>Send Reminder</em> <strong>extends</strong> <em>Book
-    Appointment</em> (it happens only when reminders are on); checking in and completing a visit include <em>Generate Bill</em>.
-    The hand-drawn diagram submitted with this report follows this one.</p>""")
-    s.append(figure(usecase_svg(), "Figure 1 — Use case diagram (reference for the hand-drawn version)"))
-    s.append(h2("4.2", "Actors and use cases", "ucmatrix"))
-    y, n = "\u2713", ""
-    s.append(table(["ID", "Use case", "Admin", "Recep.", "Doctor", "Patient"], [
-        ["UC-01", "Sign in / sign out", y, y, y, y],
-        ["UC-02", "Manage staff and invite links", y, n, n, n],
-        ["UC-03", "Manage doctors, specializations and fees", y, n, n, n],
-        ["UC-04", "Set weekly availability", y, n, "own", n],
-        ["UC-05", "Register / edit patient", y, y, n, n],
-        ["UC-06", "Search and view patients", y, y, y, n],
-        ["UC-07", "Book appointment", y, y, n, "portal"],
-        ["UC-08", "Confirm, check in, cancel, reschedule", y, y, n, "cancel own"],
-        ["UC-09", "Start visit, write notes, complete", y, "complete", "own", n],
-        ["UC-10", "Mark No-show", y, y, "own", n],
-        ["UC-11", "Collect payment and print invoice", y, y, n, "print own"],
-        ["UC-12", "View calendar, queue and dashboard", y, y, "own", n],
-        ["UC-13", "Read and manage notifications", y, y, "own", "own"],
-        ["UC-14", "Create a patient-portal invite", y, y, n, n],
-        ["UC-15", "Read documentation", y, y, y, y],
-    ], "matrix"))
-    s.append(h2("4.3", "Use case descriptions", "ucdesc"))
+    s.append(h1("4", "Use Cases", "usecases"))
+    s.append("""<p>Four actors and fifteen use cases. <em>Book</em> and <em>Reschedule</em> always
+    <strong>include</strong> <em>Check Slot Availability</em>. <em>Send Reminder</em> <strong>extends</strong>
+    <em>Book Appointment</em>.</p>""")
+    s.append(figure(usecase_svg(), "Figure 1 — Use case diagram"))
+    s.append(h2("4.1", "Main use case: Book appointment", "ucdesc"))
     s.append(table(["UC-07", "Book appointment"], [
-        ["Actors", "Receptionist (primary), Admin; Patient through the portal"],
-        ["Precondition", "The patient is registered; the doctor is active and has open hours"],
-        ["Main flow", "1. Search and pick the patient. 2. Choose OPD, Follow-up or Emergency. 3. Choose a doctor (filter by specialization; next free time and fee shown). 4. Choose a date and a free slot. 5. Review, add a reason and reminders, confirm."],
-        ["Alternative flow", "4a. The slot is taken while reviewing → \u201cSlot just got taken\u201d with the nearest free times. 1a. The same patient already has an appointment at that time → refused, naming it."],
-        ["Postcondition", "Appointment APT-n is Requested; notifications are written for the patient and the doctor"],
-    ], "uc"))
-    s.append(table(["UC-08", "Check in a patient"], [
-        ["Actors", "Receptionist (primary), Admin"],
-        ["Precondition", "The appointment is Confirmed and is today"],
-        ["Main flow", "1. Open the appointment (dashboard, calendar or search). 2. Select <em>Check in</em>. 3. The system checks the page still shows the current status, gives a queue number, opens the bill with the consultation fee as paid at check-in, and notifies the doctor."],
-        ["Alternative flow", "2a. Someone changed the appointment meanwhile → \u201cTransition blocked\u201d dialog, nothing changes, the attempt is logged."],
-        ["Postcondition", "Status Checked-in; the patient appears in the doctor's queue"],
-    ], "uc"))
-    s.append(table(["UC-09", "Complete a visit"], [
-        ["Actors", "Doctor (primary), Admin"],
-        ["Precondition", "The appointment is Checked-in or In consultation and belongs to the doctor"],
-        ["Main flow", "1. Open the patient from the queue. 2. Record vitals, complaint, diagnosis, prescription, follow-up and tests. 3. Select <em>Save &amp; complete visit</em>. 4. The bill is finalised with the ordered tests."],
-        ["Postcondition", "Status Completed; the record is read-only; the patient is notified with the bill total"],
+        ["Actor", "Receptionist (or Patient through the portal)"],
+        ["Before", "Patient is registered; doctor has open hours"],
+        ["Steps", "1. Pick patient. 2. Pick type (OPD / Follow-up / Emergency). 3. Pick doctor. 4. Pick a free slot. 5. Confirm."],
+        ["If it fails", "Slot taken meanwhile → \u201cSlot just got taken\u201d with nearby free times."],
+        ["After", "Appointment is <em>Requested</em>; patient and doctor are notified"],
     ], "uc"))
     s.append("</section>")
 
@@ -743,345 +664,198 @@ def build_body():
     s.append('<section class="chapter">')
     s.append(h1("5", "System Design", "design"))
     s.append(h2("5.1", "Architecture", "arch"))
-    s.append("""<p>The application uses a <strong>five-layer architecture</strong>. Each layer depends only on the layer below it,
-    so business rules never live in controllers or views, and the database is reached only through repositories and a unit of
-    work. Every service method returns a <code>ResultModel</code> (success, message, data), which keeps error handling the same
-    across the whole system.</p>""")
+    s.append("""<p>Five layers. Each layer only talks to the one below it, so business rules stay in the service layer and
+    only repositories touch the database.</p>""")
     s.append(figure(architecture_svg(), "Figure 2 — Five-layer architecture"))
-    s.append(h2("5.2", "Technology stack", "stack"))
+    s.append(h2("5.2", "Technology", "stack"))
     s.append(table(["Area", "Technology"], [
-        ["Language and framework", "C# 12, ASP.NET Core 8 MVC (Razor views, tag helpers)"],
-        ["Data access", "Entity Framework Core 8.0.8 with SQL Server, migrations; Dapper 2.1 available"],
-        ["Authentication", "ASP.NET Core Identity 8 (users, roles, lockout, password reset tokens)"],
-        ["Mapping and serialisation", "AutoMapper 13.0.1, Newtonsoft.Json 13"],
-        ["Logging", "Serilog.AspNetCore 8"],
-        ["Front end", "Hand-written CSS with custom properties (light and dark themes), vanilla JavaScript, SVG icon sprite, Inter font"],
-        ["Testing", "xUnit 2.9, Microsoft.AspNetCore.Mvc.Testing (WebApplicationFactory), throw-away SQL Server databases"],
-        ["Tools", "Visual Studio 2022, .NET CLI and dotnet-ef, Git"],
+        ["Web app", "C# 12, ASP.NET Core 8 MVC"],
+        ["Database", "SQL Server with Entity Framework Core 8"],
+        ["Sign-in", "ASP.NET Core Identity"],
+        ["Front end", "Plain CSS and JavaScript"],
+        ["Testing", "xUnit integration tests"],
     ], "two"))
-    s.append(h2("5.3", "Database design", "db"))
-    s.append("""<p>The database has 15 application tables (prefixed <code>tbl</code>) plus the ASP.NET Core Identity tables,
-    created by seven migrations: <code>Initial</code>, <code>AddPatients</code>, <code>AddDoctors</code>, <code>AddStaffDesk</code>,
-    <code>AddScheduling</code>, <code>AddBilling</code> and <code>AddNotifications</code>. Records are soft-deleted
-    (<code>DeletedOn</code>, <code>IsActive</code>) so medical history is never lost.</p>""")
-    s.append(figure(erd_svg(), "Figure 3 — Entity relationship diagram (main entities and cardinalities)"))
-    s.append(table(["Table", "Purpose"], [
-        ["Patient", "Demographics, CNIC, mobile, MR number, blood group, allergies, emergency contact; optional portal account"],
-        ["Doctor, Specialization, DoctorSpecialization", "Doctor profile, fees, room, PMDC; many-to-many specializations with a primary flag"],
-        ["DoctorSchedule", "Weekly template of open hours per doctor and weekday"],
-        ["Appointment, AppointmentEvent", "Booking, status, lifecycle times, queue number, row version; activity log of every change and refused attempt"],
-        ["VisitRecord, VisitMedicine", "Doctor's notes, vitals, diagnosis, follow-up; prescription lines with Urdu dose"],
-        ["Invoice, InvoiceItem, Payment, ServiceItem", "Bill per appointment, lines, payments and the tests / procedures catalogue"],
-        ["Notification, NotificationRead", "Reminders and status updates for patients and doctors; read state per user"],
-    ], "two"))
+    s.append(h2("5.3", "Database", "db"))
+    s.append("""<p>15 tables. Records are never really deleted (soft delete), so medical history is kept.</p>""")
+    s.append(figure(erd_svg(), "Figure 3 — Entity relationship diagram"))
     s.append(h2("5.4", "Appointment lifecycle", "lifecycle"))
-    s.append("""<p>The lifecycle is a state machine implemented with the <strong>State pattern</strong> (section 6.5): each
-    node below is a class (its class name is printed inside it), and each arrow is an overridden move in that class. The
-    service also checks the role and the business rules before it changes anything.</p>""")
-    s.append(figure(lifecycle_svg(), "Figure 4 — Appointment lifecycle (state diagram; matches the State classes)"))
-    s.append(h2("5.5", "Preventing double booking and lost updates", "concurrency"))
-    s.append("""<p>Double booking is prevented in three independent ways: the slot picker offers only free slots; the booking
-    is re-checked inside a serializable transaction (slot free and no overlapping appointment for the same patient); and a
-    filtered unique index on doctor and start time rejects any duplicate that slips through. A lost update on an appointment
-    or a bill is caught by a row-version column: the page sends the status it was showing, and if the server's status is
-    different nothing is changed, the attempt is logged and the user is told who changed it.</p>""")
+    s.append("""<p>Each box is a State class in the code (see 6.4). Only the arrows shown are allowed.</p>""")
+    s.append(figure(lifecycle_svg(), "Figure 4 — Appointment lifecycle"))
+    s.append(h2("5.5", "No double booking", "concurrency"))
+    s.append("""<p>Three guards: (1) the slot picker shows only free slots; (2) booking re-checks the slot inside a database
+    transaction; (3) a unique index on <em>doctor + start time</em> rejects any duplicate. If a page is out of date (someone
+    else changed the appointment), the action is refused and logged.</p>""")
     s.append(figure(booking_svg(), "Figure 5 — Double-booking guard"))
-    s.append(h2("5.6", "Security design", "security"))
-    s.append("""<ul>
-    <li><strong>Authentication:</strong> ASP.NET Core Identity cookies; a global fallback policy requires sign-in, and only sign-in, set-password, portal sign-in and documentation pages are public.</li>
-    <li><strong>Authorisation:</strong> role attributes on controllers and actions, plus scope checks in services (a doctor acts only on their own patients; a patient sees only their own records and bills).</li>
-    <li><strong>Input and output:</strong> server-side validation of every form, anti-forgery tokens on every POST, HTML encoding of all user text.</li>
-    <li><strong>Accounts:</strong> password policy, lockout after five failures, one-time invite links valid for 24 hours, deactivation that ends open sessions.</li>
-    </ul>""")
     s.append("</section>")
 
     # ---------------- 6. OOP and design patterns
     s.append('<section class="chapter">')
-    s.append(h1("6", "Object-Oriented Design and Design Patterns", "oop"))
-    s.append("""<p>The project brief asks for at least two of the OOP pillars and all three of the Observer, State and Factory
-    patterns, clearly visible in the code. All of them are implemented, and they are not side demonstrations: every booking,
-    status change, reminder and account in the running system goes through these classes. The domain classes live in
-    <code>Core/Domain</code> (value objects, people, states, factories) and the observers in <code>Service/Notifications</code>.</p>""")
-    s.append(h2("6.1", "Requirements checklist", "oopcheck"))
-    s.append(table(["Brief requirement", "Where it is in the code", "Status"], [
-        ["Patient registration: add, update, search by name / CNIC / phone", "<code>PatientService</code>, Patients screens", "Done"],
-        ["Doctor management: specialization, available time slots", "<code>DoctorService</code>, <code>ScheduleService</code>, availability grid", "Done"],
-        ["Book, reschedule, cancel; a slot is never double-booked", "<code>AppointmentService.Book</code> (serializable transaction + unique index)", "Done"],
-        ["Lifecycle Requested → Confirmed → Checked-in → Completed / Cancelled / No-show", "State classes in <code>Core/Domain/States</code>", "Done"],
-        ["Reminders to patient and doctor (console / log acceptable)", "<code>ReminderWorker</code>, \u201cSend reminder now\u201d, <code>PatientNotifier</code>, <code>DoctorNotifier</code>, <code>ConsoleLogNotifier</code>", "Done"],
-        ["Visit record and bill after completion", "<code>BillingService</code>, visit record &amp; bill screen, A4 invoice", "Done"],
-        ["Encapsulation: private fields with validation (CNIC, phone, slot time)", "<code>Cnic</code>, <code>PhoneNumber</code>, <code>SlotTime</code>", "Done"],
-        ["Inheritance + polymorphism: Person → Patient, Doctor, Receptionist", "<code>Person</code> → <code>Patient</code>; <code>Staff</code> → <code>Doctor</code>, <code>Receptionist</code>, <code>Administrator</code>", "Done"],
-        ["Abstraction: abstract Staff class / Notifier interface", "<code>abstract Person</code>, <code>abstract Staff</code>, <code>INotifier</code>, <code>abstract InboxNotifier</code>, <code>abstract AppointmentState</code>", "Done"],
-        ["Observer: patients and doctors subscribe to appointment events", "<code>AppointmentEventPublisher</code> + subscribed notifiers", "Done"],
-        ["State: each status its own class; illegal transitions rejected", "<code>RequestedState</code> … <code>NoShowState</code>, <code>IllegalTransitionException</code>", "Done"],
-        ["Factory: users and appointment types (OPD, Emergency, Follow-up)", "<code>AppointmentFactory</code>, <code>UserFactory</code>", "Done"],
-        ["Use case diagram (≥ 8 use cases, «include» / «extend»)", "Section 4.1 (reference for the hand-drawn version)", "Done"],
-        ["State diagram matching the State classes", "Section 5.4 (each node names its class)", "Done"],
-        ["Demo: book → confirm → remind → check-in → complete, then an illegal transition", "Section 10.2, and the automated test in M14", "Done"],
-    ], "check"))
+    s.append(h1("6", "OOP and Design Patterns", "oop"))
+    s.append("""<p>All OOP pillars and the three required patterns are used in the real code paths, not as side demos.</p>""")
+    s.append(table(["Requirement", "Where in the code"], [
+        ["Encapsulation", "<code>Cnic</code>, <code>PhoneNumber</code>, <code>SlotTime</code>"],
+        ["Inheritance + polymorphism", "<code>Person</code> → <code>Patient</code>, <code>Staff</code> → <code>Doctor</code>, <code>Receptionist</code>, <code>Administrator</code>"],
+        ["Abstraction", "<code>abstract Person</code>, <code>abstract Staff</code>, <code>INotifier</code>, <code>abstract AppointmentState</code>"],
+        ["State pattern", "<code>RequestedState</code> … <code>NoShowState</code>"],
+        ["Observer pattern", "<code>AppointmentEventPublisher</code> + notifiers"],
+        ["Factory pattern", "<code>AppointmentFactory</code>, <code>UserFactory</code>"],
+    ], "two"))
 
-    s.append(h2("6.2", "Encapsulation", "encap"))
-    s.append("""<p>CNIC numbers, mobile numbers and slot times are small classes whose data sits in <strong>private readonly
-    fields</strong>. The constructor is private, so the only way to get an object is through <code>TryParse</code> /
-    <code>Parse</code> / <code>TryCreate</code>, which validate first; an invalid CNIC, phone number or slot can therefore never
-    exist in memory. The existing helpers (<code>Fmt.Cnic</code>, <code>Fmt.IsMobile</code>, the form validation attributes)
-    delegate to these classes, and booking validates every slot with <code>SlotTime</code>.</p>""")
+    s.append(h2("6.1", "Encapsulation", "encap"))
+    s.append("""<p>CNIC, phone and slot time are small classes with <strong>private fields</strong> and a private
+    constructor. You can only create one through <code>Parse</code> / <code>TryParse</code>, which validates first, so an
+    invalid value can never exist.</p>""")
     s.append("""<pre>public sealed class Cnic
 {
-    private readonly string _digits;                 // only set after validation
-    private Cnic(string digits) => _digits = digits;  // no public constructor
-
-    public static bool TryParse(string? value, out Cnic? cnic) { /* 13 digits, dashes or spaces only */ }
-    public static Cnic Parse(string? value) =>
-        TryParse(value, out var c) ? c! : throw new FormatException(FormatHint);
-    public override string ToString() => $"{_digits[..5]}-{_digits[5..12]}-{_digits[12]}";
+    private readonly string _digits;
+    private Cnic(string digits) => _digits = digits;   // no public constructor
+    public static bool TryParse(string? value, out Cnic? cnic) { /* checks 13 digits */ }
 }</pre>""")
-    s.append(table(["Class", "Private fields", "Rules enforced"], [
-        ["<code>Cnic</code>", "<code>_digits</code>", "13 digits; only digits, dashes and spaces; prints 12345-1234567-1"],
-        ["<code>PhoneNumber</code>", "<code>_digits</code>", "Pakistani mobile (03XX / +92 3XX), 10 digits after +92; prints +92 3XX XXXXXXX"],
-        ["<code>SlotTime</code>", "<code>_start</code>, <code>_minutes</code>", "Monday–Saturday; 9 AM–1 PM or 3–8 PM; length 10/12/15/20/30/60; on a slot boundary"],
+
+    s.append(h2("6.2", "Inheritance and polymorphism", "inherit"))
+    s.append("""<p>Everyone is a <code>Person</code>. When someone changes an appointment, the code calls
+    <code>person.CanPerform(...)</code> without knowing the subclass. Each subclass answers differently: a patient can only
+    cancel, a doctor can start or complete, reception can do any move.</p>""")
+    s.append(figure(person_svg(), "Figure 6 — Person class hierarchy"))
+
+    s.append(h2("6.3", "Abstraction", "abstraction"))
+    s.append(table(["Abstract type", "Hides", "Implemented by"], [
+        ["<code>Person</code>", "Who may change an appointment", "Patient, Staff"],
+        ["<code>INotifier</code>", "How someone is notified", "Patient / Doctor / ConsoleLog notifiers"],
+        ["<code>AppointmentState</code>", "Which moves a status allows", "Seven state classes"],
     ], "three"))
 
-    s.append(h2("6.3", "Inheritance and polymorphism", "inherit"))
-    s.append("""<p>Everyone the clinic deals with is a <code>Person</code>. <code>Patient</code> and <code>Doctor</code> are the
-    real database entities, so the hierarchy runs on live data; <code>Receptionist</code> and <code>Administrator</code> are built
-    from a staff account by <code>UserFactory</code>. The members are computed (read-only), so the database schema did not change
-    — a test compares the model with the migrations to prove it.</p>""")
-    s.append(figure(person_svg(), "Figure 6 — Person class hierarchy (UML)"))
-    s.append("""<p><strong>Polymorphism in use.</strong> When anyone changes an appointment, the service asks the acting
-    <code>Person</code> whether it may — without knowing which subclass it is. A patient may only cancel before check-in, a
-    doctor may only start, complete or mark No-show, and front-desk staff may do any move. The refusal message also comes from
-    the object, and the activity log names staff by their own <code>WorkArea</code>.</p>""")
-    s.append("""<pre>// AppointmentService.Transition
-// person is a Receptionist, Administrator, Doctor or Patient
-Person? person = await PersonActingOnAsync(appt, scope);
-if (person == null || !person.CanPerform(to, appt.State))   // overridden per subclass
-{
-    _resultModel.Message = person?.PermissionHint ?? RefusalFor(scope);
-    return _resultModel;
-}</pre>""")
+    s.append(h2("6.4", "State pattern", "statep"))
+    s.append("""<p>Each status is its own class. A state overrides only the moves it allows; any other move throws
+    <code>IllegalTransitionException</code> (e.g. \u201cCannot move a Cancelled appointment to Completed\u201d).</p>""")
+    s.append(figure(state_svg(), "Figure 7 — State pattern classes"))
 
-    s.append(h2("6.4", "Abstraction", "abstraction"))
-    s.append(table(["Abstract type", "What it hides", "Implemented by"], [
-        ["<code>abstract class Person</code>", "Name, role, who may change an appointment", "Patient, Staff"],
-        ["<code>abstract class Staff</code>", "The work area shown in the activity log", "Doctor, Receptionist, Administrator"],
-        ["<code>interface INotifier</code>", "How someone is told about an event", "PatientNotifier, DoctorNotifier, ConsoleLogNotifier"],
-        ["<code>abstract class InboxNotifier</code>", "Writing to a person's in-app inbox", "PatientNotifier, DoctorNotifier"],
-        ["<code>abstract class AppointmentState</code>", "Which moves a status allows", "Seven state classes"],
-        ["<code>abstract class AppointmentKind</code>", "Fee and rules of an appointment type", "OPD, Follow-up, Emergency"],
-    ], "three"))
+    s.append(h2("6.5", "Observer pattern", "observer"))
+    s.append("""<p><code>AppointmentEventPublisher</code> is the subject. The patient, doctor and console-log notifiers
+    subscribe to it. Every booking, status change and reminder is published once, and each notifier reacts. Adding SMS later
+    means adding one new class.</p>""")
+    s.append(figure(observer_svg(), "Figure 8 — Observer pattern classes"))
 
-    s.append(h2("6.5", "State pattern", "statep"))
-    s.append("""<p>Each appointment status is its own class derived from <code>AppointmentState</code>. The base class has one
-    hook per event (<code>OnConfirm</code>, <code>OnCheckIn</code>, <code>OnStartVisit</code>, <code>OnComplete</code>,
-    <code>OnCancel</code>, <code>OnNoShow</code>) that returns <code>null</code> — not allowed. A state overrides only the moves it
-    permits and returns the next state. <code>Appointment.MoveTo(to)</code> asks the current state; anything else throws
-    <code>IllegalTransitionException</code>, e.g. <em>\u201cCannot move a Cancelled appointment to Completed.\u201d</em>
-    The service checks <code>appt.State.CanMoveTo(to)</code> first and turns a refusal into a clear message; the state diagram in
-    section 5.4 is drawn from these classes and a test checks every arrow.</p>""")
-    s.append(figure(state_svg(), "Figure 7 — State pattern classes (UML)"))
-    s.append("""<pre>public sealed class ConfirmedState : AppointmentState
-{
-    public override string Key => AppointmentStatus.Confirmed;
-    public override string Label => "Confirmed";
-    protected override AppointmentState OnCheckIn() => AppointmentStates.CheckedIn;
-    protected override AppointmentState OnCancel()  => AppointmentStates.Cancelled;
-    protected override AppointmentState OnNoShow()  => AppointmentStates.NoShow;
-    // OnConfirm, OnStartVisit, OnComplete are not overridden → those moves are rejected
-}</pre>""")
-
-    s.append(h2("6.6", "Observer pattern", "observer"))
-    s.append("""<p><code>AppointmentEventPublisher</code> is the subject. At start-up the patients' notifier, the doctors'
-    notifier and the console-log notifier <strong>subscribe</strong> to it. Booking, every status change, rescheduling, payments
-    and reminders (the one-minute <code>ReminderWorker</code> and the \u201cSend reminder now\u201d button) are published as an
-    <code>AppointmentNews</code> event; the publisher calls <code>Update</code> on every subscriber. The patient notifier writes
-    the patient's notification, the doctor notifier the doctor's, and the console notifier writes a line such as
-    <code>[AIMS] Reminder → Ahmed Raza and Dr. Ayesha Khan · APT-2417 · Mon 7 Dec, 4:30 PM</code> to the log. Adding an SMS or
-    e-mail notifier later only needs one new class and one <code>Subscribe</code> call.</p>""")
-    s.append(figure(observer_svg(), "Figure 8 — Observer pattern classes (UML)"))
-
-    s.append(h2("6.7", "Factory pattern", "factoryp"))
-    s.append("""<p><code>AppointmentFactory</code> creates appointment types — <code>OpdAppointment</code>,
-    <code>FollowUpAppointment</code>, <code>EmergencyAppointment</code>, each choosing its own fee and rules — and the
-    appointments themselves, always in the Requested state for a validated <code>SlotTime</code>. <code>UserFactory</code> creates
-    every sign-in account (staff invites, portal invites, the admin and demo seeds) with the right defaults for its kind, and the
-    acting front-desk staff member. A test scans the source code and fails if <code>new Appointment</code> or
-    <code>new User</code> appears anywhere outside the two factories.</p>""")
-    s.append(figure(factory_svg(), "Figure 9 — Factory pattern classes (UML)"))
+    s.append(h2("6.6", "Factory pattern", "factoryp"))
+    s.append("""<p><code>AppointmentFactory</code> creates OPD, Follow-up and Emergency appointments (each with its own fee).
+    <code>UserFactory</code> creates all user accounts. A test fails if <code>new Appointment</code> or <code>new User</code>
+    appears anywhere else.</p>""")
+    s.append(figure(factory_svg(), "Figure 9 — Factory pattern classes"))
     s.append("</section>")
 
     # ---------------- 7. Modules
     s.append('<section class="chapter">')
     s.append(h1("7", "Modules and Screens", "modules"))
-    s.append("<p>Each module is described below with screenshots taken from the running application (demo data).</p>")
     mods = [
-        ("7.1", "Patients", "m-pat", "Patients list with as-you-type search (name, CNIC, phone, MR), gender, visit and doctor filters and paging. Registration form with CNIC / mobile formatting, live duplicate-CNIC warning and a medical &amp; emergency section. Patient profile with clinical flags, next appointment, history, visits, bills and the patient-portal access card."),
-        ("7.2", "Doctors &amp; specializations", "m-doc", "Doctors directory with specialization filter pills, duty badges (On duty, On call, On leave, Until 1 PM, Off today), fees and profile cards. Admin forms for doctor profiles and a specializations catalogue; a specialization in use cannot be removed."),
-        ("7.3", "Admin &amp; staff", "m-admin", "Staff list by role with status (Active, Invited, On leave, Inactive). Adding a doctor also creates the doctor profile. Invite links to set a password, edit, deactivate and reactivate; the last admin can never be removed."),
-        ("7.4", "Scheduling &amp; booking", "m-book", "Weekly availability grid (admin, or the doctor for their own grid) with locked hours. Six-step booking wizard with doctor next-free times, fee by type, reminders, and the \u201cslot just got taken\u201d alternative times."),
-        ("7.5", "Appointment detail, calendar, queue and dashboard", "m-appt", "Appointment page with status stepper, the actions allowed for the role, cancel / No-show / reschedule dialogs, reminders, bill card and activity log. Calendar day view by doctor (off duty, break and leave shaded, \u201cnow\u201d line) and week view with load bars. Doctor queue (in consultation, waiting with emergencies first, earlier today). Live dashboard with KPIs and the next appointments."),
-        ("7.6", "Billing", "m-bill", "Visit record &amp; bill screen: vitals, complaint, diagnosis chips, prescription with Urdu dose, follow-up and tests. Bill with consultation fee and extras from the service catalogue, payment by cash, card or bank transfer. Printable A4 invoice (English and Urdu, amount in words). Billing list with collected-today, outstanding and month KPIs."),
-        ("7.7", "Notifications", "m-notif", "Notification centre as a slide-over panel and a page: \u201cN new\u201d count, tabs (All, Reminders, Status updates), recipient filter, Unread-only switch, New and Earlier groups, delivery state (Delivered / Seen) and a direct link from each notification. A background ReminderWorker writes reminders every minute."),
-        ("7.8", "Patient portal", "m-portal", "Mobile-first portal at <code>/portal</code>: sign-in with CNIC or mobile, home with the next appointment and directions, visits &amp; bills, alerts, three-step booking and cancelling, English / Urdu greeting."),
-        ("7.9", "Documentation centre", "m-docs", "Public documentation at <code>/docs</code>: search with popular topics, role paths, 15 step-by-step guides with \u201cOn this page\u201d, related guides and feedback, a changelog, and the API reference."),
+        ("7.1", "Patients", "m-pat", "Register, edit and search patients. CNIC and phone are checked; duplicates are refused."),
+        ("7.2", "Doctors &amp; staff", "m-doc", "Doctor profiles, fees and specializations. Admin invites staff with a one-time link."),
+        ("7.3", "Booking", "m-book", "Weekly availability grid and a step-by-step booking wizard that only offers free slots."),
+        ("7.4", "Appointments, calendar &amp; dashboard", "m-appt", "Appointment page with allowed actions and activity log; calendar; doctor queue; live dashboard."),
+        ("7.5", "Billing", "m-bill", "Visit notes, bill, payments (cash, card, bank) and a printable A4 invoice."),
+        ("7.6", "Notifications", "m-notif", "Notification panel with reminders and status updates. A background worker sends reminders every minute."),
+        ("7.7", "Patient portal", "m-portal", "Mobile portal at <code>/portal</code>: see visits, bills and alerts; book and cancel."),
     ]
     for num, title, sid, text_ in mods:
         TOC.append((sid, num, title.replace("&amp;", "&"), 2))
         items = [shot(*item) for item in SCREENS.get(sid, [])]
-        # keep the heading, its text and the first screenshot on one page
         s.append(f'<div class="keep"><h2 id="{sid}"><span class="mk">{mk(sid)}</span><span class="num">{num}</span>{title}</h2><p>{text_}</p>{"".join(items[:1])}</div>')
         s.extend(items[1:])
     s.append("</section>")
 
-    # ---------------- 7. Implementation
-    s.append('<section class="chapter">')
-    s.append(h1("8", "Implementation", "impl"))
-    s.append(h2("8.1", "Project structure", "structure"))
-    s.append("""<pre class="tree">MediSlot.sln
-├── Core/            Entities, DTOs / view models, ApplicationDbContext, Migrations, constants, utilities
-│   └── Domain/      ValueObjects (Cnic, PhoneNumber, SlotTime), People (Person, Staff, Receptionist,
-│                    Administrator), States (7 state classes), Factories (AppointmentFactory, UserFactory)
-├── Repository/      Generic and feature repositories (IQueryable queries)
-├── UnitofWork/      IUnitOfWork: repositories + transactions on one DbContext
-├── Service/         IServices + Services: patients, doctors, staff, appointments, billing,
-│   │                notifications, portal, seeding
-│   └── Notifications/  Observer: INotifier, AppointmentEventPublisher, Patient / Doctor / ConsoleLog notifiers
-├── MediSlot/        ASP.NET Core MVC web project
-│   ├── Controllers/ Account, Admin, Appointment, Billing, Dashboard, Docs, Doctor,
-│   │                Notification, Patient, Portal, Specialization, Error
-│   ├── Views/       68 Razor views and partials, layouts for staff, portal, sign-in and docs
-│   ├── Docs/        Documentation catalogue (guides, search index)
-│   └── wwwroot/     theme.css, components.css, site.css, docs.css, JavaScript, icon sprite, fonts
-└── MediSlot.Tests/  xUnit integration tests, one file per module</pre>""")
-    s.append("</section>")
-
     # ---------------- 8. Testing
     s.append('<section class="chapter">')
-    s.append(h1("9", "Testing", "testing"))
-    s.append(h2("9.1", "Test strategy", "strategy"))
-    s.append("""<p>The system is tested with <strong>automated integration tests</strong> written in xUnit. Each test run starts
-    the whole application in memory with <code>WebApplicationFactory</code> against a brand-new SQL Server database
-    (<code>MediSlot_Tests_&lt;timestamp&gt;</code>): every migration is applied, the demo data is seeded, and the tests use the real
-    services or real HTTP requests with cookies and anti-forgery tokens, exactly as a browser would. The database is dropped
-    when the run ends. This black-box approach tests the screens, the business rules and the database constraints together.</p>
-    <p>Test levels used: <strong>unit</strong> (pure functions such as message splitting and formatting), <strong>integration</strong>
-    (services against the database) and <strong>system</strong> (HTTP requests through routing, authorisation, controllers and views).</p>""")
-    s.append(h2("9.2", "Results by module", "results"))
-    s.append(table(["Module", "What is covered", "Cases", "Result"], [
-        ["M00 Startup", "Migrations applied, roles and admin seeded, demo data for every module, no double booking in seed data", "6", "Pass"],
-        ["M01 Account", "Sign-in for every role, wrong password, unknown user, invited staff, return URL, sign-out, anonymous redirects, no role picker", "23", "Pass"],
-        ["M02 Patients", "Register, validation, duplicate CNIC, MR number, search by name / CNIC / phone, profile", "15", "Pass"],
-        ["M03 Doctors", "Directory, filters, fees, specializations, availability grid and locked hours", "14", "Pass"],
-        ["M04 Admin &amp; staff", "Invite links (once only, tamper-proof), set password, edit, deactivate / reactivate, lockout after five wrong passwords", "14", "Pass"],
-        ["M05 Booking", "Wizard steps, free slots, clash check, same-patient overlap, simultaneous bookings", "16", "Pass"],
-        ["M06 Lifecycle", "Every allowed and refused transition, role rules, grace period, stale page (409)", "25", "Pass"],
-        ["M07 Billing", "Bill at check-in, extras, payment, void on cancel, invoice, row-version guard", "11", "Pass"],
-        ["M08 Notifications", "Events, reminders, unread counts, read / unread, mark all, role visibility", "8", "Pass"],
-        ["M09 Portal", "Invite, sign-in by CNIC or mobile, own data only, booking, cancelling", "18", "Pass"],
-        ["M10 Screens", "Every screen opens for every role; role redirects", "41", "Pass"],
-        ["M11 Documentation", "Every page public, links and anchors resolve, search, feedback", "34", "Pass"],
-        ["M12 Branding", "Institute names on sign-in, sidebar, portal, invoice and notifications", "7", "Pass"],
-        ["M13 Toasts &amp; panel", "Toast tones, reference line and actions; notification panel groups and actions", "10", "Pass"],
-        ["M14 OOP &amp; patterns", "CNIC / phone / slot validation, Person polymorphism, every state and arrow, observers and subscriptions, factories, no stray <code>new</code>, the demo flow, no schema change", "52", "Pass"],
-        ["<strong>Total</strong>", "", "<strong>294</strong>", "<strong>294 / 294 Pass</strong>"],
+    s.append(h1("8", "Testing", "testing"))
+    s.append("""<p>Automated <strong>xUnit integration tests</strong>. Each run starts the full app against a fresh SQL Server
+    database, runs real requests like a browser would, then deletes the database.</p>""")
+    s.append(table(["Area", "Tests", "Result"], [
+        ["Sign-in, roles and screens", "70", "Pass"],
+        ["Patients, doctors, staff", "43", "Pass"],
+        ["Booking and lifecycle", "41", "Pass"],
+        ["Billing, notifications, portal", "37", "Pass"],
+        ["Docs, branding, UI messages", "51", "Pass"],
+        ["OOP and design patterns", "52", "Pass"],
+        ["<strong>Total</strong>", "<strong>294</strong>", "<strong>All pass</strong>"],
     ], "tests"))
-    s.append(h2("9.3", "Sample test cases", "samples"))
-    s.append(table(["ID", "Scenario", "Expected result", "Status"], [
-        ["TC-01", "Two receptionists confirm the same doctor's slot at the same moment", "One booking succeeds; the other gets \u201cslot just got taken\u201d with alternatives (HTTP 409)", "Pass"],
-        ["TC-02", "Register a patient with a CNIC that already exists", "Refused with a duplicate warning; no record created", "Pass"],
-        ["TC-03", "Complete an appointment that another desk cancelled a moment ago", "Nothing changes; \u201cTransition blocked\u201d; attempt logged; error toast \u201cCannot complete a Cancelled appointment\u201d", "Pass"],
-        ["TC-04", "Mark No-show five minutes after the appointment time", "Refused until the 15-minute grace period has passed", "Pass"],
-        ["TC-05", "A doctor tries to confirm an appointment", "Refused; status unchanged", "Pass"],
-        ["TC-06", "Check in a confirmed appointment today", "Queue number given, bill opened with the fee, doctor notified", "Pass"],
-        ["TC-07", "Collect payment on a bill opened in an older page", "\u201cThe bill changed since you opened it\u201d; no double charge", "Pass"],
-        ["TC-08", "A patient opens another patient's invoice in the portal", "Refused: \u201cThat bill isn't on your account\u201d", "Pass"],
-        ["TC-09", "Wrong password five times", "Account locked for five minutes", "Pass"],
-        ["TC-10", "Close an availability hour that has future bookings", "Refused; the hour stays open and explains why", "Pass"],
-        ["TC-11", "Demo: book → confirm → send reminder → check in → complete, then cancel the completed appointment", "Patient and doctor each get a reminder; the cancel is refused: “Cannot cancel a Completed appointment”", "Pass"],
-        ["TC-12", "Search the source code for <code>new Appointment</code> / <code>new User</code>", "Found only inside AppointmentFactory and UserFactory", "Pass"],
+    s.append(h2("8.1", "Sample test cases", "samples"))
+    s.append(table(["ID", "Scenario", "Expected", "Status"], [
+        ["TC-01", "Two desks book the same slot at once", "One succeeds, the other gets \u201cslot just got taken\u201d", "Pass"],
+        ["TC-02", "Register a duplicate CNIC", "Refused", "Pass"],
+        ["TC-03", "Complete an appointment someone just cancelled", "Refused and logged", "Pass"],
+        ["TC-04", "Doctor tries to confirm an appointment", "Refused", "Pass"],
+        ["TC-05", "Patient opens another patient's bill", "Refused", "Pass"],
+        ["TC-06", "Wrong password 5 times", "Account locked for 5 minutes", "Pass"],
     ], "samples"))
     s.append("</section>")
 
-    # ---------------- 9. Deployment & user guide
+    # ---------------- 9. Install & demo
     s.append('<section class="chapter">')
-    s.append(h1("10", "Installation and User Guide", "install"))
-    s.append(h2("10.1", "Installation", "setup"))
+    s.append(h1("9", "How to Run", "install"))
+    s.append(h2("9.1", "Setup", "setup"))
     s.append("""<ol class="steps">
-    <li>Install the <strong>.NET 8 SDK</strong> and <strong>SQL Server</strong> (Express or Developer edition is enough).</li>
-    <li>In <code>MediSlot/appsettings.json</code> set the connection string, <code>DefaultPass</code> (at least 5 characters with an upper-case letter, a lower-case letter and a digit) and <code>DefaultAdminEmail</code>.</li>
-    <li>Restore tools and create the database:<pre>dotnet tool restore
-dotnet ef database update --project Core --startup-project MediSlot</pre></li>
-    <li>Run the application and open the address it prints:<pre>dotnet run --project MediSlot</pre></li>
-    <li>Sign in as <code>admin</code> with the configured password. In Development, demo staff, doctors, patients and a few weeks of appointments are created automatically.</li>
-    <li>Run the automated tests at any time:<pre>dotnet test MediSlot.Tests</pre></li>
+    <li>Install the <strong>.NET 8 SDK</strong> and <strong>SQL Server</strong>.</li>
+    <li>Set the connection string and <code>DefaultPass</code> in <code>MediSlot/appsettings.json</code>.</li>
+    <li>Create the database and run:<pre>dotnet tool restore
+dotnet ef database update --project Core --startup-project MediSlot
+dotnet run --project MediSlot</pre></li>
+    <li>Sign in with one of the accounts below. Demo data is created automatically.</li>
+    <li>Run tests: <code>dotnet test MediSlot.Tests</code></li>
     </ol>""")
-    s.append(h2("10.2", "Demo script", "demo"))
-    s.append("""<p>The brief's demo, run in the browser with the application started from a terminal
-    (<code>dotnet run --project MediSlot</code>) so the console log is visible. Use an appointment for <strong>today</strong>, at a
-    time that is still ahead, because check-in is only possible on the appointment's day.</p>
-    <ol class="steps">
-    <li><strong>Book</strong> — sign in as a receptionist → <em>New booking</em> → patient, OPD, doctor, today's next free slot →
-    confirm. The appointment opens as <em>Requested</em>; the toast shows its <code>APT-…</code> number.</li>
-    <li><strong>Confirm</strong> — <em>Confirm</em> on the appointment page. The toast offers <em>View notifications</em>: the
-    patient's confirmation is there (Observer → PatientNotifier).</li>
-    <li><strong>Remind</strong> — <em>Send reminder now</em> in the Reminders card. The patient and the doctor each get a
-    reminder in the notification panel, and the terminal prints
-    <code>[AIMS] Reminder → &lt;patient&gt; and &lt;doctor&gt; · APT-… · &lt;time&gt;</code> (ConsoleLogNotifier). The automatic
-    reminders 1 hour before and at 6 PM the day before arrive the same way.</li>
-    <li><strong>Check in</strong> — <em>Check in</em>: queue number given, bill opened, doctor notified.</li>
-    <li><strong>Complete</strong> — sign in as the doctor → <em>Today's queue</em> → <em>Start visit</em> → write the notes →
-    <em>Save &amp; complete visit</em>. The bill is finalised and the patient is notified.</li>
-    <li><strong>Illegal transition</strong> — open another of today's confirmed appointments in two browser tabs. In the first
-    tab, <em>Cancel</em> it. In the second (still showing Confirmed) select <em>Check in</em>: the <em>Transition blocked</em>
-    dialog appears, nothing changes, the attempt is written to the activity log, and after <em>Reload</em> the error toast says
-    <em>“Cannot check in a Cancelled appointment”</em>. The CancelledState class allows no moves at all.</li>
-    </ol>
-    <p>The same flow runs as an automated test:
-    <code>dotnet test MediSlot.Tests --filter Demo_book_confirm_remind_check_in_complete</code>.</p>""")
+    s.append(h2("9.2", "Login accounts", "logins"))
+    s.append("""<p>Every account uses the password <code>Hello123@</code> (the <code>DefaultPass</code> setting). Apart from
+    <code>admin</code>, these accounts are created only when the app runs in Development mode.</p>""")
+    s.append(table(["Role", "Username (staff sign-in at <code>/</code>)"], [
+        ["Admin", "<code>admin</code> (or <code>admin@aims.local</code>), <code>kashif.mahmood</code>"],
+        ["Receptionist", "<code>rabia.saleem</code>, <code>asma.javed</code>"],
+        ["Doctor", "<code>ayesha.khan</code>, <code>fatima.malik</code>, <code>usman.tariq</code>, "
+                   "<code>bilal.hussain</code>, <code>hamza.sheikh</code>, <code>sana.iqbal</code>"],
+    ], "two"))
+    s.append(table(["Patient (portal at <code>/portal/login</code>)", "Sign in with CNIC or mobile"], [
+        ["Ahmed Raza", "<code>35202-1234567-1</code> or <code>+92 300 1234567</code>"],
+        ["Zainab Bibi", "<code>35201-7654321-2</code> or <code>+92 333 7788990</code>"],
+        ["Hira Nawaz", "<code>35401-2233445-4</code> or <code>+92 302 9988776</code>"],
+    ], "two"))
+    s.append("""<p><code>owais.qureshi</code> is an invited doctor who has not set a password yet, so that account
+    cannot sign in.</p>""")
+    s.append(h2("9.3", "Demo", "demo"))
+    s.append("""<ol class="steps">
+    <li><strong>Book</strong> an appointment for today as a receptionist → status <em>Requested</em>.</li>
+    <li><strong>Confirm</strong> it → the patient gets a notification (Observer).</li>
+    <li><strong>Send reminder now</strong> → patient and doctor get a reminder; the console prints a log line.</li>
+    <li><strong>Check in</strong> → queue number given, bill opened.</li>
+    <li>As the doctor, <strong>complete</strong> the visit → bill finalised.</li>
+    <li><strong>Illegal move:</strong> cancel an appointment in one tab, then try <em>Check in</em> in another tab →
+    \u201cCannot check in a Cancelled appointment\u201d (State pattern).</li>
+    </ol>""")
+    s.append(shot("08_blocked.jpg", "Illegal move blocked"))
     s.append("</section>")
 
-    # ---------------- 10. Limitations, future, conclusion
+    # ---------------- 10. Limitations & conclusion
     s.append('<section class="chapter">')
-    s.append(h1("11", "Limitations and Future Work", "future"))
-    s.append(table(["Current limitation", "Planned improvement"], [
-        ["No SMS or e-mail gateway: reminders appear in the app, and invite links are copied and sent by staff", "Connect an SMS / WhatsApp and e-mail provider; record delivery; one-time codes for patient sign-in"],
-        ["The API reference describes a planned REST API and webhooks", "Build the API with API keys for integration with lab and accounting systems"],
-        ["Refunds are a note on a voided bill; discounts have no screen", "Refund transactions and an approved-discount workflow"],
-        ["Availability is a weekly template plus an on-leave flag", "Per-date exceptions (single day off, extra session)"],
-        ["AutoMapper 13.0.1 has published security advisories", "Upgrade or replace the package"],
-        ["Only greetings and reminders are in Urdu", "Full Urdu translation and right-to-left layouts"],
-    ], "two"))
-    s.append("""<p>Other natural extensions are reports and analytics (doctor utilisation, revenue by specialty, no-show rates),
-    laboratory and pharmacy modules, and cloud deployment with automated builds.</p>""")
-    s.append(h1("12", "Conclusion", "conclusion"))
-    s.append("""<p>AIMS replaces paper registers and phone calls with one shared system for the whole outpatient day. The
-    project met its objectives: appointments are booked quickly and can never be double-booked; every appointment follows a
-    controlled lifecycle with a full activity log; each role sees only what it needs; bills and invoices are produced
-    automatically; patients and doctors are reminded; and patients can use the portal from their phones.</p>
-    <p>From a software engineering point of view, the incremental process delivered a working system after every step, the
-    five-layer architecture kept rules in one place, the State, Observer and Factory patterns give the lifecycle, notifications
-    and object creation one clear home each, and 294 automated tests give confidence that each module still works
-    as the system grows. The decisions log records every trade-off, so the team — or the next team — can see why the system
-    behaves as it does.</p>""")
-    s.append(h1("A", "Appendix: Glossary", "glossary"))
+    s.append(h1("10", "Limitations and Future Work", "future"))
+    s.append("""<ul>
+    <li>No real SMS / e-mail yet; reminders are shown in the app.</li>
+    <li>No public API yet.</li>
+    <li>No refunds, discounts or one-off days off.</li>
+    <li>Only part of the app is in Urdu.</li>
+    </ul>""")
+    s.append(h1("11", "Conclusion", "conclusion"))
+    s.append("""<p>AIMS replaces paper registers with one shared system. Slots cannot be double-booked, every appointment
+    follows a controlled lifecycle, bills are automatic, and patients get reminders and a mobile portal. The incremental
+    process, layered design, three design patterns and 294 passing tests keep the system reliable and easy to extend.</p>""")
+    s.append(h1("A", "Glossary", "glossary"))
     s.append(table(["Term", "Meaning"], [
-        ["OPD", "Outpatient department; a regular consultation"],
-        ["MR number", "Medical record number given to each patient (MR-yyyy-nnnnn)"],
-        ["CNIC", "Computerised National Identity Card number (12345-1234567-1)"],
-        ["PMDC", "Pakistan Medical &amp; Dental Council registration number of a doctor"],
-        ["No-show", "A patient who did not arrive within the grace period"],
-        ["Row version", "A database column that changes on every update, used to detect edits from out-of-date pages"],
-        ["Toast", "A short message that appears in a corner of the screen after an action"],
+        ["OPD", "Outpatient department (regular consultation)"],
+        ["MR number", "Patient's medical record number"],
+        ["CNIC", "Pakistani national ID card number"],
+        ["No-show", "Patient did not arrive in time"],
+        ["Row version", "A column that changes on each update, used to spot out-of-date pages"],
     ], "two"))
-    s.append(h1("B", "Appendix: References", "refs"))
+    s.append(h1("B", "References", "refs"))
     s.append("""<ol class="refs">
     <li>I. Sommerville, <em>Software Engineering</em>, 10th ed. Pearson, 2016.</li>
     <li>R. S. Pressman and B. R. Maxim, <em>Software Engineering: A Practitioner's Approach</em>, 9th ed. McGraw-Hill, 2019.</li>
-    <li>Microsoft, \u201cASP.NET Core documentation,\u201d Microsoft Learn. learn.microsoft.com/aspnet/core</li>
-    <li>Microsoft, \u201cEntity Framework Core documentation,\u201d Microsoft Learn. learn.microsoft.com/ef/core</li>
-    <li>xUnit.net, \u201cxUnit.net documentation.\u201d xunit.net</li>
-    <li>W3C, \u201cWeb Content Accessibility Guidelines (WCAG) 2.2,\u201d 2023. w3.org/TR/WCAG22</li>
+    <li>Microsoft, \u201cASP.NET Core documentation.\u201d learn.microsoft.com/aspnet/core</li>
+    <li>Microsoft, \u201cEntity Framework Core documentation.\u201d learn.microsoft.com/ef/core</li>
     </ol>""")
     s.append("</section>")
     return "".join(s)
@@ -1136,16 +910,11 @@ def front_matter(pages):
     return f"""
 <section class="front">
   <h1 class="plain">Abstract</h1>
-  <p>This document presents the analysis, design, implementation and testing of <strong>AIMS — Appointment &amp; Clinic
-  Management System</strong>, developed as the semester project for {E(SUBJECT)} ({E(CLASS)}, {E(TERM)}). The system serves the
-  outpatient department of the Advanced Institute of Medical Sciences, Karachi: reception registers patients and books
-  appointments that can never be double-booked, doctors work from a live queue and write visit records, bills are generated
-  at check-in and printed as A4 invoices, reminders and status updates reach patients and doctors, and patients use a mobile
-  portal. It is built with ASP.NET Core 8 MVC on a five-layer architecture with Entity Framework Core and SQL Server, was
-  applies encapsulation, inheritance, polymorphism and abstraction with the State, Observer and Factory design patterns,
-  was delivered in twelve increments, and is verified by 294 automated integration tests.</p>
-  <p class="kw"><strong>Keywords:</strong> appointment scheduling, clinic management, ASP.NET Core, incremental model,
-  concurrency control, State pattern, Observer pattern, Factory pattern, integration testing.</p>
+  <p><strong>AIMS</strong> is a clinic appointment system for the outpatient department of the Advanced Institute of Medical
+  Sciences, Karachi, built as the {E(SUBJECT)} project ({E(CLASS)}, {E(TERM)}). Reception registers patients and books
+  appointments that can never be double-booked; doctors work from a live queue; bills and invoices are made automatically;
+  patients get reminders and a mobile portal. It uses ASP.NET Core 8 MVC and SQL Server, applies the four OOP pillars with
+  the State, Observer and Factory patterns, and passes 294 automated tests.</p>
   <h1 class="plain toc-h">Table of Contents</h1>
   <ol class="toc">{''.join(items)}</ol>
 </section>"""
@@ -1197,7 +966,7 @@ table.matrix td:nth-child(n+3) { color: #0F766E; font-weight: 700; }
 table.uc { break-inside: avoid; }
 table.uc th:first-child { width: 18%; }
 table.uc td:first-child { font-weight: 600; color: #0F172A; background: #F0FDFA; }
-table.tests td:first-child { width: 20%; font-weight: 600; }
+table.tests td:first-child { width: 60%; font-weight: 600; }
 table.tests td:nth-child(3), table.tests th:nth-child(3) { text-align: center; width: 8%; }
 table.tests td:last-child { width: 14%; color: #166534; font-weight: 700; }
 table.samples td:first-child { width: 9%; font-weight: 700; color: #0F766E; white-space: nowrap; }
@@ -1215,7 +984,7 @@ figure.shot { padding: 6pt; }
 figure.pair .shot__imgs img { max-height: 92mm; }
 .keep { }   /* heading stays with its text (h2 break-after: avoid); the screenshot may move to the next page */
 figcaption { margin-top: 6pt; font-size: 8.4pt; color: #64748B; text-align: center; font-weight: 500; }
-ol.steps li { margin-bottom: 5pt; }
+ol.steps li { margin-bottom: 5pt; break-inside: avoid; }
 ol.refs li { margin-bottom: 4pt; }
 .kw { font-size: 9pt; color: #334155; }
 

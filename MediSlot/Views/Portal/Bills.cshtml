@@ -1,0 +1,56 @@
+@using Core.Data.DTO
+@using Core.Utils
+@model PortalBillsVM
+@{
+    ViewData["Title"] = "Bills";
+}
+<partial name="_Alerts" />
+
+@if (Model.Outstanding > 0)
+{
+    <div class="ms-psum" role="status">
+        <span class="ms-psum__label">To pay</span>
+        <strong class="ms-psum__amt ms-num">@Fmt.Money(Model.Outstanding)</strong>
+        <span class="ms-psum__note">@Model.Due.Count bill@(Model.Due.Count == 1 ? "" : "s") due · pay at the reception desk</span>
+    </div>
+}
+
+@{
+    async Task Bill(InvoiceSummaryVM b)
+    {
+        var balance = Math.Max(0, b.Total - b.Paid);
+        <a href="/portal/invoice?id=@b.Id" class="ms-pcard ms-pbill">
+            <span class="ms-pbill__top">
+                <strong class="ms-num">@b.Date.ToString("d MMM yyyy", Fmt.Culture)</strong>
+                <strong class="ms-num">@Fmt.Money(b.Total)</strong>
+            </span>
+            <span class="ms-pbill__meta">@(string.IsNullOrEmpty(b.DoctorName) ? "" : b.DoctorName + " · ")<span class="ms-num">@b.Number</span></span>
+            @if (!string.IsNullOrEmpty(b.Items))
+            {
+                <span class="ms-pbill__items">@b.Items</span>
+            }
+            <span class="ms-pbill__foot">
+                <span class="ms-pay ms-pay--@b.Status">@Ui.PayLabel(b.Status)@(b.Status == "partial" ? $" · {Fmt.Money(balance)} due" : "")</span>
+                <span class="ms-pbill__open">View bill<ms-icon name="chevron-right" size="16" /></span>
+            </span>
+        </a>
+    }
+}
+
+<section aria-labelledby="bd-h" class="ms-pstack">
+    <h3 id="bd-h" class="ms-ph2">Due</h3>
+    @if (Model.Due.Count == 0)
+    {
+        <p class="ms-pnote">Nothing to pay. Thank you!</p>
+    }
+    @foreach (var b in Model.Due) { await Bill(b); }
+</section>
+
+<section aria-labelledby="bs-h" class="ms-pstack">
+    <h3 id="bs-h" class="ms-ph2">Paid &amp; past bills</h3>
+    @if (Model.Settled.Count == 0)
+    {
+        <p class="ms-pnote">Your paid bills will appear here.</p>
+    }
+    @foreach (var b in Model.Settled) { await Bill(b); }
+</section>

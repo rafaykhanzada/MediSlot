@@ -546,6 +546,35 @@
         if (openMenu) { closeMenus(null); openMenu.focus(); }
     });
 
+    /* ---------------- PWA: service worker + "Install app" buttons ([data-ms-install], hidden until installable) ----
+       Service workers only run in a secure context (HTTPS, or localhost); on plain HTTP this does nothing. */
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('/sw.js').catch(function () { /* the app works without it */ });
+        });
+    }
+
+    var installPrompt = null;
+    function showInstall(visible) {
+        document.querySelectorAll('[data-ms-install]').forEach(function (btn) { btn.hidden = !visible; });
+    }
+    window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();          // keep the browser's mini-bar away; offer our own button instead
+        installPrompt = e;
+        showInstall(true);
+    });
+    window.addEventListener('appinstalled', function () {
+        installPrompt = null;
+        showInstall(false);
+        toast('success', 'App installed', 'Open AIMS from your home screen or apps list.');
+    });
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-ms-install]');
+        if (!btn || !installPrompt) { return; }
+        installPrompt.prompt();
+        installPrompt.userChoice.finally(function () { installPrompt = null; showInstall(false); });
+    });
+
     window.MediSlot = window.MediSlot || {};
     window.MediSlot.toast = toast;
     window.MediSlot.openModal = openModal;

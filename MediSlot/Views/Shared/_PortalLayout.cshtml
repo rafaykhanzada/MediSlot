@@ -7,7 +7,10 @@
     var tab = ViewData["Tab"] as string;
     var ur = shell?.Lang == "ur";
     var here = Context.Request.Path + Context.Request.QueryString;
-    var tabs = new[] { ("home", "Home", "home", "/portal/home"), ("visits", "Visits", "file", "/portal/visits"), ("alerts", "Alerts", "bell", "/portal/alerts") };
+    // Home (and the signed-out pages) greet the patient; every other screen gets a compact, sticky bar with its title.
+    var compact = shell != null && ViewData["Greet"] as bool? != true;
+    var pageTitle = ViewData["Heading"] as string ?? ViewData["Title"] as string ?? "My appointments";
+    var tabs = new[] { ("home", "Home", "home", "/portal/home"), ("visits", "Visits", "calendar", "/portal/visits"), ("bills", "Bills", "billing", "/portal/bills"), ("alerts", "Alerts", "bell", "/portal/alerts"), ("profile", "Profile", "user", "/portal/profile") };
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -16,7 +19,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#134E4A" />
     <title>@(ViewData["Title"] ?? "My appointments") — @Brand.Short</title>
-    <link rel="icon" href="~/favicon.ico" />
+    <link rel="icon" href="~/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="~/apple-touch-icon.png" />
+    <link rel="manifest" href="~/portal.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="AIMS Patient" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="preload" href="~/assets/fonts/inter/inter-v20-latin.woff2" as="font" type="font/woff2" crossorigin />
 
     @* vendor → theme → components → site *@
@@ -26,15 +36,33 @@
 </head>
 <body class="ms-portalbody" data-ms-icons="@sprite">
     <div class="ms-portal">
-        <header class="ms-portal__head">
+        <header class="ms-portal__head@(compact ? " ms-portal__head--compact" : "")">
             <div class="ms-portal__bar">
-                <span class="ms-portal__brand"><span class="ms-portal__logo"><ms-icon name="calendar-plus" size="16" stroke="2.4" /></span>@Brand.Short</span>
-                @if (shell != null)
+                @if (compact)
                 {
-                    <a class="ms-portal__lang" href="/portal/lang?lang=@(ur ? "en" : "ur")&amp;returnUrl=@Uri.EscapeDataString(here)" aria-label="Switch language">@(ur ? "English" : "اردو")</a>
+                    <h1 class="ms-portal__title"><span class="ms-portal__logo" aria-hidden="true"><ms-icon name="calendar-plus" size="16" stroke="2.4" /></span><span class="ms-portal__titletext">@pageTitle</span></h1>
                 }
+                else
+                {
+                    <span class="ms-portal__brand"><span class="ms-portal__logo" aria-hidden="true"><ms-icon name="calendar-plus" size="16" stroke="2.4" /></span>@Brand.Short</span>
+                }
+                <span class="ms-portal__actions">
+                    <button type="button" class="ms-portal__lang" data-ms-install hidden aria-label="Install the AIMS app on this phone"><ms-icon name="download" size="14" stroke="2.2" />@(ur ? "ایپ" : "Install")</button>
+                    @if (shell != null)
+                    {
+                        <a class="ms-portal__lang" href="/portal/lang?lang=@(ur ? "en" : "ur")&amp;returnUrl=@Uri.EscapeDataString(here)" aria-label="Switch language">@(ur ? "English" : "اردو")</a>
+                        <form method="post" action="/portal/logout" class="ms-portal__out">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="ms-portal__lang ms-portal__icon" aria-label="Sign out" title="Sign out"><ms-icon name="signout" size="16" stroke="2.2" /></button>
+                        </form>
+                    }
+                </span>
             </div>
-            @if (shell != null)
+            @if (compact)
+            {
+                // title is in the bar
+            }
+            else if (shell != null)
             {
                 if (ur)
                 {
@@ -68,6 +96,10 @@
                         @if (key == "alerts" && shell.Unread > 0)
                         {
                             <span class="ms-portal__badge" aria-label="@shell.Unread unread">@shell.Unread</span>
+                        }
+                        @if (key == "bills" && shell.DueBills > 0)
+                        {
+                            <span class="ms-portal__badge" aria-label="@shell.DueBills bill@(shell.DueBills == 1 ? "" : "s") due">@shell.DueBills</span>
                         }
                     </a>
                 }

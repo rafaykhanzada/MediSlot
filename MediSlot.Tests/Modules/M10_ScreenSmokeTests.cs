@@ -72,7 +72,7 @@ namespace MediSlot.Tests.Modules
 
         public static TheoryData<string> PortalScreens => new()
         {
-            "/portal/home", "/portal/visits", "/portal/alerts", "/portal/book", "/portal/book?type=fu&step=3", "/portal/invoice?id={ownInvoice}"
+            "/portal/home", "/portal/visits", "/portal/bills", "/portal/profile", "/portal/visit?id={ownVisit}", "/portal/alerts", "/portal/book", "/portal/book?type=fu&step=3", "/portal/invoice?id={ownInvoice}"
         };
 
         [Theory]
@@ -128,12 +128,14 @@ namespace MediSlot.Tests.Modules
             var invoice = await db.Invoice.Where(i => i.Appointment!.DoctorId == doctor && i.Appointment.Status == AppointmentStatus.Completed)
                 .OrderByDescending(i => i.Id).Select(i => new { i.Id, i.AppointmentId }).FirstAsync();
             var ownInvoice = await db.Invoice.Where(i => i.PatientId == patient).Select(i => i.Id).FirstAsync();
+            var ownVisit = await db.Appointment.Where(a => a.PatientId == patient && a.Status == AppointmentStatus.Completed).Select(a => a.Id).FirstAsync();
             var receptionist = await db.User.Where(u => u.UserName == "rabia.saleem").Select(u => u.Id).SingleAsync();
             return url.Replace("{patient}", patient.ToString())
                 .Replace("{doctor}", doctor.ToString())
                 .Replace("{appointment}", invoice.AppointmentId.ToString())
                 .Replace("{invoice}", invoice.Id.ToString())
                 .Replace("{ownInvoice}", ownInvoice.ToString())
+                .Replace("{ownVisit}", ownVisit.ToString())
                 .Replace("{receptionist}", receptionist);
         }
     }

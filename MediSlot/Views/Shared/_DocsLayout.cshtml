@@ -16,7 +16,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@(ViewData["Title"] is string t ? t + " — " + Brand.Short + " Docs" : Brand.Short + " Docs")</title>
     <meta name="description" content="@Brand.Short guides for receptionists, doctors and admins, and the @Brand.Short API reference." />
-    <link rel="icon" href="~/favicon.ico" />
+    <link rel="icon" href="~/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="~/apple-touch-icon.png" />
+    <link rel="manifest" href="~/site.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="AIMS" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#0F766E" />
     <link rel="preload" href="~/assets/fonts/inter/inter-v20-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/assets/css/theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/assets/css/components.css" asp-append-version="true" />

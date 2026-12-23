@@ -2,7 +2,7 @@
 @using Core.Utils
 @model Core.Data.DTO.PortalBookVM
 @{
-    ViewData["Title"] = "Book an appointment";
+    ViewData["Title"] = "Book a visit";
     var b = Model.Booking;
     var q = b.Query;
     var type = q.Type ?? AppointmentType.Opd;
@@ -25,7 +25,6 @@
     <a href="@(b.Step == 3 ? "/portal/home" : Link(spec: q.Spec, doctorId: b.Step == 5 ? q.DoctorId : null, date: b.Step == 5 ? q.Date : null, step: b.Step - 1))" class="ms-pback"><ms-icon name="chevron-left" size="18" />@(b.Step == 3 ? "Home" : "Back")</a>
     <span class="ms-pstep ms-num">Step @(b.Step - 2) of 3</span>
 </div>
-<h2 class="ms-ph1">Book an appointment</h2>
 <ol class="ms-psteps" aria-label="Booking steps">
     @foreach (var (n, label) in steps)
     {
@@ -44,10 +43,9 @@
         <p class="ms-pnote">Follow-ups are for a review within 30 days of a visit, at a reduced fee.</p>
     }
     <nav class="ms-ppills" aria-label="Specialization">
-        <a href="@Link(type, "All")" class="ms-ppills__item" aria-current="@(q.Spec is null or "All" ? "true" : "false")">All</a>
-        @foreach (var s in b.Specs)
+        @foreach (var s in b.Specs.Contains("All") ? b.Specs : b.Specs.Prepend("All"))
         {
-            <a href="@Link(type, s)" class="ms-ppills__item" aria-current="@(q.Spec == s ? "true" : "false")">@s</a>
+            <a href="@Link(type, s)" class="ms-ppills__item" aria-current="@((s == "All" ? q.Spec is null or "All" : q.Spec == s) ? "true" : "false")">@s</a>
         }
     </nav>
     <ul class="ms-pdocs">

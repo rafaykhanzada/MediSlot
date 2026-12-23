@@ -4,6 +4,7 @@
 @model Core.Data.DTO.PortalHomeVM
 @{
     ViewData["Title"] = "Home";
+    ViewData["Greet"] = true;
     var n = Model.Next;
     var today = DateTime.Today;
     var ur = Model.Shell.Lang == "ur";
@@ -79,7 +80,7 @@ else
 
 @if (Model.Outstanding > 0)
 {
-    <a href="/portal/visits" class="ms-pdue"><span>Bill due <strong class="ms-num">@Fmt.Money(Model.Outstanding)</strong></span><span>View bills →</span></a>
+    <a href="/portal/bills" class="ms-pdue"><span>Bill due <strong class="ms-num">@Fmt.Money(Model.Outstanding)</strong></span><span>View bills →</span></a>
 }
 
 @if (Model.Reminders.Count > 0)
@@ -114,7 +115,7 @@ else
     <div class="ms-prow"><h2 id="pv-h" class="ms-ph2">Past visits</h2><a href="/portal/visits" class="ms-plink">See all</a></div>
     @if (Model.LastVisit is { } v)
     {
-        <a href="/portal/visits" class="ms-pvisit">
+        <a href="/portal/visit?id=@v.AppointmentId" class="ms-pvisit">
             <span class="ms-pvisit__text">
                 <strong>@Ui.TypeLabel(v.Type) · @v.Doctor</strong>
                 <span>@v.Start.ToString("d MMM yyyy", Fmt.Culture) · @v.Note</span>

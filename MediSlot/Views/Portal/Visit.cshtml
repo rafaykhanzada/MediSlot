@@ -1,0 +1,133 @@
+@using Core.Data.DTO
+@using Core.Utils
+@model PortalVisitDetailVM
+@{
+    var v = Model.Visit;
+    var f = v.Form;
+    ViewData["Title"] = $"Visit {v.Start.ToString("d MMM", Fmt.Culture)}";
+    // The doctor's notes are shown once the visit is complete, never while they are still being written.
+    var showRecord = v.IsCompleted && v.HasRecord;
+    var tests = v.Invoice?.Items.Where(i => i.Kind != "consult").ToList() ?? [];
+    var meds = f.Medicines.Where(m => !m.IsEmpty).ToList();
+    var vitals = new List<(string Label, string Value)>();
+    if (!string.IsNullOrWhiteSpace(f.BloodPressure)) vitals.Add(("Blood pressure", f.BloodPressure + " mmHg"));
+    if (f.Pulse is int pulse) vitals.Add(("Pulse", pulse + " /min"));
+    if (f.SpO2 is int spo2) vitals.Add(("SpO₂", spo2 + "%"));
+    if (f.WeightKg is decimal kg) vitals.Add(("Weight", kg.ToString("0.#", Fmt.Culture) + " kg"));
+}
+<partial name="_Alerts" />
+
+<a href="/portal/visits" class="ms-plink ms-pback"><ms-icon name="chevron-left" size="16" stroke="2.2" />Visits</a>
+
+<section class="ms-pcard ms-pcard--pad ms-pvisitd" aria-labelledby="vd-h">
+    <div class="ms-pvcard__head">
+        <div class="ms-pvcard__who">
+            <strong id="vd-h">@Ui.TypeLabel(v.Type) · @v.DoctorName</strong>
+            <span class="ms-num">@v.Start.ToString("ddd d MMM yyyy", Fmt.Culture) · @Fmt.Time(v.Start)@(string.IsNullOrEmpty(v.Specialization) ? "" : " · " + v.Specialization)</span>
+            <span class="ms-num">#@v.Code</span>
+        </div>
+        <span class="ms-ppill ms-ppill--@v.Status">@Ui.StatusLabel(v.Status)</span>
+    </div>
+</section>
+
+@if (!showRecord)
+{
+    <p class="ms-pnote">@(v.IsCompleted ? "No notes were recorded for this visit." : "The doctor's notes and your prescription will appear here after your visit.")</p>
+}
+else
+{
+    @if (f.DiagnosisList.Any())
+    {
+        <section class="ms-pstack" aria-labelledby="vd-dx">
+            <h3 id="vd-dx" class="ms-ph2">Diagnosis</h3>
+            <div class="ms-pchips">
+                @foreach (var d in f.DiagnosisList)
+                {
+                    <span class="ms-pchip">@d</span>
+                }
+            </div>
+            @if (!string.IsNullOrWhiteSpace(f.Complaint))
+            {
+                <p class="ms-pnote"><strong>Complaint:</strong> @f.Complaint</p>
+            }
+        </section>
+    }
+
+    @if (meds.Count > 0)
+    {
+        <section class="ms-pstack" aria-labelledby="vd-rx">
+            <h3 id="vd-rx" class="ms-ph2">Prescription</h3>
+            <ul class="ms-pcard ms-prx">
+                @foreach (var m in meds)
+                {
+                    <li class="ms-prx__item">
+                        <div class="ms-prx__name">
+                            <strong>@m.Name</strong>
+                            @if (!string.IsNullOrEmpty(m.Change))
+                            {
+                                <span class="ms-prx__change">@m.Change</span>
+                            }
+                        </div>
+                        <span class="ms-prx__dose">@m.Dose@(string.IsNullOrEmpty(m.Days) ? "" : " · " + (m.Days.All(char.IsDigit) ? m.Days + (m.Days == "1" ? " day" : " days") : m.Days))</span>
+                        @if (!string.IsNullOrEmpty(m.DoseUrdu))
+                        {
+                            <span lang="ur" dir="rtl" class="ms-prx__urdu">@m.DoseUrdu</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (vitals.Count > 0)
+    {
+        <section class="ms-pstack" aria-labelledby="vd-vt">
+            <h3 id="vd-vt" class="ms-ph2">Vitals</h3>
+            <div class="ms-pvitals">
+                @foreach (var (label, value) in vitals)
+                {
+                    <div class="ms-pcard ms-pvital"><span>@label</span><strong class="ms-num">@value</strong></div>
+                }
+            </div>
+        </section>
+    }
+
+    @if (tests.Count > 0)
+    {
+        <section class="ms-pstack" aria-labelledby="vd-ts">
+            <h3 id="vd-ts" class="ms-ph2">Tests &amp; procedures</h3>
+            <ul class="ms-pcard ms-prx">
+                @foreach (var t in tests)
+                {
+                    <li class="ms-prx__item"><div class="ms-prx__name"><strong>@t.Description</strong></div></li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(f.FollowUp))
+    {
+        <div class="ms-pdue ms-pdue--static ms-pdue--info" role="note">
+            <span><strong>Follow-up:</strong> @f.FollowUp.TrimEnd('.')@(v.FollowUpDate is DateTime fu ? $" (around {fu.ToString("d MMM", Fmt.Culture)})" : "")</span>
+            <a href="/portal/book" class="ms-plink">Book</a>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(v.SignedBy))
+    {
+        <p class="ms-pnote">Signed by @v.SignedBy</p>
+    }
+}
+
+@if (v.Invoice is { } bill)
+{
+    <section class="ms-pstack" aria-labelledby="vd-bill">
+        <h3 id="vd-bill" class="ms-ph2">Bill</h3>
+        <a href="/portal/invoice?id=@bill.Id" class="ms-pvcard__bill">
+            <ms-icon name="billing" size="16" />
+            <span><span class="ms-num">@bill.Number</span> · <strong class="ms-num">@Fmt.Money(bill.Total)</strong></span>
+            <span class="ms-pay ms-pay--@bill.Status">@Ui.PayLabel(bill.Status)@(bill.Status == "partial" ? $" · {Fmt.Money(bill.Balance)} due" : "")</span>
+            <span class="ms-pvcard__view">View</span>
+        </a>
+    </section>
+}

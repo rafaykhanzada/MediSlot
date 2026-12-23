@@ -2,6 +2,7 @@ using Core.Constants;
 using Core.Data.DTO;
 using Core.Data.Entities;
 using Core.Domain.Factories;
+using Core.Domain.ValueObjects;
 using Core.Utils;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -63,6 +64,7 @@ namespace Service.Services
                 FirstName = p.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? p.FullName,
                 UrduName = p.UrduName,
                 Unread = await _notificationService.UnreadCount(userId, scope, now),
+                DueBills = (await OutstandingAsync(p.Id)).Count,
                 Lang = lang == "ur" ? "ur" : "en"
             };
         }
@@ -72,7 +74,10 @@ namespace Service.Services
         private IQueryable<Appointment> Mine(int patientId) =>
             _unitOfWork.AppointmentRepository.Query().Where(a => a.PatientId == patientId && a.DeletedOn == null);
 
-        private static IQueryable<PortalAppointmentVM> AsCards(IQueryable<Appointment> q) => q.Select(a => new PortalAppointmentVM
+        private IQueryable<PortalAppointmentVM> AsCards(IQueryable<Appointment> q)
+        {
+            var invoices = _unitOfWork.InvoiceRepository.Query();
+            return q.Select(a => new PortalAppointmentVM
         {
             Id = a.Id,
             Code = "APT-" + a.Number,
@@ -83,8 +88,20 @@ namespace Service.Services
             Spec = a.Doctor.Specializations.OrderByDescending(s => s.IsPrimary).Select(s => s.Specialization!.Name).FirstOrDefault(),
             Room = a.Doctor.Room,
             Fee = a.Fee,
-            CanCancel = a.Status == AppointmentStatus.Requested || a.Status == AppointmentStatus.Confirmed
+            CanCancel = a.Status == AppointmentStatus.Requested || a.Status == AppointmentStatus.Confirmed,
+            InvoiceId = invoices.Where(i => i.AppointmentId == a.Id).Select(i => (int?)i.Id).FirstOrDefault(),
+            BillTotal = invoices.Where(i => i.AppointmentId == a.Id).Select(i => (decimal?)i.Total).FirstOrDefault(),
+            BillStatus = invoices.Where(i => i.AppointmentId == a.Id).Select(i => i.Status).FirstOrDefault()
         });
+        }
+
+        /// <summary>
+        /// Upcoming and in-progress appointments. A visit that is checked in or with the doctor stays listed even
+        /// when it runs past its slot, so the patient never loses sight of it (or its bill) before it completes.
+        /// </summary>
+        private IQueryable<Appointment> Current(int patientId, DateTime now) =>
+            Mine(patientId).Where(a => Upcoming.Contains(a.Status) &&
+                (a.End >= now.AddMinutes(-30) || a.Status == AppointmentStatus.CheckedIn || a.Status == AppointmentStatus.InConsultation));
 
         private IQueryable<PortalVisitVM> AsVisits(IQueryable<Appointment> q)
         {
@@ -117,7 +134,7 @@ namespace Service.Services
         public async Task<PortalHomeVM> Home(PortalShellVM shell, string userId, DateTime now)
         {
             var vm = new PortalHomeVM { Shell = shell };
-            var upcoming = Mine(shell.PatientId).Where(a => Upcoming.Contains(a.Status) && a.End >= now.AddMinutes(-30)).OrderBy(a => a.Start);
+            var upcoming = Current(shell.PatientId, now).OrderBy(a => a.Start);
             vm.Next = await AsCards(upcoming).FirstOrDefaultAsync();
             vm.MoreUpcoming = Math.Max(0, await upcoming.CountAsync() - 1);
 
@@ -148,14 +165,114 @@ namespace Service.Services
         public async Task<PortalVisitsVM> Visits(PortalShellVM shell, DateTime now)
         {
             var vm = new PortalVisitsVM { Shell = shell };
-            vm.Upcoming = await AsCards(Mine(shell.PatientId).Where(a => Upcoming.Contains(a.Status) && a.End >= now.AddMinutes(-30)).OrderBy(a => a.Start)).ToListAsync();
-            vm.Past = await AsVisits(Mine(shell.PatientId).Where(a => Past.Contains(a.Status) && a.Start <= now.AddDays(30)).OrderByDescending(a => a.Start).Take(30)).ToListAsync();
+            vm.Upcoming = await AsCards(Current(shell.PatientId, now).OrderBy(a => a.Start)).ToListAsync();
+            // Every past visit: a cap here used to hide older visits, and with them their bills.
+            vm.Past = await AsVisits(Mine(shell.PatientId).Where(a => Past.Contains(a.Status)).OrderByDescending(a => a.Start)).ToListAsync();
             (vm.Outstanding, vm.OutstandingCount) = await OutstandingAsync(shell.PatientId);
             return vm;
         }
 
         public async Task<bool> OwnsInvoice(int patientId, int invoiceId) =>
             await _unitOfWork.InvoiceRepository.Query().AnyAsync(i => i.Id == invoiceId && i.PatientId == patientId);
+
+        public async Task<string> ReminderLanguage(string userId) =>
+            await _unitOfWork.PatientRepository.Query().Where(p => p.UserId == userId && p.DeletedOn == null)
+                .Select(p => p.ReminderLanguage).FirstOrDefaultAsync() ?? "en";
+
+        public async Task SetReminderLanguage(string userId, string lang)
+        {
+            var patient = await _unitOfWork.PatientRepository.Tracked().FirstOrDefaultAsync(p => p.UserId == userId && p.DeletedOn == null);
+            if (patient == null || patient.ReminderLanguage == lang) return;
+            patient.ReminderLanguage = lang;
+            patient.UpdatedOn = DateTime.Now;
+            await _unitOfWork.CompleteAsync();
+        }
+
+        public async Task<bool> OwnsAppointment(int patientId, int appointmentId) =>
+            await Mine(patientId).AnyAsync(a => a.Id == appointmentId);
+
+        public async Task<PortalProfileVM?> Profile(PortalShellVM shell)
+        {
+            var vm = await _unitOfWork.PatientRepository.Query().Where(p => p.Id == shell.PatientId && p.DeletedOn == null)
+                .Select(p => new PortalProfileVM
+                {
+                    MrNumber = p.MrNumber,
+                    FullName = p.FullName,
+                    UrduName = p.UrduName,
+                    FatherName = p.FatherName,
+                    Cnic = p.Cnic,
+                    DateOfBirth = p.DateOfBirth,
+                    Sex = p.Sex,
+                    BloodGroup = p.BloodGroup,
+                    Phone = p.Phone,
+                    Address = p.Address,
+                    City = p.City,
+                    EmergencyContactName = p.EmergencyContactName,
+                    EmergencyContactPhone = p.EmergencyContactPhone,
+                    Allergies = p.Allergies,
+                    Conditions = p.Conditions,
+                    ReminderLanguage = p.ReminderLanguage
+                }).FirstOrDefaultAsync();
+            if (vm == null) return null;
+            vm.Shell = shell;
+            vm.Contact = new PortalContactVM
+            {
+                Phone = vm.Phone, Address = vm.Address, City = vm.City,
+                EmergencyContactName = vm.EmergencyContactName, EmergencyContactPhone = vm.EmergencyContactPhone,
+                ReminderLanguage = vm.ReminderLanguage
+            };
+            return vm;
+        }
+
+        /// <summary>
+        /// Saves the patient's own contact details. Returns field errors (empty when saved). The mobile number is also a
+        /// portal sign-in, so it must be valid and not be another portal patient's sign-in.
+        /// </summary>
+        public async Task<Dictionary<string, string>> UpdateContact(int patientId, PortalContactVM form)
+        {
+            var errors = new Dictionary<string, string>();
+            static string? Clean(string? v, int max) => string.IsNullOrWhiteSpace(v) ? null : v.Trim()[..Math.Min(v.Trim().Length, max)];
+
+            string? phone = null, emergency = null;
+            if (string.IsNullOrWhiteSpace(form.Phone)) errors["Contact.Phone"] = "Enter your mobile number.";
+            else if (!PhoneNumber.IsValid(form.Phone)) errors["Contact.Phone"] = PhoneNumber.FormatHint;
+            else phone = Fmt.Phone(form.Phone);
+            if (!string.IsNullOrWhiteSpace(form.EmergencyContactPhone))
+            {
+                if (!PhoneNumber.IsValid(form.EmergencyContactPhone)) errors["Contact.EmergencyContactPhone"] = PhoneNumber.FormatHint;
+                else emergency = Fmt.Phone(form.EmergencyContactPhone);
+            }
+            if (phone != null)
+            {
+                var digits = Fmt.PhoneDigits(phone);
+                var others = await _unitOfWork.PatientRepository.Query()
+                    .Where(p => p.Id != patientId && p.DeletedOn == null && p.UserId != null).Select(p => p.Phone).ToListAsync();
+                if (others.Any(o => Fmt.PhoneDigits(o) == digits))
+                    errors["Contact.Phone"] = "This number is already used to sign in by another patient. Ask the reception desk for help.";
+            }
+            if (errors.Count > 0) return errors;
+
+            var patient = await _unitOfWork.PatientRepository.Tracked().FirstOrDefaultAsync(p => p.Id == patientId && p.DeletedOn == null);
+            if (patient == null) { errors[""] = "Your record could not be found. Please contact the clinic."; return errors; }
+            patient.Phone = phone!;
+            patient.Address = Clean(form.Address, 200);
+            patient.City = Clean(form.City, 50);
+            patient.EmergencyContactName = Clean(form.EmergencyContactName, 100);
+            patient.EmergencyContactPhone = emergency;
+            patient.ReminderLanguage = form.ReminderLanguage == "ur" ? "ur" : "en";
+            patient.UpdatedOn = DateTime.Now;
+            patient.UpdatedBy = patient.UserId;
+
+            // Keep the sign-in account's phone in step with the record.
+            if (patient.UserId != null && await _userManager.FindByIdAsync(patient.UserId) is { } user && user.PhoneNumber != phone)
+            {
+                user.PhoneNumber = phone;
+                user.UpdatedOn = DateTime.Now;
+                await _userManager.UpdateAsync(user);
+            }
+            await _unitOfWork.CompleteAsync();
+            return errors;
+        }
 
         // ------------------------------------------------------------------ Front desk: portal access
 
